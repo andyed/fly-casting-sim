@@ -4,6 +4,8 @@ A side-view simulation of a fly cast: a bending 9 ft rod, a weight-forward 5-wei
 
 It runs in the browser on a 2D canvas, with no dependencies and no build step.
 
+**Read the essay: [The Loop Is a Wave](https://mindbendingpixels.com/fly-casting/essay/)** · **[Cast it in your browser](https://mindbendingpixels.com/fly-casting/)**
+
 - **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line.
 - **The essay** (`essay/`): *The Loop Is a Wave*, an illustrated walk through what the model gets right, which of its numbers are measured and which are guessed, and what it still gets wrong. Its live figures run the same code as the sim.
 - **The model notes** (`docs/models.md`): the published models it draws on and a table of every parameter with its status.

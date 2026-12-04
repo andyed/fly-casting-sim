@@ -10,8 +10,8 @@
 // ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
 // quarter speed.
 
-import { makeRig, step, findLoop, speed, lineOutOf } from './rodline.js';
-import { overheadCast, makeServo, makeStroker } from './stroke.js';
+import { makeRig, step, findLoop, speed, lineOutOf } from './rodline.js?v=eff39c3e08';
+import { overheadCast, makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;

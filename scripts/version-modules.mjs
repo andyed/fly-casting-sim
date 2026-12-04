@@ -1,0 +1,33 @@
+// Stamp content hashes on module URLs, so a browser holding a cached copy of
+// an old module (mindbendingpixels.com caches JS for 4 hours) fetches the new
+// one instead of mixing it with a new page or new figures.json.
+//
+//   node scripts/version-modules.mjs     run before syncing to the site
+//
+// Leaves first (src/*.js), then the files that import them, then the pages.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const root = new URL('..', import.meta.url);
+const read = (p) => readFileSync(new URL(p, root), 'utf8');
+const hash = (p) => createHash('sha256').update(read(p)).digest('hex').slice(0, 10);
+
+// [file to edit, the module path it references (relative to the repo), how it's written there]
+const STEPS = [
+  ['src/main.js', 'src/rodline.js', './rodline.js'],
+  ['src/main.js', 'src/stroke.js', './stroke.js'],
+  ['essay/essay.js', 'src/rodline.js', '../src/rodline.js'],
+  ['essay/essay.js', 'src/stroke.js', '../src/stroke.js'],
+  ['essay/essay.js', 'src/scene.js', '../src/scene.js'],
+  ['index.html', 'src/main.js', './src/main.js'],
+  ['essay/index.html', 'essay/essay.js', './essay.js'],
+];
+
+for (const [file, dep, spec] of STEPS) {
+  const s = read(file);
+  const re = new RegExp(`(['"])${spec.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(\\?v=[0-9a-f]+)?\\1`, 'g');
+  const next = s.replace(re, (_, q) => `${q}${spec}?v=${hash(dep)}${q}`);
+  if (next === s && !re.test(s)) throw new Error(`${file}: no reference to ${spec}`);
+  writeFileSync(new URL(file, root), next);
+}
+console.log('stamped:', STEPS.map(([f, d]) => `${f} → ${d}?v=${hash(d)}`).join('\n        '));

@@ -3,9 +3,9 @@
 // written by scripts/figures.mjs from the same model, where every
 // comparison runs over fifteen strokes.
 
-import { makeRig, step, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js';
-import { overheadCast } from '../src/stroke.js';
-import { drawScene, fitView, rampColor, T_LO, T_HI } from '../src/scene.js';
+import { makeRig, step, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=eff39c3e08';
+import { overheadCast } from '../src/stroke.js?v=b9c8dfa768';
+import { drawScene, fitView, rampColor, T_LO, T_HI } from '../src/scene.js?v=afd0df5e1e';
 
 const WORLD = { x0: -11.5, x1: 16.5, y1: 6.8 };
 const BIN = 0.15; // m of line per strip row

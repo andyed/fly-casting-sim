@@ -22,3 +22,23 @@ done_when = [
   { id = "guides", text = "Compare the lumped running line with line moving through individual guides across a range of guide friction and moving mass. Record which changes affect the haul distance and by how much." },
   { id = "footage", text = "Compare the predicted loop shapes and landing distances with a filmed pair of haul and no-haul casts. Record what the comparison supports and what remains unresolved." },
 ]
+
+[item.rod-fit]
+title = "Fit the rod to a measured 9 ft 5-weight, and keep the original beside it"
+kind = "feature"
+asked = "Andy, 2026-12-04: “test and refit, but lets make sure our current model is comaprable side by side” (after Kent: rod bend “not quite on yet”)"
+spec = "docs/models.md"
+docs = ["scripts/rod-bench.mjs", "scripts/rod-fit.mjs", "scripts/rod-compare.mjs", "docs/rod-compare.svg"]
+notes = """
+Ekander measured a 9 ft 5-weight on a bench (willmanco.se, Verification fly rod): tip drops and
+angles under four weights, three section tests, section masses and the clamped first mode. The
+original rod (a computed graphite tube) matched his first mode by coincidence and was about 2.5x
+too stiff at the tip; the fitted `ekander` profile takes his masses and a stiffness curve fitted
+to his bench, at the sim's own solver settings.
+"""
+done_when = [
+  { id = "bench", text = "Both rods on Ekander's bench at the sim's own solver settings, beside his numbers." },
+  { id = "fit", text = "A fitted rod within 5% of his tip drops and first mode, held by a test." },
+  { id = "side-by-side", text = "The two rods compared on the bench and through the essay's fifteen strokes, in one figure; ?rod= picks either in the sim." },
+  { id = "default", text = "Andy picks which rod the sim and essay use; if it changes, the essay's figures are rerun and its numbers rechecked." },
+]

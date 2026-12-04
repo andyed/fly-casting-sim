@@ -87,6 +87,7 @@ Reruns every comparison in the essay on fixed 1/60 s frames and rewrites `essay/
 
 - Spolek, G. A. (1986). The mechanics of flycasting: the flyline. *American Journal of Physics*, 54(9). [doi:10.1119/1.14425](https://doi.org/10.1119/1.14425)
 - Robson, J. M. (1990). The physics of fly casting. *American Journal of Physics*, 58(3). [doi:10.1119/1.16191](https://doi.org/10.1119/1.16191)
+- Ekander, H., Perkins, N. C., & Richards, B. W. (2025). Development of a simulation model for fly casting and application to overhead casting. *Sports Engineering*, 28, 2. [doi:10.1007/s12283-024-00482-4](https://doi.org/10.1007/s12283-024-00482-4). The fullest published model of rod and line; this sim is a lighter, real-time one.
 - Gatti-Bono, C., & Perkins, N. C. (2002). Physical and numerical modelling of the dynamic behavior of a fly line. *Journal of Sound and Vibration*, 255(3). [doi:10.1006/jsvi.2001.4180](https://doi.org/10.1006/jsvi.2001.4180)
 - Gatti-Bono, C., & Perkins, N. C. (2003). Comparison of numerical and analytical solutions for fly casting dynamics. *Sports Engineering*, 6(3). [doi:10.1007/BF02859893](https://doi.org/10.1007/BF02859893)
 - Gatti-Bono, C., & Perkins, N. C. (2004). Numerical model for the dynamics of a coupled fly line/fly rod system and experimental validation. *Journal of Sound and Vibration*, 272(3–5). [doi:10.1016/S0022-460X(03)00419-X](https://doi.org/10.1016/S0022-460X(03)00419-X)

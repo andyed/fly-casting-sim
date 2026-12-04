@@ -75,9 +75,54 @@ export const DEFAULTS = {
   guideDrag: 0.02, // N
   substeps: 48,
   rodSubsteps: 16, // inner rod steps per line step (see step())
+  tipLoad: 0, // N, a dead weight on the tip-top: only the rod bench uses it
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---- rod profiles ------------------------------------------------------------
+// Tables along the blank by distance from the tip-top, d (m). `mu` is linear
+// between points (a repeated d is a step, as at a ferrule); `ei` is linear in
+// log EI. A profile with neither falls back to the tube rule (DEFAULTS).
+export const ROD_PROFILES = {
+  // The original rod: mass linear from 35 g/m at the butt to 8 g/m at the
+  // tip, EI from a graphite tube (DEFAULTS). Computed, not measured.
+  tube: null,
+  // Fitted to the 9 ft 5-weight Ekander measured (willmanco.se, "Verification
+  // fly rod"; read 2026-12-04). Mass: his three upper sections (3.49, 7.81 and
+  // 15.33 g, taken as 0.685 m pieces) with each section's taper set by his
+  // balance points; the butt section, which he couldn't weigh, is a guess.
+  // EI: fitted to his tip drops and angles under four loads and his clamped
+  // first mode, with the sim run at its own solver settings
+  // (scripts/rod-fit.mjs). Fitted, not measured section by section.
+  ekander: {
+    mu: [
+      [0, 0.00431], [0.685, 0.00587],
+      [0.685, 0.00825], [1.37, 0.01455],
+      [1.37, 0.0121], [2.055, 0.0326],
+      [2.055, 0.036], [2.74, 0.04],
+    ],
+    // Log-linear EI (N·m²) by distance from the tip-top; 2.49 m is the top of
+    // the grip. Fitted 2026-12-04 to his complete-rod loads and frequency and
+    // his three section tests, with a smoothness prior (scripts/rod-fit.mjs).
+    ei: [[0, 0.0385], [0.6, 0.418], [1.2, 2.89], [1.9, 10.5], [2.49, 29.7]],
+  },
+};
+
+function table1(rows, d, log) {
+  if (d <= rows[0][0]) return rows[0][1];
+  for (let i = 1; i < rows.length; i++) {
+    const [d0, v0] = rows[i - 1];
+    const [d1, v1] = rows[i];
+    if (d <= d1 && d1 > d0) {
+      const t = (d - d0) / (d1 - d0);
+      return log ? Math.exp(lerp(Math.log(v0), Math.log(v1), t)) : lerp(v0, v1, t);
+    }
+  }
+  return rows.at(-1)[1];
+}
+const muAt = (p, d) => (p.mu ? table1(p.mu, d, false) : null);
+const eiAt = (p, d) => table1(p.ei, d, true);
 const geo = (a, b, t) => a * Math.pow(b / a, t);
 
 // Mass per length and diameter of the line at line coordinate c: metres from
@@ -142,17 +187,20 @@ export function makeRig(options = {}) {
   rig.segLen.set(segs);
 
   // Rod segments: taper in mass and diameter; bending stiffness at joints.
+  // A named profile (ROD_PROFILES) replaces the tube rule's mass and EI with
+  // tables along the blank; diameter (air drag) stays the linear taper.
+  const prof = typeof o.rod === 'string' ? ROD_PROFILES[o.rod] : o.rod;
   let s = 0;
   for (let k = 0; k < tip; k++) {
     const t = (s + segs[k] / 2) / o.rodLength;
-    rig.segMu[k] = lerp(o.rodMuButt, o.rodMuTip, t);
+    rig.segMu[k] = prof ? muAt(prof, o.rodLength - (s + segs[k] / 2)) : lerp(o.rodMuButt, o.rodMuTip, t);
     rig.segDia[k] = lerp(o.rodDiaButt, o.rodDiaTip, t);
     s += segs[k];
   }
   s = segs[0];
   for (let i = 1; i < tip; i++) {
     const t = s / o.rodLength;
-    const ei = o.eiButt * Math.pow(lerp(o.rodDiaButt, o.rodDiaTip, t) / o.rodDiaButt, 3);
+    const ei = prof ? eiAt(prof, o.rodLength - s) : o.eiButt * Math.pow(lerp(o.rodDiaButt, o.rodDiaTip, t) / o.rodDiaButt, 3);
     rig.bendK[i] = ei / ((segs[i - 1] + segs[i]) / 2);
     s += segs[i];
   }
@@ -377,6 +425,7 @@ function substep(rig, h, lo, hi, tipForce, tAcc) {
     if (rodPass && i === hi && tipForce) {
       vx[i] += tipForce.x * w[i] * h;
       vy[i] += tipForce.y * w[i] * h;
+      if (o.tipLoad) vy[i] -= o.tipLoad * w[i] * h; // a weight hung from the tip-top (rod bench)
     }
     // Line lying on the water is held by it.
     if (!rodPass && y[i] <= 1e-4) {

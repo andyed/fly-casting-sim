@@ -31,6 +31,7 @@ The wave reading is the one the page draws. Tension carries the loop: a transver
 | Rod EI | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | computed for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod. The 2 mm tip is really solid, nearer 0.1 N·m² |
 | Rod mass | 35 g/m at the butt to 8 g/m at the tip (≈ 59 g in all) | typical |
 | Rod result | 4.9 cm static sag held level; first mode ≈ 3.2 Hz with no line | computed (test bounds: 2–10 cm, 2–5 Hz) |
+| Fitted rod (`?rod=ekander`) | mass from Ekander's measured sections (3.49, 7.81, 15.33 g from the tip; butt guessed); EI log-linear 0.04, 0.42, 2.9, 10.5, 30 N·m² at 0, 0.6, 1.2, 1.9, 2.49 m from the tip-top | fitted to a measured rod; the original stays the default |
 | Fly line | weight-forward 5-weight: 1.06 g/m level belly, 1.8 m front taper from 0.4 g/m, so the first 30 ft weigh 140 grains (the AFTMA standard); diameter 1.15 mm to 0.8 mm | AFTMA standard; taper shape typical |
 | Line out | starts at 9 m past the tip (`?line=` sets 3–18 m); strip and shoot move it between 1 and 20 m | chosen |
 | Running line | 0.35 g/m, 0.9 mm, behind a 9.1 m head | typical |
@@ -38,6 +39,24 @@ The wave reading is the one the page draws. Tension carries the loop: a transver
 | Line stiffness | EA 300 N axial, EI 4×10⁻⁵ N·m² | rough |
 | Leader | 2.7 m nylon, 0.5 mm butt to 0.15 mm tippet, geometric taper (0.22 to 0.02 g/m) | typical 9 ft 5X |
 | Fly | 0.1 g, C_d·A = 4×10⁻⁵ m² | rough |
+
+## The rod on a bench
+
+Ekander measured a 9 ft 5-weight (ELN 5.0) on a bench: held level by the handle, weights hung from the tip-top ([willmanco.se, Verification fly rod](https://www.willmanco.se/verif_rod.htm)). `scripts/rod-bench.mjs` puts the model's rods on the same bench, at the sim's own solver settings (a 1/60 s frame and the default substeps; with one constraint pass per substep the rod is slightly softer than a fully converged one, and this is the rod a caster sees).
+
+| | Measured | Original rod | Fitted rod |
+|---|---|---|---|
+| Tip drop, 25 g | 304 mm | 119 mm | 309 mm |
+| Tip drop, 66.8 g | 650 mm | 309 mm | 651 mm |
+| Tip drop, 110.8 g | 861 mm | 488 mm | 860 mm |
+| Tip drop, 139.1 g | 960 mm | 590 mm | 955 mm |
+| Tip angle, 25 / 139.1 g | 31° / 78° | 8° / 34° | 27° / 73° |
+| Top section alone, 20.39 g | 85.3 mm | 13.9 mm | 84.9 mm |
+| First clamped mode | 3.17 Hz | 3.18 Hz | 3.22 Hz |
+
+The original rod matched the first mode by coincidence: its tip is both too stiff (about 2.5 times, at the lightest load) and too heavy (about twice the mass in the top section). The fitted rod's tip angles read 4 to 6° shallow, probably because the model measures the angle across its last 21 cm segment. Section lengths aren't on Ekander's page; they are taken as 0.685 m, a four-piece 9 ft rod's.
+
+Over the essay's fifteen strokes, with the same hand motion, the fitted rod's fly peaks at 34.1 m/s against 40.7 and lands 0.3 m farther on average (13.1 against 12.75 m past the hand, 12 of 15 strokes farther), with a narrower spread. Its tip hooks back at the stop and dips just after it. `docs/rod-compare.svg` shows both rods on the bench and through a forward stroke (`scripts/rod-compare.mjs`). The essay's figures still use the original rod.
 
 ## Not modelled yet
 

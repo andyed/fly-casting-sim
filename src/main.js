@@ -15,6 +15,9 @@ import { overheadCast, makeServo, makeStroker } from './stroke.js';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
+// ?rod=ekander casts the rod fitted to Ekander's measured 9 ft 5-weight; the
+// default is the original computed tube (docs/models.md).
+const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'tube';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -54,7 +57,7 @@ function hold(h) {
 
 function reset() {
   stroker = null;
-  rig = makeRig({ lineOut });
+  rig = makeRig({ lineOut, rod: rodName });
   ctrl = hold(rig.hand);
   // Let the line settle onto the water before showing it.
   for (let i = 0; i < 60; i++) step(rig, 1 / 60, ctrl.at);

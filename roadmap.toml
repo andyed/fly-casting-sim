@@ -1,0 +1,24 @@
+schema = 1
+
+[roadmap]
+id = "fly-casting-sim"
+title = "Fly casting sim"
+
+[item.warp-haul]
+title = "Use NVIDIA Warp to investigate why hauling shortens the simulated cast"
+kind = "experiment"
+asked = "Andy, 2026-12-04: “let’s backlog it there — maybe time for a fly cast roadmaip”"
+spec = "docs/models.md"
+docs = ["scripts/figures.mjs", "essay/figures.json"]
+notes = """
+The small-step XPBD model represents the running line behind the rod tip as one 2 g mass.
+Across 15 scripted strokes, hauling raises peak fly speed from 38 to 44 m/s, yet the fly
+lands 2.1 m shorter on average. Guide friction and moving mass are estimates. Use Warp
+offline on BIGFU to test whether those estimates or the way line feeds through the guides
+could explain the distance loss.
+"""
+done_when = [
+  { id = "baseline", text = "Replay the same haul and no-haul strokes in the browser model and the Warp baseline. Compare peak speed, loop trajectory and landing distance before changing the line model." },
+  { id = "guides", text = "Compare the lumped running line with line moving through individual guides across a range of guide friction and moving mass. Record which changes affect the haul distance and by how much." },
+  { id = "footage", text = "Compare the predicted loop shapes and landing distances with a filmed pair of haul and no-haul casts. Record what the comparison supports and what remains unresolved." },
+]

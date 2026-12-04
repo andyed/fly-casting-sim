@@ -33,13 +33,13 @@ Then open http://127.0.0.1:5198/ for the sim and http://127.0.0.1:5198/essay/ fo
 | `S` | Slow motion (quarter speed) |
 | `R` | Lay the line back out |
 
-`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=ekander` casts a rod fitted to a measured 9 ft 5-weight instead of the original computed one ([model notes](docs/models.md#the-rod-on-a-bench)).
+`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts the original computed rod instead of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)).
 
 ## The model
 
 One particle chain runs from the butt of the rod to the fly, stepped with XPBD and small steps.
 
-- **Rod**: 12 bending segments whose stiffness follows a tapered graphite tube (EI 48 N·m² at the butt, about 0.3 at the tip). It takes 16 inner steps per line step, because a stiff chain under-converges otherwise.
+- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts the original computed rod. It takes 16 inner steps per line step, because a stiff chain under-converges otherwise.
 - **Line**: a near-inextensible tapered chain with separate normal and tangential air drag, after Robson's lumped-mass line and Gatti-Bono and Perkins's tapered line. The first 30 ft weigh 140 grains, the AFTMA 5-weight standard.
 - **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out. Segments split and merge at the tip so the chain keeps its resolution.
 - **Hand**: kinematic. The grip is held and everything else follows.

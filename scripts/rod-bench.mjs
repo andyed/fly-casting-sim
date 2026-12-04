@@ -6,7 +6,7 @@
 // tip's angle; he also timed the first clamped mode. This script does the
 // same to the model's rod, for one or more rod profiles.
 //
-//   node scripts/rod-bench.mjs            current defaults
+//   node scripts/rod-bench.mjs            both rods (--converged adds a converged run)
 //   node scripts/rod-bench.mjs --json     machine-readable, for figures/tests
 import { makeRig, layOut, step, DEFAULTS } from '../src/rodline.js';
 
@@ -98,7 +98,7 @@ function tubeTables() {
 }
 
 function sectionDrop(opts, sec, how) {
-  if (!opts.rod || opts.rod === 'tube') opts = { ...opts, rod: tubeTables() };
+  if (opts.rod === 'tube') opts = { ...opts, rod: tubeTables() };
   const seg = (DEFAULTS.rodLength - DEFAULTS.gripLength) / DEFAULTS.rodSegs; // keep the cast's segment length
   const cut = { rodLength: sec.len + 0.02, gripLength: 0.02, rodSegs: Math.max(2, Math.round(sec.len / seg)) };
   const free = settle({ ...opts, ...cut }, 0, how);
@@ -136,8 +136,8 @@ export function table(rows) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const rows = [{ name: 'as cast', b: bench({}, AS_CAST) }];
-  if (process.argv.includes('--converged')) rows.push({ name: 'converged', b: bench({}, CONVERGED) });
+  const rows = ['tube', 'ekander'].map((rod) => ({ name: rod, b: bench({ rod }, AS_CAST) }));
+  if (process.argv.includes('--converged')) rows.push({ name: 'ekander conv.', b: bench({ rod: 'ekander' }, CONVERGED) });
   if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 1));
   else console.log(table(rows));
 }

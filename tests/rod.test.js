@@ -15,10 +15,10 @@ test('ekander rod: tip drops, section drops and first mode stay near the measure
   assert.ok(Math.abs(b.hz / MEASURED.hz - 1) < 0.04, `first mode ${b.hz.toFixed(2)} Hz vs ${MEASURED.hz}`);
 });
 
-// The original rod keeps its numbers (the essay's figures come from it), and
-// the bench records how far it sits from the measured rod.
+// The original rod (?rod=tube) keeps its numbers, and the bench records how
+// far it sits from the measured rod.
 test('tube rod: unchanged, and much stiffer at the tip than the measured rod', () => {
-  const b = bench({}, { ...AS_CAST, sections: false });
+  const b = bench({ rod: 'tube' }, { ...AS_CAST, sections: false });
   assert.ok(Math.abs(b.loads[0].mm - 119) < 6, `25 g drop ${b.loads[0].mm.toFixed(0)} mm (was 119)`);
   assert.ok(b.loads[0].mm < MEASURED.loads[0].mm / 2);
 });

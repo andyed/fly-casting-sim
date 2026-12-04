@@ -11,7 +11,10 @@ const WORLD = { x0: -11.5, x1: 16.5, y1: 6.8 };
 const BIN = 0.15; // m of line per strip row
 const STRIP_BINS = 84; // 12.6 m of line
 const STRIP_FRAMES = 240; // 4 s
-const EIS = [12, 24, 48, 96, 192];
+// Five rods: the model's stiffness profile scaled (figures.mjs, section 3).
+const EIS = [0.25, 0.5, 1, 2, 4];
+const EI_BUTT = 29.7; // N·m², the model rod's EI at the top of the grip
+const eiName = (s) => (s === 1 ? 'the model’s rod' : `${{ 0.25: '¼', 0.5: '½', 2: '2', 4: '4' }[s]}× as stiff`);
 const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
 const signed = (v, d = 1) => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), d)}`;
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -300,13 +303,14 @@ function setupFigures(F) {
   const eiIn = rodEl.querySelector('[data-param="ei"]');
   const eiLabel = q('ei-v');
   const showEi = () => {
-    eiLabel.textContent = `${EIS[+eiIn.value]} N·m²`;
+    const s = EIS[+eiIn.value];
+    eiLabel.textContent = `${eiName(s)} (butt ${Math.round(EI_BUTT * s)} N·m²)`;
   };
   showEi();
   const rodFig = new CastFigure(rodEl, {
-    rig: () => ({ eiButt: EIS[+eiIn.value] }),
+    rig: () => ({ eiScale: EIS[+eiIn.value] }),
     trailAll: true,
-    ghostLabel: () => `EI ${EIS[+eiIn.value]}`,
+    ghostLabel: () => (EIS[+eiIn.value] === 1 ? 'model' : `${EIS[+eiIn.value]}×`),
     done: landed,
   });
   eiIn.addEventListener('input', showEi);
@@ -556,14 +560,14 @@ function setupCharts(F) {
     addChart(q('c-stiff'), (W) =>
       xy(W, {
         aria: 'Landing distance by rod stiffness, over fifteen strokes',
-        x: { min: 9, max: 260, log: true, ticks: EIS, label: W < 480 ? 'butt stiffness EI, N·m² (log)' : 'rod stiffness at the butt, EI (N·m²), log scale' },
-        y: { min: 6, max: 12, ticks: [6, 8, 10, 12], fmt: (v) => `${v} m`, label: 'fly lands past the tip' },
-        bars: rows.map((r) => ({ x: r.eiButt, lo: r.pastLo, hi: r.pastHi })),
-        series: [{ pts: rows.map((r) => [r.eiButt, r.past]), cls: 's-main', line: false, dots: true }],
-        rings: [{ x: 48, y: rows.find((r) => r.eiButt === 48).past }],
+        x: { min: 0.19, max: 5.4, log: true, ticks: EIS, fmt: (v) => `${{ 0.25: '¼', 0.5: '½' }[v] ?? v}×`, label: W < 480 ? 'stiffness, × the model’s rod (log)' : 'rod stiffness, as a multiple of the model’s rod (log scale)' },
+        y: { min: 4, max: 12, ticks: [4, 6, 8, 10, 12], fmt: (v) => `${v} m`, label: 'fly lands past the tip' },
+        bars: rows.map((r) => ({ x: r.eiScale, lo: r.pastLo, hi: r.pastHi })),
+        series: [{ pts: rows.map((r) => [r.eiScale, r.past]), cls: 's-main', line: false, dots: true }],
+        rings: [{ x: 1, y: rows.find((r) => r.eiScale === 1).past }],
         notes: [
-          ...rows.map((r) => ({ x: r.eiButt, y: r.pastHi, dy: -10, anchor: 'middle', text: pct(r.straight) })),
-          { x: 48, y: 6.35, anchor: 'middle', text: 'the model’s rod' },
+          ...rows.map((r) => ({ x: r.eiScale, y: r.pastHi, dy: -10, anchor: 'middle', text: pct(r.straight) })),
+          { x: 1, y: rows.find((r) => r.eiScale === 1).pastLo - 0.7, anchor: 'middle', text: 'the model’s rod' },
         ],
       }),
     );
@@ -579,7 +583,7 @@ function setupCharts(F) {
         y: { min: 0, max: 20, ticks: [0, 5, 10, 15, 20], fmt: (v) => `${v} cm`, label: 'sag held level' },
         series: [{ pts: rows.map((r) => [r.rodSubsteps, r.sag * 100]), cls: 's-main', dots: true }],
         rings: [{ x: 16, y: rows.find((r) => r.rodSubsteps === 16).sag * 100 }],
-        notes: [{ x: 16, y: 4.9, dy: -16, anchor: 'middle', text: 'the model: 16' }],
+        notes: [{ x: 16, y: rows.find((r) => r.rodSubsteps === 16).sag * 100, dy: -16, anchor: 'middle', text: 'the model: 16' }],
       }),
     );
   }

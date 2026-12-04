@@ -156,11 +156,12 @@ const REF = family();
 F.familyBase = versus(REF, REF);
 {
   const rows = [];
-  for (const ei of [12, 24, 48, 96, 192]) {
-    const runs = ei === 48 ? REF : family({ eiButt: ei });
-    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, eiButt: ei });
+  // Five rods: the model's stiffness profile scaled from a quarter to four times.
+  for (const ei of [0.25, 0.5, 1, 2, 4]) {
+    const runs = ei === 1 ? REF : family({ eiScale: ei });
+    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, eiScale: ei });
     r.hand.a = 0; layOut(r); for (let f = 0; f < 300; f++) step(r, 1 / 60, still({ ...r.hand }));
-    rows.push({ eiButt: ei, sag: r2(r.hand.y - r.y[r.tip], 3), ...versus(runs, REF),
+    rows.push({ eiScale: ei, sag: r2(r.hand.y - r.y[r.tip], 3), ...versus(runs, REF),
       pastLo: r2(q(runs.map((x) => x.past), 0.1)), pastHi: r2(q(runs.map((x) => x.past), 0.9)), pastMin: r2(Math.min(...runs.map((x) => x.past))), pastMax: r2(Math.max(...runs.map((x) => x.past))) });
   }
   F.stiffness = rows;

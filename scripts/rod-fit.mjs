@@ -76,6 +76,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const iters = Number(process.argv[2]) || 60;
   const best = nelderMead((x) => score(bench({ rod: profile(x) }, fast)) + prior(x), x0, 0.5, iters);
   const fitted = profile(best.x);
-  console.log(table([{ name: 'tube', b: bench({}, AS_CAST) }, { name: "ekander", b: bench({ rod: fitted }, AS_CAST) }]));
+  console.log(table([{ name: 'tube', b: bench({ rod: 'tube' }, AS_CAST) }, { name: "ekander", b: bench({ rod: fitted }, AS_CAST) }]));
   console.log('ei: [' + fitted.ei.map(([d, v]) => `[${d}, ${v.toPrecision(3)}]`).join(', ') + ']');
 }

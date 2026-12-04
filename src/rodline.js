@@ -20,11 +20,15 @@ export const G = 9.81;
 export const RHO_AIR = 1.2;
 
 // Defaults: a 9 ft 5-weight with about 30 ft of weight-forward line and a
-// 9 ft leader. Rod and line values are typical published figures (AFTMA
-// line weight, nylon density); the rod's EI ramp is computed for a graphite
-// tube, not measured from any one rod.
+// 9 ft leader. Line values are typical published figures (AFTMA line weight,
+// nylon density). The rod is fitted to one measured rod (ROD_PROFILES.ekander);
+// the mass and EI fields here describe the original computed tube (rod: 'tube').
 export const DEFAULTS = {
   hand: { x: 0, y: 1.3 },
+  // The rod: a named profile (ROD_PROFILES). 'ekander' is fitted to a measured
+  // 9 ft 5-weight; 'tube' is the original computed rod, from the fields below.
+  rod: 'ekander',
+  eiScale: 1, // multiplies the rod's bending stiffness everywhere (stiffness sweeps)
   rodLength: 2.74,
   gripLength: 0.25,
   rodSegs: 12,
@@ -200,7 +204,7 @@ export function makeRig(options = {}) {
   s = segs[0];
   for (let i = 1; i < tip; i++) {
     const t = s / o.rodLength;
-    const ei = prof ? eiAt(prof, o.rodLength - s) : o.eiButt * Math.pow(lerp(o.rodDiaButt, o.rodDiaTip, t) / o.rodDiaButt, 3);
+    const ei = o.eiScale * (prof ? eiAt(prof, o.rodLength - s) : o.eiButt * Math.pow(lerp(o.rodDiaButt, o.rodDiaTip, t) / o.rodDiaButt, 3));
     rig.bendK[i] = ei / ((segs[i - 1] + segs[i]) / 2);
     s += segs[i];
   }

@@ -15,9 +15,9 @@ import { overheadCast, makeServo, makeStroker } from './stroke.js';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
-// ?rod=ekander casts the rod fitted to Ekander's measured 9 ft 5-weight; the
-// default is the original computed tube (docs/models.md).
-const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'tube';
+// The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
+// original computed tube instead (docs/models.md).
+const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');

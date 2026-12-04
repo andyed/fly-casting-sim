@@ -170,6 +170,10 @@
   .table-wrap { overflow-x: auto; }
   ol.refs { padding-left: 22px; font-size: 16px; line-height: 1.5; }
   ol.refs li { margin-bottom: 9px; overflow-wrap: anywhere; }
+  /* Closing call: the essay's primary-button look (Play), as a link. */
+  #cast-it .cta { margin: 26px 0 8px; }
+  #cast-it .cta a { display: inline-block; font: 700 18px/1 var(--font-body); color: var(--bg); background: var(--ink); border-radius: 8px; padding: 15px 22px; text-decoration: none; }
+  #cast-it .cta a:hover, #cast-it .cta a:focus-visible { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); outline: none; }
   footer { max-width: 66ch; margin: 48px auto 0; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 18px; }
   @media (max-width: 560px) { dl.layer-key { grid-template-columns: 1fr; gap: 6px; } .sec-num { font-size: 52px; } }
 </style>
@@ -403,6 +407,14 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
         </table>
       </div>
       <p class="small">Every result in this essay (distances, speeds, straightness, sag, tension) comes from <code>scripts/figures.mjs</code>, which runs the model on fixed 1/60 s frames and writes <code>figures.json</code>. The model’s inputs are the defaults in <code>src/rodline.js</code>; the wave speeds in section 2 are worked by hand from them.</p>
+    </div>
+  </section>
+
+  <section id="cast-it" data-water="sky">
+    <div class="prose">
+      <h2 class="claim">Now cast it yourself.</h2>
+      <p>Every figure here came from the same model, and it runs in your browser. Drag to swing the rod, or use the arrow keys; hold Space to shoot line, hold ↑ to strip it in, and press S for quarter speed. Then try what the figures found: let go of the line a tenth of a second before the stop, and watch the cast fall short.</p>
+      <p class="cta"><a href="../">Cast the model</a></p>
     </div>
   </section>
 

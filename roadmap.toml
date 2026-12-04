@@ -12,8 +12,9 @@ spec = "docs/models.md"
 docs = ["scripts/figures.mjs", "essay/figures.json"]
 notes = """
 The small-step XPBD model represents the running line behind the rod tip as one 2 g mass.
-Across 15 scripted strokes, hauling raises peak fly speed from 38 to 44 m/s, yet the fly
-lands 2.1 m shorter on average. Guide friction and moving mass are estimates. Use Warp
+Across 15 scripted strokes, hauling raises peak fly speed from 33 to 36 m/s, yet the fly
+lands 1.3 m shorter on average, on every stroke (rod fitted to a measured 9 ft 5-weight,
+2026-12-04; with the original computed rod it was 38 to 44 m/s and 2.1 m shorter). Guide friction and moving mass are estimates. Use Warp
 offline on BIGFU to test whether those estimates or the way line feeds through the guides
 could explain the distance loss.
 """

@@ -1,0 +1,14 @@
+{
+  "name": "fly-casting-sim",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A planar fly-casting simulation: bending rod, tapered fly line, leader and fly, with line tension drawn as a travelling wave. Runs in the browser with no dependencies.",
+  "license": "MIT",
+  "author": "Andy Edmonds",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "figures": "node scripts/figures.mjs"
+  },
+  "keywords": ["fly-fishing", "fly-casting", "simulation", "physics", "xpbd"]
+}

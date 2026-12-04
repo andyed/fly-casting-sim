@@ -1,0 +1,51 @@
+# Fly casting sim: rod and line models
+
+The sim (`index.html`, `src/`) is a planar side view of one overhead cast: rod, fly line, leader and fly, driven by the caster's hand. This note records which published models it borrows from, and which of its numbers are measured, typical or guessed.
+
+## The models it draws on
+
+- **Spolek (1986), "The mechanics of flycasting: the flyline"**, Am. J. Physics. The first mechanics of the line in flight: the moving loop between a stationary leg and a travelling leg.
+- **Robson (1990), "The physics of fly casting"**, Am. J. Physics. Relaxes Spolek's assumptions; the line is a chain of lumped masses joined by massless hinges. The sim's line is this kind of chain.
+- **Gatti-Bono & Perkins (2002), "Physical and numerical modelling of the dynamic behavior of a fly line"**, J. Sound and Vibration; **(2003)**, "Comparison of numerical and analytical solutions for fly casting dynamics", Sports Engineering; **(2004)** on loop shape and angle of attack, J. Applied Mechanics. The line is a tapered elastica under tension, bending, normal and tangential drag, and weight. The loop is a **nonlinear propagating wave**: a stationary rod leg, a travelling fly leg, and a turn between them that runs out along the line. Analytical and numerical solutions agree while enough line is still travelling.
+- **Wang & Wereley (2011), "Analysis of fly fishing rod casting dynamics"**, Shock and Vibration 18(6). A nonlinear finite-element rod with a lumped-parameter line (after Robson) at its tip. Their result is that the rod's flexibility has to be modelled, because a rigid rod gets the cast wrong. (They build on Hendry and Hubbard's earlier rod model, which we haven't read.)
+
+The wave reading is the one the page draws. Tension carries the loop: a transverse disturbance in a string under tension T with mass per length μ travels at √(T/μ). In a tension-free limit, the loop moves at half the fly leg's speed. The readout shows the loop's speed beside the fly leg's speed so the two can be compared. In the sim's back cast the ratio comes out near 0.4–0.45; drag and tension pull it off ½. The tension strip plots tension against position along the line and time, so a pulse running down the line shows as a diagonal, and the loop's position is marked in white.
+
+## What the sim computes
+
+- **One particle chain**, butt to fly, stepped with XPBD (Macklin et al., "small steps"): distance constraints along the chain, angle constraints for bending, quadratic drag split into normal (C_n = 1.0) and tangential (C_t = 0.02) parts and applied semi-implicitly.
+- **The rod gets its own inner steps.** A tapered blank is far stiffer than a fly line, and one constraint pass per step under-converges a stiff chain. Its static sag fell from 1.04 m to 0.075 m as steps went from 24 to 800. With 16 inner rod steps per line step the sag converges (4.9 cm at 16, 4.3 cm at 64). The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
+- **The line hand moves line through the tip.** The first segment past the tip stretches or shrinks as line feeds, and splits in two past 1.5 normal lengths or merges with the next below 0.5, so the chain keeps its resolution. Each node carries its distance from the fly line's front end, so mass and diameter follow the real taper as line comes and goes. Line beyond the 9.1 m head is thin running line (0.35 g/m, 0.9 mm).
+  - *Strip* pulls line in at 1.5 m/s (reached in 0.08 s), down to 1 m out; the leader knot doesn't pass the tip-top.
+  - *Shoot* lets go: tension at the tip, less a quarter lost to guide friction and 0.02 N of drag, accelerates the line behind the tip (taken as 2 g) outward, up to 20 m out. The line can't push back in.
+  - Timing matters, as in real casting. Over fifteen strokes (five strengths, three pause lengths), letting go anywhere from the forward stop to 0.1 s after it and pinching 0.3 s later shoots 1.5 to 1.8 m and lands the fly 2.3 m farther on average; nine strokes in ten gain more than 1.5 m. Letting go 0.1 s before the stop collapses the cast on every stroke (6.2 m short on average); from 0.2 s after, almost nothing shoots. `scripts/figures.mjs` has the runs.
+  - A haul (stripping at 3 m/s through the last 0.22 s of the forward stroke) raises the fly's peak speed from 38 to 44 m/s, but with the same shoot the fly lands 2.1 m shorter than without it, on all fifteen strokes. Casters say a haul adds distance, so the shoot model (one 2 g lump of line behind the tip) is the likely culprit. That needs tuning against real casts.
+- **The hand is kinematic.** The grip is held, and the rest follows. Strokes are shaped so the rod speeds up through the stroke and stops with zero velocity.
+
+## Numbers
+
+| Quantity | Value | Status |
+|---|---|---|
+| Rod | 9 ft (2.74 m), 25 cm grip, 12 bending segments | typical 9 ft 5-weight |
+| Rod EI | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | computed for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod |
+| Rod mass | 35 g/m at the butt to 8 g/m at the tip (≈ 60 g above the grip) | typical |
+| Rod result | 4.9 cm static sag held level; first mode ≈ 3.2 Hz with no line | computed (test bounds: 2–10 cm, 2–5 Hz) |
+| Fly line | weight-forward 5-weight: 1.06 g/m level belly, 1.8 m front taper from 0.4 g/m, so the first 30 ft weigh 140 grains (the AFTMA standard); diameter 1.15 mm to 0.8 mm | AFTMA standard; taper shape typical |
+| Line out | starts at 9 m past the tip (`?line=` sets 3–18 m); strip and shoot move it between 1 and 20 m | chosen |
+| Running line | 0.35 g/m, 0.9 mm, behind a 9.1 m head | typical |
+| Shoot | 2 g of line set moving, 25% guide friction, 0.02 N drag | guessed |
+| Line stiffness | EA 300 N axial, EI 4×10⁻⁵ N·m² | rough |
+| Leader | 2.7 m nylon, 0.5 mm butt to 0.15 mm tippet, geometric taper (0.22 to 0.02 g/m) | typical 9 ft 5X |
+| Fly | 0.1 g, C_d·A = 4×10⁻⁵ m² | rough |
+
+## Not modelled yet
+
+Line running through the guides as its own body (the shoot treats it as one lumped mass), the rear taper, a haul that pays off in distance, wind, three dimensions (curve and reach casts, mends), the water's grip beyond a simple drag on line lying on it, and line memory.
+
+## Sources
+
+- [Gatti-Bono & Perkins 2002 (Semantic Scholar)](https://www.semanticscholar.org/paper/PHYSICAL-AND-NUMERICAL-MODELLING-OF-THE-DYNAMIC-OF-Gatti-Bono-Perkins/84d80bdc9df445e361c4aaca154251baf4f8e52c)
+- [Gatti-Bono & Perkins 2003, Sports Engineering](https://link.springer.com/article/10.1007/BF02859893)
+- [Robson 1990 (Semantic Scholar)](https://www.semanticscholar.org/paper/The-physics-of-fly-casting-Robson/bcd3cbfd1b0b603fd1b9624b0c66b3938d102bf2)
+- [Wang & Wereley 2011, Shock and Vibration](https://doi.org/10.1155/2011/859054)
+- [Quantitative understanding of the fly casting stroke through measurements and robotic casting](https://link.springer.com/content/pdf/10.1007/BF02844862.pdf)

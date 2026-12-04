@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Loop Is a Wave · Inside the Math of a Fly Cast</title>
+<meta name="description" content="A fly cast throws the line, not the fly, and the loop rolls out at about half the fly leg's speed. A working model of the overhead cast, with live figures.">
+<meta name="theme-color" content="#0B0B0E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+  /* House layout of the Inside the Math essays (spinodal/inside): one 66ch
+     reading column, figures break out wider, each section wears one colour
+     (data-water) for its numeral, drop cap and figure marks. Colours here
+     come from the Flint: tea-coloured water, sky, water-willow, shoals spider
+     lily, shoal-bass bronze. Every text colour clears 8:1 on its surface
+     (checked: ink 16.8, ink-2 10.4, the five accents 10.0-16.2 on --bg). */
+  :root {
+    color-scheme: dark;
+    --bg: #0B0B0E; --raise: #121216; --ink: #EDEDF2; --ink-2: #B9BCC8; --rule: #2C2C35;
+    --link: #e8ae62;
+    --accent: #e8ae62; --accent-ink: #e8ae62;
+    --font-display: "Figtree", ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --font-math: "STIX Two Text", "Cambria Math", Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-water="tea"]    { --accent: #e8ae62; --accent-ink: #e8ae62; }
+  [data-water="sky"]    { --accent: #7fd3e3; --accent-ink: #7fd3e3; }
+  [data-water="willow"] { --accent: #a6dc7e; --accent-ink: #a6dc7e; }
+  [data-water="lily"]   { --accent: #efe9dc; --accent-ink: #efe9dc; }
+  [data-water="bronze"] { --accent: #dcbc6a; --accent-ink: #dcbc6a; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 18px/1.68 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+    -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .masthead { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; padding-block: 22px 8px; flex-wrap: wrap; }
+  .brand { font: 800 24px/1 var(--font-display); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+  .masthead nav { font-size: 16px; display: flex; gap: 6px 18px; flex-wrap: wrap; }
+  .prose { max-width: 66ch; margin: 0 auto; }
+  .wide { max-width: 1080px; margin: 0 auto; }
+  header.title { padding-block: 48px 8px; }
+  header.title .prose { max-width: 760px; }
+  .kicker { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+  h1 { font: 800 clamp(44px, 9vw, 84px)/0.98 var(--font-display); letter-spacing: -0.03em; margin: 0 0 22px; text-wrap: balance; }
+  .lede { font: 500 21px/1.5 var(--font-body); margin: 0 0 16px; max-width: 34em; }
+  .byline { font: 500 16px/1.4 var(--font-mono); color: var(--ink-2); margin: 0 0 30px; }
+  section { padding-block: 64px 12px; }
+  section + section { border-top: 1px solid var(--rule); }
+  .sec-head { display: flex; align-items: baseline; gap: 16px; margin: 0 0 12px; }
+  .sec-num { font: 800 64px/0.9 var(--font-display); color: var(--accent-ink); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .sec-name { display: inline-flex; align-items: center; gap: 9px; font: 600 16px/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+  .sec-name i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .sec-label { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+  h2.claim { font: 700 clamp(30px, 4.4vw, 42px)/1.1 var(--font-display); letter-spacing: -0.018em; margin: 0 0 22px; max-width: 22ch; text-wrap: balance; }
+  p { margin: 0 0 18px; }
+  .story p { font: 500 19px/1.62 var(--font-body); margin: 0 0 18px; text-wrap: pretty; }
+  .drop::first-letter { float: left; font: 800 3.4em/0.8 var(--font-display); color: var(--accent-ink); padding: 0.07em 0.09em 0 0; }
+  .eq { font: 400 23px/1.4 var(--font-math); text-align: center; margin: 6px 0 24px; padding: 14px 8px; overflow-x: auto; border-block: 1px solid var(--rule); }
+  .prose p i, figcaption i, li i, td i, .eq i { font-family: var(--font-math); font-size: 1.08em; }
+  .small { font-size: 16px; color: var(--ink-2); }
+  figure { margin: 28px auto 32px; }
+  figcaption { font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 66ch; margin: 14px auto 0; }
+  figcaption b:first-child { font-family: var(--font-display); font-weight: 700; color: var(--accent-ink); }
+  /* Live figures: a canvas running the casting model, its controls under it
+     in fixed homes, and what happened on the last cast. */
+  .live { background: #0B0B0E; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+  .live canvas { display: block; width: 100%; touch-action: pan-y; }
+  .live .stage { aspect-ratio: 3 / 1; }
+  .live .strip { aspect-ratio: 5 / 1; border-top: 1px solid var(--rule); }
+  .live .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px; border-top: 1px solid var(--rule); background: var(--raise); }
+  .live button { font: 700 16px/1 var(--font-body); color: var(--ink); background: #1d1f27; border: 1px solid #3a3d4a; border-radius: 8px;
+    min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation; }
+  /* The primary action is filled; a pressed toggle gets an accent edge, so it never outshouts Cast. */
+  .live button[data-act="play"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .live button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+  .live .seg { display: inline-flex; gap: 4px; }
+  /* Slider value labels have a fixed width so the track never resizes under
+     the finger; the readout has its own row and reserved height so the bar
+     never changes size after a cast. */
+  .live label.slider { display: inline-flex; align-items: center; gap: 10px; font: 600 16px/1.2 var(--font-body); color: var(--ink-2); flex: 1 1 280px; }
+  .live label.slider .val { display: inline-block; min-width: 9.5ch; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .live input[type="range"] { flex: 1; min-width: 120px; height: 44px; accent-color: var(--accent); }
+  .live output { display: block; flex: 1 1 100%; min-height: 1.35em; font: 600 16px/1.35 var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .live output b { color: var(--ink); font-weight: 700; }
+  @media (max-width: 560px) { .live output { min-height: 2.7em; } .live .stage { aspect-ratio: 2.2 / 1; } .live .strip { aspect-ratio: 3 / 1; } }
+  /* Charts, drawn from figures.json by essay.js. On a phone a chart keeps
+     560 px and scrolls inside its wrapper. Series colours mark lines only;
+     every label is ink or ink-2. */
+  .chart-wrap { overflow-x: auto; }
+  /* Charts are drawn at their container's width (essay.js), so text stays at
+     its CSS size on a phone and nothing scrolls. */
+  .chart-host { max-width: 760px; margin: 0 auto; }
+  .chart { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+  .chart .axis { stroke: var(--ink-2); stroke-width: 1; }
+  .chart .tick { fill: var(--ink-2); font: 500 15px var(--font-body); font-variant-numeric: tabular-nums; }
+  .chart .axis-label { fill: var(--ink-2); font: 600 15px var(--font-body); }
+  .chart .line { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .line.s-main { stroke: var(--accent); } .chart .dot.s-main { fill: var(--accent); }
+  .chart .line.s-off { stroke: var(--ink-2); stroke-dasharray: 7 5; } .chart .dot.s-off { fill: var(--ink-2); }
+  .chart .line.s-ref { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .chart .bar { fill: var(--accent); } .chart .bar.dim { fill: var(--ink-2); }
+  .chart .range { stroke: var(--accent); stroke-width: 2; }
+  .chart .ring { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .chart .shade { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .chart .end, .chart .note { fill: var(--ink); font: 600 15px var(--font-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .kymo-wrap { max-width: 900px; margin: 0 auto; }
+  .kymo-wrap canvas { display: block; width: 100%; }
+  .tkey { display: flex; align-items: center; gap: 10px; max-width: 900px; margin: 10px auto 0; font: 500 15px/1.2 var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .tkey span { white-space: nowrap; }
+  .tkey i { flex: 0 1 220px; min-width: 60px; height: 12px; border-radius: 3px; }
+  /* Story first; the math folded under it. */
+  details.math { margin: 18px auto 8px; }
+  details.math > summary { list-style: none; cursor: pointer; max-width: 66ch; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 14px 52px 14px 18px; min-height: 44px; position: relative;
+    background: var(--raise); border-left: 6px solid var(--accent); border-radius: 0 12px 12px 0; }
+  details.math > summary::-webkit-details-marker { display: none; }
+  details.math > summary::after { content: "+"; position: absolute; right: 18px; top: 14px; font: 700 22px/1 var(--font-body); color: var(--ink); }
+  details.math[open] > summary::after { content: "−"; }
+  details.math[open] > summary { margin-bottom: 22px; }
+  details.math[open] { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  .m-label { font: 700 16px/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); }
+  .m-what { font: 500 16px/1.35 var(--font-body); color: var(--ink-2); }
+  aside.impl { background: var(--raise); border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; padding: 16px 18px 6px; margin: 10px 0 26px; font-size: 16px; line-height: 1.55; }
+  .impl-head { font: 600 15px/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 10px; }
+  aside.impl pre { margin: 0 0 12px; overflow-x: auto; }
+  code { font: 500 15px/1.5 var(--font-mono); }
+  aside.impl pre code { color: var(--ink); white-space: pre; }
+  p code, li code { background: var(--raise); padding: 1px 5px; border-radius: 4px; }
+  .layers { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 18px; padding: 0; }
+  .layers li, .chip { display: inline-block; font: 600 15px/1 var(--font-body); letter-spacing: 0.03em; color: var(--ink); border: 1.5px solid var(--ink-2); border-radius: 999px; padding: 6px 11px; white-space: nowrap; }
+  .layers .design, .chip.design { border-style: dashed; }
+  .front { padding-block: 12px 8px; }
+  .front h2 { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 12px; }
+  ol.toc { list-style: none; padding: 0; margin: 0 0 30px; columns: 2 300px; column-gap: 36px; }
+  ol.toc li { break-inside: avoid; display: grid; grid-template-columns: 2.1em 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+  ol.toc .n { font: 800 18px/1.45 var(--font-display); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  ol.toc a { color: var(--ink); text-decoration: none; font-weight: 600; }
+  dl.layer-key { display: grid; grid-template-columns: max-content 1fr; gap: 12px 16px; margin: 0 0 18px; }
+  dl.layer-key dt { padding-top: 3px; } dl.layer-key dd { margin: 0; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; margin: 8px 0 22px; }
+  table.data th, table.data td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.data th { color: var(--ink-2); font-weight: 600; }
+  table.data td.num, table.data th.num { text-align: right; }
+  .table-wrap { overflow-x: auto; }
+  ol.refs { padding-left: 22px; font-size: 16px; line-height: 1.5; }
+  ol.refs li { margin-bottom: 9px; overflow-wrap: anywhere; }
+  footer { max-width: 66ch; margin: 48px auto 0; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 18px; }
+  @media (max-width: 560px) { dl.layer-key { grid-template-columns: 1fr; gap: 6px; } .sec-num { font-size: 52px; } }
+</style>
+</head>
+<body>
+<div class="masthead">
+  <a class="brand" href="../">casting model</a>
+  <nav aria-label="Site"><a href="https://mindbendingpixels.com/">Mind Bending Pixels</a> · <a href="../">Try the cast</a></nav>
+</div>
+
+<main id="main">
+  <header class="title" data-water="tea">
+    <div class="prose">
+      <p class="kicker">Inside the Math · Fly casting</p>
+      <h1>The Loop Is a Wave</h1>
+      <p class="lede">A fly weighs about a tenth of a gram, far too little to throw. A fly caster throws the line instead, and the fly rides out on the end of it. The line leaves the rod as a loop, and the loop rolls out along the line like a wave running down a rope.</p>
+    </div>
+    <figure class="wide">
+      <div class="live" id="w-hero">
+        <canvas class="stage"></canvas>
+        <div class="bar">
+          <button data-act="play">▶ Cast</button>
+          <button data-act="slow" aria-pressed="false">Slow-mo</button>
+          <output>&nbsp;</output>
+        </div>
+      </div>
+      <figcaption><b>Figure 0.</b> The overhead cast this essay takes apart, running live: lift, back cast, pause, forward cast and a short shoot. The line’s colour is its tension, slate where it is slack and cream where it pulls hardest; the faint trace is the rod tip’s path over the last second. <a href="../">The full model</a> lets you cast it yourself, with arrow keys or a drag.</figcaption>
+    </figure>
+    <div class="prose">
+      <p class="lede">This is a working model of that cast, built for a fly-fishing game in progress: a 9-foot rod, a weight-forward 5-weight line and a leader, simulated in your browser. Every live figure runs the same code. Here is what the model gets right, which of its numbers are measured and which are guessed, and what it still gets wrong.</p>
+      <p class="byline">Casting model · December 2026 · Andy Edmonds</p>
+    </div>
+  </header>
+
+  <div class="front">
+    <div class="prose">
+      <h2>Physics or our choices?</h2>
+      <p>Some of what the model does follows from mechanics alone: a line under tension, air drag, a rod that bends and springs back. The rest is numbers and rules we picked, because no one has measured them or a browser can’t afford them. Each section says which it is about. One cast can mislead, because small changes to the stroke change where the fly lands, so every comparison below is run over fifteen strokes, five strengths times three pause lengths, and compared stroke by stroke.</p>
+      <dl class="layer-key">
+        <dt><span class="chip">Physics</span></dt>
+        <dd>What the equations do on their own.</dd>
+        <dt><span class="chip design">Design</span></dt>
+        <dd>Values and rules we chose; the notes under each section say which are guesses.</dd>
+      </dl>
+      <h2>Contents</h2>
+      <ol class="toc">
+        <li data-water="tea"><span class="n">01</span><a href="#line">You cast the line, not the fly</a></li>
+        <li data-water="sky"><span class="n">02</span><a href="#loop">The loop rolls at half the fly leg’s speed</a></li>
+        <li data-water="willow"><span class="n">03</span><a href="#rod">Past a point, the stroke matters more than the rod</a></li>
+        <li data-water="lily"><span class="n">04</span><a href="#shoot">You have a tenth of a second to shoot line</a></li>
+        <li data-water="bronze"><span class="n">05</span><a href="#unknown">What the model doesn’t know yet</a></li>
+      </ol>
+      <p class="small">Section colours come from Georgia’s Flint River: tea-coloured water, sky, water-willow, shoals spider lily and shoal bass.</p>
+    </div>
+  </div>
+
+  <section id="line" data-water="tea">
+    <div class="prose">
+      <div class="sec-head"><span class="sec-num">01</span><span class="sec-name" aria-hidden="true"><i></i>Tea water</span></div>
+      <ul class="layers" aria-label="Kinds of rule"><li>Physics</li></ul>
+      <h2 class="claim">You cast the line, not the fly.</h2>
+      <div class="story">
+        <p class="drop">A 5-weight fly line weighs 140 grains, about 9 grams, over its first 30 feet; that mass is what the AFTMA line standard calls a 5. The model’s 9 m of line past the rod tip weighs 8.9 g and its leader a quarter of a gram. A dry fly weighs 0.1 g. The rod can’t throw the fly, but it can throw the line, and a moving line drags its last few metres, and the fly, out behind it.</p>
+        <p>So the fly hardly enters into it. Swap the dry fly for a bass bug ten times heavier and cast again. Over fifteen strokes the bug lands anywhere from 1.3 m shorter to 1.7 m farther than the dry fly, depending on the stroke, and 0.7 m farther on average: at a ninth of the line’s mass, the fly still doesn’t run the cast.</p>
+      </div>
+    </div>
+    <figure class="wide">
+      <div class="live" id="w-fly">
+        <canvas class="stage"></canvas>
+        <div class="bar">
+          <span class="seg" role="group" aria-label="Fly">
+            <button data-fly="dry" aria-pressed="true">Dry fly 0.1 g</button>
+            <button data-fly="bug" aria-pressed="false">Bass bug 1 g</button>
+          </span>
+          <button data-act="play">▶ Cast</button>
+          <output>&nbsp;</output>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> One overhead cast with 9 m of line out. Each landing leaves a tick on the water labelled with its fly, so the two can be compared. Straightness is the fly’s horizontal distance past the rod tip divided by the length of line and leader out.</figcaption>
+    </figure>
+    <details class="math">
+      <summary><span class="m-label">The math</span><span class="m-what">Where the mass is, and the code that lays it out</span></summary>
+      <div class="prose">
+        <figure><div class="chart-host" id="c-mass"></div>
+          <figcaption><b>Figure 1b.</b> What the rod moves, in grams: the 9 m of fly line past the rod tip, the leader, and the two flies.</figcaption></figure>
+        <p>The model’s line is a weight-forward 5-weight. Measured from its front end, it has 1.8 m of front taper rising from 0.40 to 1.06 g/m, then a level belly out to 9.1 m (taper and belly together are the head), then thin running line at 0.35 g/m. The belly is set so the first 30 ft weigh 140 grains. A 2.7 m nylon leader tapers from 0.5 mm at its butt to a 0.15 mm tippet, 0.22 to 0.02 g/m.</p>
+        <p>The bass bug is also bluffer: we gave it five times the dry fly’s drag area, a C<sub>d</sub>·A of 2×10⁻⁴ m² against 4×10⁻⁵ m². Both values are rough.</p>
+        <aside class="impl" aria-label="Implementation notes">
+          <p class="impl-head">Implementation</p>
+          <pre><code>// rodline.js: mass and diameter by line coordinate c,
+// metres from the fly line's front end (leader: c &lt; 0)
+if (c &lt; 0)              return leader taper (geometric)
+if (c &lt; o.frontTaper)   return lerp(tip, belly, c / frontTaper)
+if (c &lt; o.head)         return belly      // 1.06 g/m
+return running line                     // 0.35 g/m</code></pre>
+          <ul><li>Each node carries its own line coordinate, so the taper stays put on the line as line is stripped in or shot out (section 4).</li></ul>
+        </aside>
+      </div>
+    </details>
+  </section>
+
+  <section id="loop" data-water="sky">
+    <div class="prose">
+      <div class="sec-head"><span class="sec-num">02</span><span class="sec-name" aria-hidden="true"><i></i>Sky</span></div>
+      <ul class="layers" aria-label="Kinds of rule"><li>Physics</li></ul>
+      <h2 class="claim">The loop rolls at half the fly leg’s speed.</h2>
+      <div class="story">
+        <p class="drop">Stop the rod and the line stops at the tip, but the part already moving keeps going. The line splits into two legs: a lower one running out from the rod tip, nearly still in the air, and an upper one carrying the fly forward. The bend that joins them is the loop.</p>
+        <p>The loop is not a piece of line. At each moment a little more of the moving leg reaches the bend, turns around it and stops. A tank tread does the same: its top runs forward, its bottom lies still on the ground, and the fold at the front moves at half the top’s speed. In the model the loop runs at a median 0.54 of the fly leg’s speed after the forward stop, close to the half the geometry predicts.</p>
+        <p>Tension carries the loop, but the tension is not the slow part. Pull on a line and its whole length feels it almost at once, because stretch runs through a fly line at hundreds of metres a second. In the strip under the cast below, tension along the line scrolls past with time, and whole columns brighten together. The white marks are the loop, walking out along the line at the speed of the bend, not of the pull.</p>
+      </div>
+    </div>
+    <figure class="wide">
+      <div class="live" id="w-wave">
+        <canvas class="stage"></canvas>
+        <canvas class="strip" aria-label="Line tension by distance out from the rod tip, scrolling with time"></canvas>
+        <div class="bar">
+          <button data-act="play">▶ Cast</button>
+          <button data-act="slow" aria-pressed="true">Slow-mo</button>
+          <output>&nbsp;</output>
+        </div>
+      </div>
+      <figcaption><b>Figure 2.</b> Top: the cast, with the loop ringed. Bottom: the last four seconds of tension along the line, time running left to right and distance out from the rod tip running up, in the same layout as Figure 2b; white is the loop, cream the fly.</figcaption>
+    </figure>
+    <figure class="wide">
+      <div class="kymo-wrap"><canvas id="c-kymo" aria-label="Tension along the line through a whole cast, with the loop's position"></canvas></div>
+      <div class="tkey" id="k-tension"></div>
+      <figcaption><b>Figure 2b.</b> One whole cast: time from the start of the cast runs left to right, distance out from the rod tip runs up, colour is tension. Tension changes along the whole line together, so it shows as upright bands. The white trace is the loop walking out along the line after each stop, and its slope is the loop’s speed; the dashed line from the forward stop (at 1.8 s) climbs at half the fly leg’s median speed, for comparison.</figcaption>
+    </figure>
+    <details class="math">
+      <summary><span class="m-label">The math</span><span class="m-what">Why half, and how fast a bend travels</span></summary>
+      <div class="prose">
+        <p>Take a line that doesn’t stretch, with the fly leg moving at <i>v</i> and the rod leg still. For the loop to move forward one metre, one metre of the fly leg has to come round the bend and lie down in the rod leg, which takes two metres of the fly leg’s travel. So the loop moves at <i>v</i>/2. <a href="https://doi.org/10.1119/1.14425">Spolek (1986)</a> analysed the line in flight, and <a href="https://doi.org/10.1119/1.16191">Robson (1990)</a> relaxed Spolek’s assumptions with a chain of lumped masses joined by hinges, which is how this model’s line is built.</p>
+        <p class="eq"><i>v</i><sub>loop</sub> = ½ <i>v</i><sub>fly leg</sub> &nbsp;&nbsp;&nbsp; <i>c</i> = √(<i>T</i> / <i>μ</i>)</p>
+        <p>A bend travels along a line under tension <i>T</i> with mass per metre <i>μ</i> at speed <i>c</i>. In the second after the forward stop the model’s line carries mostly 0.04 to 0.16 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 6 to 12 m/s, the same range as the loop’s own speed. Stretch travels at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line in a fortieth of a second, which is why the tension map’s bands stand upright. <a href="https://doi.org/10.1006/jsvi.2001.4180">Gatti-Bono &amp; Perkins (2002)</a> wrote the equations of motion for a tapered fly line; in 2003 they treated the loop as a nonlinear wave and compared analytical and numerical solutions, and in 2004 they checked a coupled rod-and-line model against experiments.</p>
+        <figure><div class="chart-host" id="c-ratio"></div>
+          <figcaption><b>Figure 2c.</b> The loop’s speed divided by the fly leg’s mean horizontal speed, frame by frame after the forward stop, against one half. Eight frames where the loop finder jumped from one bend to another are left out.</figcaption></figure>
+      </div>
+    </details>
+  </section>
+
+  <section id="rod" data-water="willow">
+    <div class="prose">
+      <div class="sec-head"><span class="sec-num">03</span><span class="sec-name" aria-hidden="true"><i></i>Water-willow</span></div>
+      <ul class="layers" aria-label="Kinds of rule"><li>Physics</li><li class="design">Design</li></ul>
+      <h2 class="claim">Past a point, the stroke matters more than the rod.</h2>
+      <div class="story">
+        <p class="drop">A fly rod is a spring. Swing it and the line’s weight bends it; stop it and it straightens, flicking its tip forward and adding speed to the line. How far it bends depends on its stiffness, which falls toward the tip as the blank gets thinner.</p>
+        <p>We gave the same fifteen strokes five rods, from a quarter to four times the model’s stiffness. The softest bends too far: it lands the fly at least 1.5 m short of the model’s rod on every stroke, 2.4 m on average, with the line 64% straight. The other four land within a metre of each other on average, and none of them beats the model’s rod on every stroke. On any one rod, the fifteen strokes spread their landings over about a metre or more.</p>
+      </div>
+    </div>
+    <figure class="wide">
+      <div class="live" id="w-rod">
+        <canvas class="stage"></canvas>
+        <div class="bar">
+          <label class="slider">Stiffness <input type="range" min="0" max="4" step="1" value="2" data-param="ei" aria-describedby="ei-v"><span class="val" id="ei-v"></span></label>
+          <button data-act="play">▶ Cast</button>
+          <output>&nbsp;</output>
+        </div>
+      </div>
+      <figcaption><b>Figure 3.</b> One stroke with five rods. Stiffness is the blank’s bending stiffness at the butt, <i>EI</i>, in N·m²; the model’s rod is 48. The rod tip’s whole path stays drawn for the cast, and each landing leaves a tick labelled with its rod.</figcaption>
+    </figure>
+    <figure class="wide"><div class="chart-host" id="c-stiff"></div>
+      <figcaption><b>Figure 3b.</b> Where the fly lands past the rod tip with each rod: the dot is the mean of fifteen strokes, the bar the 10th to 90th percentile, and the label how straight the line and leader lie on average. The model’s rod is ringed.</figcaption></figure>
+    <details class="math">
+      <summary><span class="m-label">The math</span><span class="m-what">The rod’s stiffness, and the rod we got wrong first</span></summary>
+      <div class="prose">
+        <p>The blank is a graphite tube, 11 mm across at the butt with a 1 mm wall, tapering to 2 mm at the tip. With a modulus of about 120 GPa that gives a bending stiffness <i>EI</i> of 48 N·m² at the butt; along a thin-walled tube <i>EI</i> scales with the diameter cubed, so the tip is near 0.3 N·m². These are computed for a typical tube, not measured from a real rod. Held level, the model’s rod sags 4.9 cm under its own weight and rings at about 3.2 Hz. <a href="https://doi.org/10.1155/2011/859054">Wang &amp; Wereley (2011)</a> found that a rod’s flexibility has to be modelled for its cast to come out right.</p>
+        <p>Our first rod was far too soft, and the cause was the solver. The model moves every point a little at a time and then nudges neighbours back to their proper spacing and angles (extended position-based dynamics, <a href="https://doi.org/10.1145/2994258.2994272">Macklin, Müller &amp; Chentanez 2016</a>, in small steps, <a href="https://doi.org/10.1145/3309486.3340247">Macklin et al. 2019</a>). A stiff, tapered rod needs many more of those nudges than a limp line. With one rod step per line step, the rod sags 19 cm held level, four times its 4.9 cm. The model gives the rod 16 steps per line step.</p>
+        <figure><div class="chart-host" id="c-solver"></div>
+          <figcaption><b>Figure 3c.</b> The rod’s sag held level, against how many solver steps the rod gets per line step (log scale). The physics doesn’t change; only the arithmetic does. The sag is still creeping down at 64 steps (4.3 cm); the model’s 16 give 4.9 cm.</figcaption></figure>
+        <aside class="impl" aria-label="Implementation notes">
+          <p class="impl-head">Implementation</p>
+          <pre><code>// rodline.js step(): the rod first, in 16 inner steps,
+// pulled by the line's tension at the tip; then the line
+for (let r = 0; r &lt; rodSubsteps; r++)
+  substep(rig, h / rodSubsteps, 0, tip, rig.tipForce);
+feed(rig, h);                    // the line hand (section 4)
+substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
+        </aside>
+      </div>
+    </details>
+  </section>
+
+  <section id="shoot" data-water="lily">
+    <div class="prose">
+      <div class="sec-head"><span class="sec-num">04</span><span class="sec-name" aria-hidden="true"><i></i>Spider lily</span></div>
+      <ul class="layers" aria-label="Kinds of rule"><li>Physics</li><li class="design">Design</li></ul>
+      <h2 class="claim">You have a tenth of a second to shoot line.</h2>
+      <div class="story">
+        <p class="drop">To reach past the line you can hold in the air, you let go of extra line after the forward cast, and the moving line pulls it out through the rod’s guides. That is shooting line.</p>
+        <p>When you let go matters more than anything else about it. Letting go anywhere from the forward stop to a tenth of a second after it shoots 1.5 to 1.8 m of line and lands the fly 2.3 m farther on average; nine strokes in ten gain more than 1.5 m, and one in 45 lost ground, by 6 cm. Let go a tenth of a second before the stop and the rod stops pulling before the loop forms: the cast collapses on every stroke, 6.2 m short on average. Wait until two tenths after and the line’s pull is already spent, and almost nothing shoots.</p>
+      </div>
+    </div>
+    <figure class="wide">
+      <div class="live" id="w-shoot">
+        <canvas class="stage"></canvas>
+        <div class="bar">
+          <label class="slider">Let go <input type="range" min="-0.1" max="0.4" step="0.05" value="0.05" data-param="delay" aria-describedby="delay-v"><span class="val" id="delay-v"></span></label>
+          <button data-act="play">▶ Cast</button>
+          <output>&nbsp;</output>
+        </div>
+      </div>
+      <figcaption><b>Figure 4.</b> One cast, letting go of the line for 0.3 s from the chosen moment, measured from the forward stop. The tick marked “no shoot” is where the same stroke lands without letting go.</figcaption>
+    </figure>
+    <figure class="wide"><div class="chart-host" id="c-shoot"></div>
+      <figcaption><b>Figure 4b.</b> How much farther the fly lands than without a shoot, against when the line hand lets go: mean of fifteen strokes, with the 10th to 90th percentile. In the shaded window, from the stop to 0.1 s after it, nine strokes in ten gained more than 1.5 m.</figcaption></figure>
+    <details class="math">
+      <summary><span class="m-label">The math</span><span class="m-what">How line moves through the guides</span></summary>
+      <div class="prose">
+        <p>While the line hand holds on, the length of line past the tip is fixed. Let go and the tension at the tip, less what friction in the guides takes, accelerates the line behind the tip outward. The model lumps that line into one 2-gram mass, takes a quarter of the tension for friction plus 0.02 N of drag, and never lets the line push back in. All three numbers are guesses. Stripping pulls line in at 1.5 m/s, down to 1 m out.</p>
+        <p>The model keeps its resolution as line comes and goes: the first segment past the tip stretches or shrinks, splits in two past 1.5 times its normal 15 cm, and merges with the next below half.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="unknown" data-water="bronze">
+    <div class="prose">
+      <div class="sec-head"><span class="sec-num">05</span><span class="sec-name" aria-hidden="true"><i></i>Shoal bass</span></div>
+      <ul class="layers" aria-label="Kinds of rule"><li class="design">Design</li></ul>
+      <h2 class="claim">What the model doesn’t know yet.</h2>
+      <div class="story">
+        <p class="drop">Three results disagree with what casters report, and each points at a guess. A haul is a sharp pull on the line with the other hand during the forward cast; here a 3 m/s pull through the last 0.22 s of the stroke raises the fly’s peak speed from 38 to 44 m/s. But with the same shoot after it, the fly lands 2.1 m shorter than without the haul, on all fifteen strokes, where casters say they gain distance from it. The model treats all the line behind the rod tip as one 2-gram lump, which is probably where the extra speed is lost.</p>
+        <p>The line’s front taper costs distance here: a level line with the same 140 grains over 30 ft lands about a metre farther on fourteen of fifteen strokes, and straighter. Line makers describe front tapers as shaping how gently a fly lands, which a cast in still air doesn’t test. And casters find big, bushy flies harder to turn over, while the model’s bass bug lands about where the dry fly does, so its fly drag is probably too simple.</p>
+        <p>The model is also flat. It has no wind, no curve or reach casts and no mends, and line lying on the water is held by a simple drag. What it needs next is a guide watching it cast and saying what’s wrong.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Same fifteen strokes, one change</th><th class="num">Fly lands past tip</th><th class="num">Against the model</th><th class="num">Farther on</th><th class="num">Straight</th></tr></thead>
+          <tbody id="t-unknown"></tbody>
+        </table>
+      </div>
+      <p class="small">Every result in this essay (distances, speeds, straightness, sag, tension) comes from <code>scripts/figures.mjs</code>, which runs the model on fixed 1/60 s frames and writes <code>figures.json</code>. The model’s inputs are the defaults in <code>src/rodline.js</code>; the wave speeds in section 2 are worked by hand from them.</p>
+    </div>
+  </section>
+
+  <section id="sources">
+    <div class="prose">
+      <p class="sec-label">Sources</p>
+      <ol class="refs">
+        <li>American Fishing Tackle Manufacturers Association (AFTMA) fly line standard: line weight by grains in the first 30 feet (5-weight: 140 grains).</li>
+        <li>Gatti-Bono, C., &amp; Perkins, N. C. (2002). Physical and numerical modelling of the dynamic behavior of a fly line. <i>Journal of Sound and Vibration</i>, 255(3), 555–577. <a href="https://doi.org/10.1006/jsvi.2001.4180">doi:10.1006/jsvi.2001.4180</a></li>
+        <li>Gatti-Bono, C., &amp; Perkins, N. C. (2003). Comparison of numerical and analytical solutions for fly casting dynamics. <i>Sports Engineering</i>, 6(3), 165–175. <a href="https://doi.org/10.1007/BF02859893">doi:10.1007/BF02859893</a></li>
+        <li>Gatti-Bono, C., &amp; Perkins, N. C. (2004). Numerical model for the dynamics of a coupled fly line/fly rod system and experimental validation. <i>Journal of Sound and Vibration</i>, 272(3–5), 773–791. <a href="https://doi.org/10.1016/S0022-460X(03)00419-X">doi:10.1016/S0022-460X(03)00419-X</a></li>
+        <li>Macklin, M., Müller, M., &amp; Chentanez, N. (2016). XPBD: position-based simulation of compliant constrained dynamics. <i>Proceedings of Motion in Games</i>, 49–54. <a href="https://doi.org/10.1145/2994258.2994272">doi:10.1145/2994258.2994272</a></li>
+        <li>Macklin, M., Storey, K., Lu, M., Terdiman, P., Chentanez, N., Jeschke, S., &amp; Müller, M. (2019). Small steps in physics simulation. <i>Proceedings of the ACM SIGGRAPH/Eurographics Symposium on Computer Animation</i>, 1–7. <a href="https://doi.org/10.1145/3309486.3340247">doi:10.1145/3309486.3340247</a></li>
+        <li>Robson, J. M. (1990). The physics of fly casting. <i>American Journal of Physics</i>, 58(3), 234–240. <a href="https://doi.org/10.1119/1.16191">doi:10.1119/1.16191</a></li>
+        <li>Spolek, G. A. (1986). The mechanics of flycasting: the flyline. <i>American Journal of Physics</i>, 54(9), 832–836. <a href="https://doi.org/10.1119/1.14425">doi:10.1119/1.14425</a></li>
+        <li>Wang, G., &amp; Wereley, N. M. (2011). Analysis of fly fishing rod casting dynamics. <i>Shock and Vibration</i>, 18(6), 839–855. <a href="https://doi.org/10.1155/2011/859054">doi:10.1155/2011/859054</a></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>.
+</footer>
+<script type="module" src="./essay.js"></script>
+</body>
+</html>

@@ -1,0 +1,463 @@
+// Fly casting sim: rod and line in side view, with line tension drawn
+// along the line and as a time × position strip (the wave-transmission view).
+//
+// Input: the rod is the control. Drag left/right anywhere swings it back and
+// forward like a lever, through a wrist-speed servo. ← / → / ↓ make one full
+// back-cast, forward-cast or lowering stroke each, so the pause between
+// strokes is exact. The line hand: hold Strip (↑) to pull line in, hold Shoot
+// (Space) to let go so the line in flight pulls more out. Demo (D) plays an
+// overhead cast with a short shoot.
+// ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
+// quarter speed.
+
+import { makeRig, step, findLoop, speed, lineOutOf } from './rodline.js';
+import { overheadCast, makeServo, makeStroker } from './stroke.js';
+
+const params = new URLSearchParams(location.search);
+const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
+
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+const read = document.getElementById('read');
+const btn = {
+  demo: document.getElementById('demo'),
+  strip: document.getElementById('strip'),
+  shoot: document.getElementById('shoot'),
+  slow: document.getElementById('slow'),
+  reset: document.getElementById('reset'),
+};
+
+let rig;
+let ctrl; // { at(t) } for the hand
+let slow = params.get('slow') === '1';
+const KYMO_ROWS = 360; // frames of history in the strip
+let kymo; // ImageData: columns = 0.15 m of line out from the tip, rows = frames
+const BIN = 0.15; // m of line per strip column
+let scriptLine = null; // demo's line hand, (t) => mode, until someone takes over
+const held = { strip: false, shoot: false }; // the player's line hand
+let kymoCanvas;
+const loopTrack = []; // recent { t, x } of the loop, for its speed
+const tipTrail = []; // recent { t, x, y } of the rod tip
+const TRAIL_S = 1.0;
+
+const T_LO = 0.01; // N, bottom of the tension colour scale
+const T_HI = 3;
+
+function clampNum(v, lo, hi, dflt) {
+  return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt;
+}
+
+function hold(h) {
+  const p = { x: h.x, y: h.y, a: h.a };
+  return { at: () => p };
+}
+
+function reset() {
+  stroker = null;
+  rig = makeRig({ lineOut });
+  ctrl = hold(rig.hand);
+  // Let the line settle onto the water before showing it.
+  for (let i = 0; i < 60; i++) step(rig, 1 / 60, ctrl.at);
+  const cols = Math.ceil((rig.o.lineMax + rig.o.leader) / BIN);
+  kymoCanvas = document.createElement('canvas');
+  kymoCanvas.width = cols;
+  kymoCanvas.height = KYMO_ROWS;
+  kymo = kymoCanvas.getContext('2d').createImageData(cols, KYMO_ROWS);
+  scriptLine = null;
+  for (let i = 3; i < kymo.data.length; i += 4) kymo.data[i] = 255;
+  loopTrack.length = 0;
+  tipTrail.length = 0;
+}
+
+function startScript(make) {
+  stroker = null;
+  const t0 = rig.time + 0.05;
+  const s = make(t0, { ...rig.hand }, { lineOut: lineOutOf(rig) });
+  ctrl = { at: (t) => s.at(t) };
+  // The demo lets go of the line just after the forward stop and pinches it
+  // again 0.3 s later: a short shoot that still turns the leader over.
+  const stop = s.keys[4].t;
+  scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
+}
+
+// Tension → colour. Log scale, dark teal to cream; the ramp's luminance rises
+// monotonically so the strip reads as one quantity.
+const RAMP = [
+  [34, 52, 64], // slack line still has to show against the night background
+  [16, 62, 82],
+  [30, 132, 150],
+  [127, 211, 227],
+  [240, 226, 160],
+  [255, 250, 235],
+];
+function rampColor(T) {
+  const u = Math.min(1, Math.max(0, Math.log(Math.max(T, T_LO) / T_LO) / Math.log(T_HI / T_LO)));
+  const f = u * (RAMP.length - 1);
+  const i = Math.min(RAMP.length - 2, Math.floor(f));
+  const t = f - i;
+  const a = RAMP[i];
+  const b = RAMP[i + 1];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+// One row per frame: tension by distance out along the line from the tip,
+// in BIN-metre columns; the fly's column is marked cream (so line shot or
+// stripped moves that edge), the loop white.
+function pushKymo(loopNode) {
+  const { width: wpx, height: hpx, data } = kymo;
+  data.copyWithin(wpx * 4, 0, wpx * (hpx - 1) * 4); // newest row on top
+  const { tip, n, segLen, tension } = rig;
+  let k = tip;
+  let s0 = 0; // arc length at the start of segment k
+  let loopCol = -1;
+  let flyMarked = false;
+  for (let c = 0; c < wpx; c++) {
+    const mid = (c + 0.5) * BIN;
+    while (k < n - 1 && s0 + segLen[k] < mid) {
+      s0 += segLen[k];
+      k++;
+      if (k === loopNode) loopCol = c;
+    }
+    const past = k >= n - 1;
+    const [r, g, b] = past ? [10, 10, 15] : rampColor(tension[k]);
+    data[c * 4] = r;
+    data[c * 4 + 1] = g;
+    data[c * 4 + 2] = b;
+    if (past && !flyMarked) {
+      data.set([240, 226, 160], c * 4); // the fly
+      flyMarked = true;
+    }
+  }
+  if (loopCol >= 0) data.set([255, 255, 255], loopCol * 4);
+  kymoCanvas.getContext('2d').putImageData(kymo, 0, 0);
+}
+
+// ---- view ------------------------------------------------------------------
+
+const WORLD0 = { x0: -13.5, x1: 16, y0: -0.8, y1: 8.2 };
+const WORLD = { ...WORLD0 };
+// The camera widens to keep a long (shot) line in frame: out quickly, back in
+// slowly, never tighter than the starting view.
+function fitWorld() {
+  const { n, x } = rig;
+  let lo = WORLD0.x0;
+  let hi = WORLD0.x1;
+  for (let i = 0; i < n; i++) {
+    if (x[i] - 1 < lo) lo = x[i] - 1;
+    if (x[i] + 1 > hi) hi = x[i] + 1;
+  }
+  const ease = (cur, tgt, grow) => cur + (tgt - cur) * (grow ? 0.25 : 0.01);
+  const x0 = ease(WORLD.x0, lo, lo < WORLD.x0);
+  const x1 = ease(WORLD.x1, hi, hi > WORLD.x1);
+  if (Math.abs(x0 - WORLD.x0) > 1e-3 || Math.abs(x1 - WORLD.x1) > 1e-3) {
+    WORLD.x0 = x0;
+    WORLD.x1 = x1;
+    resize();
+  }
+}
+let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, sideBottom: 0, stripBottom: 0, dpr: 1 };
+
+// Layout, top to bottom: side view, tension strip, control band (its own
+// band, measured, so buttons never cover the scene). Landscape: the side view takes
+// most of the height. Portrait: the scene is width-bound, so the side view sits
+// under the readout at its natural height and the strip takes the rest.
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  // Only resize the backing store when the window changes (fitWorld calls
+  // this every frame while the camera eases).
+  if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
+  if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
+  const W = WORLD.x1 - WORLD.x0;
+  const H = WORLD.y1 - WORLD.y0;
+  // The control band's height, measured (it wraps to two rows on a phone).
+  const band = document.getElementById('controls').getBoundingClientRect();
+  const avail = Math.min(h - 64, band.top - 8);
+  let s, sideTop, sideHt;
+  if (w >= h) {
+    sideTop = 0;
+    sideHt = avail * 0.72;
+    s = Math.min(w / W, sideHt / H);
+  } else {
+    s = w / W;
+    sideTop = 150; // below the readout
+    sideHt = s * H;
+  }
+  const sideBottom = sideTop + sideHt;
+  view = {
+    s,
+    ox: (w - s * W) / 2 - s * WORLD.x0,
+    oy: sideBottom + s * WORLD.y0, // water at the bottom of the side view
+    w,
+    h,
+    sideBottom,
+    stripBottom: avail,
+    dpr,
+  };
+}
+const sx = (x) => view.ox + x * view.s;
+const sy = (y) => view.oy - y * view.s;
+
+function draw(loopNode) {
+  const { w, h, sideBottom, stripBottom, dpr } = view;
+  const { x, y, tip, n, segDia, tension } = rig;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, w, h);
+
+  // Water.
+  ctx.fillStyle = '#0f1d24';
+  ctx.fillRect(0, sy(0), w, sideBottom - sy(0));
+  ctx.strokeStyle = '#2d5866';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, sy(0));
+  ctx.lineTo(w, sy(0));
+  ctx.stroke();
+
+  // Caster: forearm from elbow to hand, and a standing figure.
+  const hx = rig.hand.x;
+  const hy = rig.hand.y;
+  ctx.strokeStyle = '#5b6570';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(3, view.s * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(sx(-0.35), sy(0));
+  ctx.lineTo(sx(-0.3), sy(1.45));
+  ctx.lineTo(sx(-0.25), sy(1.15));
+  ctx.lineTo(sx(hx), sy(hy));
+  ctx.stroke();
+  ctx.fillStyle = '#5b6570';
+  ctx.beginPath();
+  ctx.arc(sx(-0.3), sy(1.72), Math.max(4, view.s * 0.13), 0, Math.PI * 2);
+  ctx.fill();
+
+  // Line and leader, coloured by tension.
+  for (let k = tip; k < n - 1; k++) {
+    const [r, g, b] = rampColor(tension[k]);
+    ctx.strokeStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+    ctx.lineWidth = Math.max(1, segDia[k] * 1800);
+    ctx.beginPath();
+    ctx.moveTo(sx(x[k]), sy(y[k]));
+    ctx.lineTo(sx(x[k + 1]), sy(y[k + 1]));
+    ctx.stroke();
+  }
+  // Fly.
+  ctx.fillStyle = '#f0e2a0';
+  ctx.beginPath();
+  ctx.arc(sx(x[n - 1]), sy(y[n - 1]), 3, 0, Math.PI * 2);
+  ctx.fill();
+  // Loop marker.
+  if (loopNode > 0) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(sx(x[loopNode]), sy(y[loopNode]), 9, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Rod-tip path over the last second, fading with age. Its shape is the
+  // casting instructor's diagnostic: a straight path makes a tight loop, a
+  // domed path a wide one, a dip a tailing loop.
+  for (let k = 1; k < tipTrail.length; k++) {
+    const p0 = tipTrail[k - 1];
+    const p1 = tipTrail[k];
+    const age = rig.time - p1.t;
+    const u = Math.max(0, 1 - age / TRAIL_S);
+    ctx.strokeStyle = `rgba(230,228,210,${(0.7 * u).toFixed(3)})`; // rod colour: it is the rod's path
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx(p0.x), sy(p0.y));
+    ctx.lineTo(sx(p1.x), sy(p1.y));
+    ctx.stroke();
+  }
+
+  // Rod, tapering.
+  ctx.strokeStyle = '#e6e4d2';
+  for (let k = 0; k < tip; k++) {
+    ctx.lineWidth = Math.max(1.2, segDia[k] * 420);
+    ctx.beginPath();
+    ctx.moveTo(sx(x[k]), sy(y[k]));
+    ctx.lineTo(sx(x[k + 1]), sy(y[k + 1]));
+    ctx.stroke();
+  }
+
+  // Tension strip: x = position along the line from rod tip (left) to fly
+  // (right); time runs down, newest at top.
+  const top = sideBottom;
+  const stripH = stripBottom - sideBottom;
+  ctx.imageSmoothingEnabled = false;
+  const pad = 12;
+  ctx.drawImage(kymoCanvas, pad, top + 28, w - pad * 2, stripH - 32);
+  ctx.fillStyle = '#c2cbd0';
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  // Labels: full on a wide screen, shortened where they would collide.
+  const span = `${(kymo.width * BIN).toFixed(0)} m`;
+  const secs = `${(KYMO_ROWS / 60).toFixed(0)} s`;
+  let left = 'Line tension · rod tip';
+  let right = `${span} out · last ${secs}, newest on top`;
+  if (ctx.measureText(left).width + ctx.measureText(right).width + 24 > w - pad * 2) {
+    left = 'Tension · tip';
+    right = `${span} · ${secs}, newest on top`;
+  }
+  ctx.fillText(left, pad, top + 20);
+  ctx.textAlign = 'right';
+  ctx.fillText(right, w - pad, top + 20);
+}
+
+// ---- loop -------------------------------------------------------------------
+
+function fmt(v, u) {
+  return `<b>${Number.isFinite(v) ? v.toFixed(1) : '–'}</b> ${u}`;
+}
+
+let last = performance.now();
+function frame(now) {
+  const dtReal = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const dt = 1 / 60; // fixed sim step; slow motion advances it less often
+  let steps = 0;
+  frame.acc = (frame.acc || 0) + dtReal * (slow ? 0.25 : 1);
+  while (frame.acc >= dt && steps < 3) {
+    rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
+    step(rig, dt, ctrl.at);
+    frame.acc -= dt;
+    steps++;
+  }
+  if (steps === 3) frame.acc = 0;
+
+  // The loop: look for it in the direction the rod last drove the line.
+  const dir = rig.hand.a > Math.PI / 2 ? -1 : 1;
+  const loopNode = findLoop(rig, dir);
+  if (steps > 0) {
+    tipTrail.push({ t: rig.time, x: rig.x[rig.tip], y: rig.y[rig.tip] });
+    while (tipTrail.length && rig.time - tipTrail[0].t > TRAIL_S) tipTrail.shift();
+    pushKymo(loopNode);
+    if (loopNode > 0) loopTrack.push({ t: rig.time, x: rig.x[loopNode] });
+    else loopTrack.length = 0;
+    while (loopTrack.length > 8) loopTrack.shift();
+  }
+  let loopV = NaN;
+  let legV = NaN;
+  if (loopTrack.length >= 6) {
+    const a = loopTrack[0];
+    const b = loopTrack[loopTrack.length - 1];
+    loopV = Math.abs(b.x - a.x) / (b.t - a.t);
+  }
+  if (loopNode > 0) {
+    let sum = 0;
+    for (let i = loopNode; i < rig.n; i++) sum += speed(rig, i);
+    legV = sum / (rig.n - loopNode);
+  }
+  read.innerHTML =
+    `rod tip ${fmt(speed(rig, rig.tip), 'm/s')}<br>` +
+    `fly ${fmt(speed(rig, rig.n - 1), 'm/s')}<br>` +
+    `loop ${fmt(loopV, 'm/s')}<br>` +
+    `fly leg ${fmt(legV, 'm/s')}<br>` +
+    `line out <b>${lineOutOf(rig).toFixed(1)}</b> m`;
+  fitWorld();
+  draw(loopNode);
+  requestAnimationFrame(frame);
+}
+
+// ---- input --------------------------------------------------------------------
+
+btn.demo.onclick = () => startScript(overheadCast);
+
+let stroker = null;
+function stroke(kind) {
+  scriptLine = null;
+  if (!stroker) {
+    stroker = makeStroker({ ...rig.hand });
+    const sk = stroker;
+    ctrl = { at: (t) => sk.at(t) };
+  }
+  stroker.command(kind, rig.time);
+}
+btn.reset.onclick = () => reset();
+btn.slow.onclick = () => {
+  slow = !slow;
+  btn.slow.setAttribute('aria-pressed', String(slow));
+};
+btn.slow.setAttribute('aria-pressed', String(slow));
+
+// Line hand: hold Strip (↑) to pull line in, hold Shoot (Space) to let go.
+// Either one takes the line hand back from the demo.
+function lineHand(kind, on) {
+  held[kind] = on;
+  btn[kind].classList.toggle('held', on);
+  if (on) scriptLine = null;
+}
+for (const kind of ['strip', 'shoot']) {
+  const b = btn[kind];
+  b.addEventListener('pointerdown', (e) => {
+    b.setPointerCapture(e.pointerId);
+    lineHand(kind, true);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => lineHand(kind, false));
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowUp') lineHand('strip', false);
+  else if (e.code === 'Space') lineHand('shoot', false);
+});
+addEventListener('blur', () => {
+  lineHand('strip', false);
+  lineHand('shoot', false);
+});
+
+addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const rodKeys = { ArrowLeft: 'back', ArrowRight: 'forward', ArrowDown: 'down' };
+  if (rodKeys[e.code]) {
+    e.preventDefault();
+    stroke(rodKeys[e.code]);
+  } else if (e.code === 'ArrowUp') {
+    e.preventDefault();
+    lineHand('strip', true);
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    lineHand('shoot', true);
+  } else if (e.code === 'KeyD') btn.demo.click();
+  else if (e.code === 'KeyS') btn.slow.click();
+  else if (e.code === 'KeyR') btn.reset.click();
+});
+
+// Drag works like a lever, anywhere on the screen: left swings the rod back,
+// right swings it forward, relative to where the drag began. Pointing at the
+// rod's angle made touch players cover the caster with their finger; a
+// relative drag leaves the finger free to sit in the tension strip (the
+// natural thumb zone in portrait). A third of the screen width spans the
+// full casting arc, low on the water to the back stop.
+const ARC = (108 * Math.PI) / 180;
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  stroker = null;
+  const sv = makeServo({ ...rig.hand });
+  sv.st.t = rig.time;
+  ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
+  drag = { id: e.pointerId, x0: e.clientX, a0: rig.hand.a, sv };
+  scriptLine = null;
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const gain = ARC / Math.max(240, view.w / 3);
+  drag.sv.setTarget(drag.a0 - (e.clientX - drag.x0) * gain);
+});
+const endDrag = (e) => {
+  if (drag && e.pointerId === drag.id) drag = null;
+};
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// Probe handle for headless checks.
+window.__cast = { get rig() { return rig; }, get ctrl() { return ctrl; } };
+
+addEventListener('resize', resize);
+resize();
+reset();
+requestAnimationFrame(frame);

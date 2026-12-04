@@ -1,0 +1,513 @@
+// Rod and line: a planar (side-view) fly-casting simulation.
+//
+// One particle chain from the butt of the rod to the fly. The rod part bends
+// (angular springs whose stiffness falls toward the tip, the way a tapered
+// blank's EI does); the line part is a near-inextensible tapered chain with
+// separate normal and tangential air drag, after Robson's lumped-parameter
+// line and Gatti-Bono & Perkins's tapered line (see docs/models.md).
+// The caster's hand is kinematic: it sets the grip's position and angle, and
+// everything else follows.
+//
+// Solver: XPBD with small steps (one constraint pass per substep, many
+// substeps). Distance-constraint multipliers give each segment's tension,
+// which is what the wave-transmission view draws.
+//
+// Frame: x forward (the direction of the forward cast), y up, metres; the
+// water surface is y = 0. Angles are radians from +x, counter-clockwise, so a
+// vertical rod is PI/2 and a back-cast stop at "1 o'clock" is about 2.0.
+
+export const G = 9.81;
+export const RHO_AIR = 1.2;
+
+// Defaults: a 9 ft 5-weight with about 30 ft of weight-forward line and a
+// 9 ft leader. Rod and line values are typical published figures (AFTMA
+// line weight, nylon density); the rod's EI ramp is computed for a graphite
+// tube, not measured from any one rod.
+export const DEFAULTS = {
+  hand: { x: 0, y: 1.3 },
+  rodLength: 2.74,
+  gripLength: 0.25,
+  rodSegs: 12,
+  rodMuButt: 0.035, // kg/m
+  rodMuTip: 0.008,
+  rodDiaButt: 0.011, // m
+  rodDiaTip: 0.002,
+  eiButt: 48, // N·m²: graphite tube, 11 mm OD, 1 mm wall, E ≈ 120 GPa
+  // EI along the blank follows diameter cubed (thin-walled tube, linear
+  // taper), so the tip is about 48·(2/11)³ ≈ 0.3 N·m².
+  rodDamping: 0.012, // XPBD bending damping, s
+  lineOut: 9.0, // fly line beyond the rod tip at the start, m
+  lineMin: 1.0, // can't strip the leader knot through the tip-top
+  lineMax: 20.0,
+  leader: 2.7,
+  seg: 0.15, // line segment length, m
+  // Weight-forward line, by distance from its front end: front taper, belly
+  // (together the head), then thin running line.
+  // Belly sized so the first 30 ft (9.144 m: front taper + belly) weigh
+  // 140 grains (9.07 g), the AFTMA 5-weight standard:
+  // 1.8 m x (0.40 + 1.06)/2 + 7.344 m x 1.06 = 9.07 g.
+  lineMu: 0.00106, // kg/m
+  lineTipMu: 0.0004, // front end of the front taper
+  frontTaper: 1.8,
+  head: 9.1, // m
+  lineDia: 0.00115,
+  lineTipDia: 0.0008,
+  runMu: 0.00035, // running line
+  runDia: 0.0009,
+  leaderMuButt: 0.00022, // nylon, 0.5 mm
+  leaderMuTip: 0.00002, // 0.15 mm tippet
+  leaderDiaButt: 0.0005,
+  leaderDiaTip: 0.00015,
+  lineEA: 300, // N, axial stiffness (fly lines stretch)
+  lineEI: 4e-5, // N·m², small
+  cn: 1.0, // normal drag coefficient (cylinder)
+  ct: 0.02, // tangential (skin friction)
+  flyMass: 0.0001, // kg
+  flyCdA: 4e-5, // m²
+  waterDrag: 25, // 1/s, how hard the water holds line lying on it
+  // The line hand. Stripping pulls line in through the guides; letting go
+  // lets the line in flight pull more out (shooting), against the inertia
+  // of the line set moving behind the tip and friction in the guides.
+  stripSpeed: 1.5, // m/s, reached in stripRamp seconds
+  stripRamp: 0.08,
+  feedMass: 0.002, // kg: line between the reel and the tip, set moving by a shoot
+  guideFriction: 0.25, // share of tip tension lost in the guides
+  guideDrag: 0.02, // N
+  substeps: 48,
+  rodSubsteps: 16, // inner rod steps per line step (see step())
+};
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const geo = (a, b, t) => a * Math.pow(b / a, t);
+
+// Mass per length and diameter of the line at line coordinate c: metres from
+// the fly line's front end toward the reel; the leader is c < 0, its tippet
+// at c = -leader.
+export function lineProps(o, c) {
+  if (c < 0) {
+    const t = Math.min(1, -c / o.leader);
+    return [geo(o.leaderMuButt, o.leaderMuTip, t), geo(o.leaderDiaButt, o.leaderDiaTip, t)];
+  }
+  if (c < o.frontTaper) {
+    const t = c / o.frontTaper;
+    return [lerp(o.lineTipMu, o.lineMu, t), lerp(o.lineTipDia, o.lineDia, t)];
+  }
+  if (c < o.head) return [o.lineMu, o.lineDia];
+  return [o.runMu, o.runDia];
+}
+
+export function makeRig(options = {}) {
+  const o = { ...DEFAULTS, ...options };
+  // Segment list: grip, rod segments, line, leader. Arrays are sized for the
+  // longest line; rig.n is the live node count.
+  const segs = [o.gripLength];
+  const rodRest = o.rodLength - o.gripLength;
+  for (let i = 0; i < o.rodSegs; i++) segs.push(rodRest / o.rodSegs);
+  const tip = segs.length; // node index of the rod tip
+  const lineSegs = Math.max(1, Math.round(o.lineOut / o.seg));
+  const leaderSegs = Math.max(1, Math.round(o.leader / o.seg));
+  for (let i = 0; i < lineSegs; i++) segs.push(o.lineOut / lineSegs);
+  for (let i = 0; i < leaderSegs; i++) segs.push(o.leader / leaderSegs);
+  const n = segs.length + 1;
+  const cap = tip + 1 + Math.ceil((o.lineMax + o.leader) / (o.seg * 0.5)) + 4;
+  const F = () => new Float64Array(cap);
+
+  const rig = {
+    o,
+    n,
+    cap,
+    tip,
+    segLen: F(),
+    segMu: F(),
+    segDia: F(),
+    mass: F(),
+    w: F(),
+    bendK: F(),
+    lc: F(), // line coordinate of each line node (see lineProps)
+    x: F(),
+    y: F(),
+    vx: F(),
+    vy: F(),
+    px: F(),
+    py: F(),
+    tension: F(), // N, per segment, last frame's mean
+    hand: { x: o.hand.x, y: o.hand.y, a: 0.26 },
+    tipForce: { x: 0, y: 0 },
+    tipTension: 0,
+    lineHand: 'hold', // 'hold' | 'strip' | 'shoot' | 'reel' (toward reelTarget)
+    reelTarget: 0,
+    feedV: 0, // m/s, line moving out through the tip (+) or in (-)
+    time: 0,
+  };
+  rig.segLen.set(segs);
+
+  // Rod segments: taper in mass and diameter; bending stiffness at joints.
+  let s = 0;
+  for (let k = 0; k < tip; k++) {
+    const t = (s + segs[k] / 2) / o.rodLength;
+    rig.segMu[k] = lerp(o.rodMuButt, o.rodMuTip, t);
+    rig.segDia[k] = lerp(o.rodDiaButt, o.rodDiaTip, t);
+    s += segs[k];
+  }
+  s = segs[0];
+  for (let i = 1; i < tip; i++) {
+    const t = s / o.rodLength;
+    const ei = o.eiButt * Math.pow(lerp(o.rodDiaButt, o.rodDiaTip, t) / o.rodDiaButt, 3);
+    rig.bendK[i] = ei / ((segs[i - 1] + segs[i]) / 2);
+    s += segs[i];
+  }
+  rig.rodTipMass = (rig.segMu[tip - 1] * segs[tip - 1]) / 2;
+
+  // Line coordinates, from the tip out to the fly.
+  rig.lc[tip] = o.lineOut;
+  for (let i = tip + 1; i < n; i++) rig.lc[i] = rig.lc[i - 1] - segs[i - 1];
+  refreshLine(rig);
+  layOut(rig);
+  return rig;
+}
+
+export const lineOutOf = (rig) => rig.lc[rig.tip + 1] + rig.segLen[rig.tip];
+
+// Recompute the line's per-segment properties, node masses and bending
+// stiffness from the line coordinates (after the line feeds or the node
+// list changes). The rod's own values don't change.
+export function refreshLine(rig) {
+  const { o, n, tip, segLen, segMu, segDia, mass, w, bendK, lc } = rig;
+  lc[tip] = lc[tip + 1] + segLen[tip];
+  for (let k = tip; k < n - 1; k++) {
+    const [mu, dia] = lineProps(o, (lc[k] + lc[k + 1]) / 2);
+    segMu[k] = mu;
+    segDia[k] = dia;
+  }
+  mass.fill(0, 0, n);
+  for (let k = 0; k < n - 1; k++) {
+    const m = segMu[k] * segLen[k];
+    mass[k] += m / 2;
+    mass[k + 1] += m / 2;
+  }
+  mass[n - 1] += o.flyMass;
+  for (let i = 0; i < n; i++) w[i] = 1 / mass[i];
+  w[0] = 0;
+  w[1] = 0; // butt and top of the grip are held by the hand
+  // A fish on: the fly is wherever the fish's mouth is (set by the caller each
+  // step), and the line has to follow.
+  if (rig.pinFly) w[n - 1] = 0;
+  bendK[tip] = 0; // the line hinges freely at the tip-top
+  for (let i = tip + 1; i < n - 1; i++) bendK[i] = o.lineEI / ((segLen[i - 1] + segLen[i]) / 2);
+}
+
+// The line hand, once per line step: move line through the tip, then keep
+// the first segment within half to one and a half normal lengths by adding
+// or removing the node next to the tip.
+function feed(rig, h) {
+  const { o, tip } = rig;
+  const out = lineOutOf(rig);
+  if (rig.lineHand === 'strip') {
+    rig.feedV = Math.max(-o.stripSpeed, rig.feedV - (o.stripSpeed / o.stripRamp) * h);
+  } else if (rig.lineHand === 'reel') {
+    // Bringing a fish in: take line toward rig.reelTarget (m out past the
+    // tip), never faster than stripSpeed, never giving line.
+    const want = (rig.reelTarget - out) / 0.12;
+    rig.feedV = Math.max(-o.stripSpeed, Math.min(0, want));
+  } else if (rig.lineHand === 'shoot') {
+    // The line in flight pulls through the guides against friction and the
+    // inertia of the line behind the tip; it can't push line back in.
+    const pull = rig.tipTension * (1 - o.guideFriction) - o.guideDrag;
+    rig.feedV = Math.max(0, rig.feedV + (pull / o.feedMass) * h);
+  } else {
+    rig.feedV = 0;
+  }
+  if ((rig.feedV > 0 && out >= o.lineMax) || (rig.feedV < 0 && out <= o.lineMin)) rig.feedV = 0;
+  if (rig.feedV === 0) return;
+  rig.segLen[tip] = Math.max(1e-4, rig.segLen[tip] + rig.feedV * h);
+  let changed = false;
+  while (rig.segLen[tip] > 1.5 * o.seg && rig.n < rig.cap) {
+    splitAtTip(rig);
+    changed = true;
+  }
+  while (rig.segLen[tip] < 0.5 * o.seg && rig.lc[tip + 2] > 0) {
+    mergeAtTip(rig);
+    changed = true;
+  }
+  if (changed || rig.feedV !== 0) refreshLine(rig);
+}
+
+const NODE_ARRAYS = ['x', 'y', 'vx', 'vy', 'px', 'py', 'lc', 'mass', 'w', 'bendK'];
+const SEG_ARRAYS = ['segLen', 'segMu', 'segDia', 'tension'];
+
+// New node between the tip and the next node, one normal segment short of
+// that node, so the line coming out of the tip-top gets its own segment.
+function splitAtTip(rig) {
+  const { o, tip, n } = rig;
+  const A = tip + 1;
+  for (const k of NODE_ARRAYS) rig[k].copyWithin(A + 1, A, n);
+  for (const k of SEG_ARRAYS) rig[k].copyWithin(A + 1, A, n - 1);
+  rig.n = n + 1;
+  const L = rig.segLen[tip];
+  const f = (L - o.seg) / L; // where the new node sits on tip -> old A
+  const B = A + 1; // old A
+  const { x, y, vx, vy } = rig;
+  x[A] = x[tip] + (x[B] - x[tip]) * f;
+  y[A] = y[tip] + (y[B] - y[tip]) * f;
+  vx[A] = vx[tip] + (vx[B] - vx[tip]) * f;
+  vy[A] = vy[tip] + (vy[B] - vy[tip]) * f;
+  rig.lc[A] = rig.lc[B] + o.seg;
+  rig.segLen[tip] = L - o.seg;
+  rig.segLen[A] = o.seg;
+  rig.tension[A] = rig.tension[tip];
+}
+
+// Remove the node next to the tip; its segment joins the first one.
+function mergeAtTip(rig) {
+  const { tip, n } = rig;
+  const A = tip + 1;
+  rig.segLen[tip] += rig.segLen[A];
+  for (const k of NODE_ARRAYS) rig[k].copyWithin(A, A + 1, n);
+  for (const k of SEG_ARRAYS) rig[k].copyWithin(A, A + 1, n - 1);
+  rig.n = n - 1;
+}
+
+// Rod held still at the hand's angle, line running from the tip down to the
+// water and straight out along it.
+export function layOut(rig) {
+  const { n, tip, segLen, x, y, vx, vy, hand } = rig;
+  const ca = Math.cos(hand.a);
+  const sa = Math.sin(hand.a);
+  x[0] = hand.x;
+  y[0] = hand.y;
+  for (let i = 1; i <= tip; i++) {
+    x[i] = x[i - 1] + ca * segLen[i - 1];
+    y[i] = y[i - 1] + sa * segLen[i - 1];
+  }
+  // From the tip, slope down at 45° to the water, then along it.
+  for (let i = tip + 1; i < n; i++) {
+    const L = segLen[i - 1];
+    if (y[i - 1] > 0) {
+      const d = Math.min(L * Math.SQRT1_2, y[i - 1]);
+      y[i] = y[i - 1] - d;
+      x[i] = x[i - 1] + Math.sqrt(Math.max(0, L * L - d * d));
+    } else {
+      y[i] = 0;
+      x[i] = x[i - 1] + L;
+    }
+  }
+  vx.fill(0);
+  vy.fill(0);
+}
+
+function setHeld(rig) {
+  const { x, y, hand, segLen } = rig;
+  x[0] = hand.x;
+  y[0] = hand.y;
+  x[1] = hand.x + Math.cos(hand.a) * segLen[0];
+  y[1] = hand.y + Math.sin(hand.a) * segLen[0];
+}
+
+// Advance dt seconds. `handAt(t)` returns { x, y, a } for absolute time t.
+//
+// The rod and the line are stepped separately each substep. A tapered blank
+// is far stiffer than a fly line, and one XPBD pass per step under-converges
+// a stiff chain (the rod comes out soft: its static sag depends on the step
+// count). So the rod gets `rodSubsteps` inner steps per line step, with the
+// line's pull at the tip as an external force; the line then sees the tip
+// as a moving anchor. The rod has 13 nodes, so this is cheap.
+export function step(rig, dt, handAt) {
+  const { o, tip, tension } = rig;
+  const subs = o.substeps;
+  const h = dt / subs;
+  const tAcc = new Float64Array(rig.cap);
+  const rs = o.rodSubsteps;
+  for (let sIdx = 0; sIdx < subs; sIdx++) {
+    const t0 = rig.time;
+    for (let r = 0; r < rs; r++) {
+      const hp = handAt(t0 + (h * (r + 1)) / rs);
+      rig.hand.x = hp.x;
+      rig.hand.y = hp.y;
+      rig.hand.a = hp.a;
+      substep(rig, h / rs, 0, tip, rig.tipForce, null);
+    }
+    rig.time = t0 + h;
+    feed(rig, h);
+    substep(rig, h, tip, rig.n - 1, null, tAcc);
+  }
+  for (let k = 0; k < rig.n - 1; k++) tension[k] = tAcc[k] / subs;
+}
+
+// One XPBD substep over nodes lo..hi. Rod pass (lo = 0): the butt is held,
+// `tipForce` pulls on node hi. Line pass (lo = tip): node lo is an anchor that
+// this pass does not move; the first segment's tension becomes the rod's
+// tipForce for the next step.
+function substep(rig, h, lo, hi, tipForce, tAcc) {
+  const { o, n, tip, x, y, vx, vy, px, py, w, segLen, segDia, bendK } = rig;
+  const h2 = h * h;
+  const rodPass = lo === 0;
+  const wOf = (i) => (rodPass ? w[i] : i === lo ? 0 : w[i]);
+
+  // External forces: gravity, air drag split into normal and tangential.
+  for (let i = Math.max(lo + (rodPass ? 2 : 1), 2); i <= hi; i++) {
+    const j0 = i - 1;
+    const j1 = i < n - 1 ? i + 1 : i;
+    let tx = x[j1] - x[j0];
+    let ty = y[j1] - y[j0];
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl;
+    ty /= tl;
+    const vt = vx[i] * tx + vy[i] * ty;
+    const vnx = vx[i] - vt * tx;
+    const vny = vy[i] - vt * ty;
+    const vn = Math.hypot(vnx, vny);
+    // Drag acts on the half-segments either side of the node.
+    const dA = segDia[i - 1] * (segLen[i - 1] / 2) + (i < n - 1 ? segDia[i] * (segLen[i] / 2) : 0); // projected area
+    const sA = Math.PI * dA; // wetted area, for skin friction
+    // Quadratic drag, applied semi-implicitly per component
+    // (v' = v / (1 + c|v|h)), which cannot overshoot or reverse.
+    const cN = 0.5 * RHO_AIR * o.cn * dA * w[i];
+    let cT = 0.5 * RHO_AIR * o.ct * sA * w[i];
+    let fN = 1 / (1 + cN * vn * h);
+    if (i === n - 1) {
+      // The fly: bluff, so it brakes in every direction.
+      const cF = 0.5 * RHO_AIR * o.flyCdA * w[i];
+      fN /= 1 + cF * Math.hypot(vx[i], vy[i]) * h;
+      cT += cF;
+    }
+    const vtNew = vt / (1 + cT * Math.abs(vt) * h);
+    vx[i] = vnx * fN + vtNew * tx;
+    vy[i] = vny * fN + vtNew * ty;
+    vy[i] -= G * h;
+    if (rodPass && i === hi && tipForce) {
+      vx[i] += tipForce.x * w[i] * h;
+      vy[i] += tipForce.y * w[i] * h;
+    }
+    // Line lying on the water is held by it.
+    if (!rodPass && y[i] <= 1e-4) {
+      const k = Math.exp(-o.waterDrag * h);
+      vx[i] *= k;
+      if (vy[i] < 0) vy[i] = 0;
+    }
+  }
+
+  for (let i = lo; i <= hi; i++) {
+    px[i] = x[i];
+    py[i] = y[i];
+    if (wOf(i) > 0) {
+      x[i] += vx[i] * h;
+      y[i] += vy[i] * h;
+    }
+  }
+  if (rodPass) setHeld(rig);
+
+  // Distance constraints, from the anchored end outward (the driven end
+  // carries the impulse out along the chain within the substep).
+  for (let k = lo; k < hi; k++) {
+    const a = k;
+    const b = k + 1;
+    const wa = wOf(a);
+    const wb = wOf(b);
+    const W = wa + wb;
+    if (W === 0) continue;
+    let dx = x[b] - x[a];
+    let dy = y[b] - y[a];
+    const d = Math.hypot(dx, dy) || 1e-12;
+    dx /= d;
+    dy /= d;
+    const C = d - segLen[k];
+    const comp = rodPass ? 0 : segLen[k] / o.lineEA;
+    const dl = -C / (W + comp / h2);
+    x[a] -= wa * dl * dx;
+    y[a] -= wa * dl * dy;
+    x[b] += wb * dl * dx;
+    y[b] += wb * dl * dy;
+    if (tAcc) {
+      const T = Math.max(0, -dl / h2);
+      tAcc[k] += T;
+      if (k === tip) {
+        rig.tipForce = { x: T * dx, y: T * dy };
+        rig.tipTension = T;
+      }
+    }
+  }
+
+  // Bending at each middle node (rod: stiff and damped; line: slight).
+  for (let i = lo + 1; i < hi; i++) {
+    const k = bendK[i];
+    if (k === 0) continue;
+    const a = i - 1;
+    const c = i + 1;
+    const e1x = x[i] - x[a];
+    const e1y = y[i] - y[a];
+    const e2x = x[c] - x[i];
+    const e2y = y[c] - y[i];
+    const l1 = e1x * e1x + e1y * e1y;
+    const l2 = e2x * e2x + e2y * e2y;
+    if (l1 < 1e-12 || l2 < 1e-12) continue;
+    const C = Math.atan2(e1x * e2y - e1y * e2x, e1x * e2x + e1y * e2y);
+    // dθ/da = perp(e1)/|e1|², dθ/dc = perp(e2)/|e2|², dθ/db = -(sum).
+    const gax = -e1y / l1;
+    const gay = e1x / l1;
+    const gcx = -e2y / l2;
+    const gcy = e2x / l2;
+    const gbx = -gax - gcx;
+    const gby = -gay - gcy;
+    const wa = wOf(a);
+    const wb = wOf(i);
+    const wc = wOf(c);
+    const W = wa * (gax * gax + gay * gay) + wb * (gbx * gbx + gby * gby) + wc * (gcx * gcx + gcy * gcy);
+    if (W === 0) continue;
+    const alpha = 1 / k / h2;
+    let damp = 0;
+    let gamma = 0;
+    if (rodPass) {
+      // XPBD damping: gamma = alpha~ * beta * h, with beta = rodDamping * k.
+      gamma = o.rodDamping / h;
+      const dCdt =
+        gax * (x[a] - px[a]) + gay * (y[a] - py[a]) +
+        gbx * (x[i] - px[i]) + gby * (y[i] - py[i]) +
+        gcx * (x[c] - px[c]) + gcy * (y[c] - py[c]);
+      damp = gamma * dCdt;
+    }
+    const dl = (-C - damp) / ((1 + gamma) * W + alpha);
+    x[a] += wa * dl * gax;
+    y[a] += wa * dl * gay;
+    x[i] += wb * dl * gbx;
+    y[i] += wb * dl * gby;
+    x[c] += wc * dl * gcx;
+    y[c] += wc * dl * gcy;
+  }
+
+  if (!rodPass) for (let i = lo + 1; i <= hi; i++) if (y[i] < 0 && w[i] > 0) y[i] = 0; // a pinned fly may be under water
+
+  for (let i = lo + (rodPass ? 0 : 1); i <= hi; i++) {
+    vx[i] = (x[i] - px[i]) / h;
+    vy[i] = (y[i] - py[i]) / h;
+  }
+}
+
+// Where the loop is. Walking out from the rod tip, the rod leg runs in the
+// cast's direction (dir = +1 forward cast, -1 back cast) until the line turns
+// back on itself into the fly leg; the loop is that turn. Returns the node
+// index, or -1 when there is none (line straight, or lying on the water).
+export function findLoop(rig, dir = 1) {
+  const { n, tip, x, y } = rig;
+  let run = 0; // consecutive segments running in the cast's direction
+  for (let i = tip + 1; i < n; i++) {
+    const dx = (x[i] - x[i - 1]) * dir;
+    if (dx > 0) run++;
+    else if (run >= 3 && y[i] > 0.3) return i;
+    else run = 0;
+  }
+  return -1;
+}
+
+export function speed(rig, i) {
+  return Math.hypot(rig.vx[i], rig.vy[i]);
+}
+
+export function energy(rig) {
+  let ke = 0;
+  let pe = 0;
+  for (let i = 2; i < rig.n; i++) {
+    ke += 0.5 * rig.mass[i] * (rig.vx[i] ** 2 + rig.vy[i] ** 2);
+    pe += rig.mass[i] * G * rig.y[i];
+  }
+  return { ke, pe };
+}

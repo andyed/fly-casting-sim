@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fly casting sim</title>
+  <style>
+    /* Every text pair is ≥ 8:1 on --bg. */
+    :root { --bg: #0a0a0f; --raised: #171b22; --cream: #e6e4d2; --muted: #c2cbd0; --accent: #7fd3e3; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream);
+      font-family: "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+    #read { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; background: var(--bg); border-radius: 8px;
+      padding: 8px 10px; font-size: 15px; font-weight: 600; color: var(--muted); line-height: 1.5;
+      font-variant-numeric: tabular-nums; pointer-events: none; }
+    #read b { color: var(--cream); font-weight: 700; display: inline-block; min-width: 4.2em; text-align: right; }
+    /* Own band at the bottom (main.js measures its height). Line hand at the
+       left, session controls at the right; on a narrow screen the line hand
+       takes its own full-width row of thumb pads. */
+    #controls { position: fixed; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex;
+      flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .group { display: flex; gap: 6px; align-items: center; }
+    @media (max-width: 560px) { .line { flex: 1 1 100%; } .line button { flex: 1; justify-content: center; } .session { margin-left: auto; } }
+    button { font: inherit; font-size: 15px; font-weight: 700; color: var(--cream); background: var(--raised); border: none;
+      border-radius: 7px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation;
+      display: inline-flex; align-items: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    button.held { background: var(--cream); color: var(--bg); }
+    button.held kbd { color: var(--bg); border-color: var(--bg); }
+    /* Key caps: shown only where there is a keyboard. */
+    kbd { font: 600 12px ui-monospace, "SF Mono", monospace; color: var(--muted); border: 1px solid #3a4450; border-radius: 4px;
+      padding: 1px 5px; }
+    button[aria-pressed="true"] kbd { color: var(--bg); border-color: var(--bg); }
+    .keys { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+    @media (hover: none), (pointer: coarse) { kbd, .keys { display: none; } }
+    button[aria-pressed="true"] { background: var(--cream); color: var(--bg); }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="read"></div>
+  <div id="controls">
+    <div class="group line">
+      <button id="strip" title="Hold to strip line in">Strip <kbd>↑</kbd></button>
+      <button id="shoot" title="Hold to let go of the line">Shoot <kbd>Space</kbd></button>
+    </div>
+    <span class="keys" aria-label="Arrow keys cast"><kbd>←</kbd> back <kbd>→</kbd> forward <kbd>↓</kbd> down</span>
+    <div class="group session">
+      <button id="demo" title="Watch an overhead cast with a shoot">▶ Demo <kbd>D</kbd></button>
+      <button id="slow" aria-pressed="false" title="Quarter speed">Slow-mo <kbd>S</kbd></button>
+      <button id="reset" aria-label="Reset the line" title="Lay the line back out">↺ <kbd>R</kbd></button>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

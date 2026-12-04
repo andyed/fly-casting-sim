@@ -4,17 +4,17 @@ The sim (`index.html`, `src/`) is a planar side view of one overhead cast: rod, 
 
 ## The models it draws on
 
-- **Spolek (1986), "The mechanics of flycasting: the flyline"**, Am. J. Physics. The first mechanics of the line in flight: the moving loop between a stationary leg and a travelling leg.
+- **Spolek (1986), "The mechanics of flycasting: the flyline"**, Am. J. Physics. An early mechanics of the line in flight: the moving loop between a stationary leg and a travelling leg.
 - **Robson (1990), "The physics of fly casting"**, Am. J. Physics. Relaxes Spolek's assumptions; the line is a chain of lumped masses joined by massless hinges. The sim's line is this kind of chain.
-- **Gatti-Bono & Perkins (2002), "Physical and numerical modelling of the dynamic behavior of a fly line"**, J. Sound and Vibration; **(2003)**, "Comparison of numerical and analytical solutions for fly casting dynamics", Sports Engineering; **(2004)** on loop shape and angle of attack, J. Applied Mechanics. The line is a tapered elastica under tension, bending, normal and tangential drag, and weight. The loop is a **nonlinear propagating wave**: a stationary rod leg, a travelling fly leg, and a turn between them that runs out along the line. Analytical and numerical solutions agree while enough line is still travelling.
-- **Wang & Wereley (2011), "Analysis of fly fishing rod casting dynamics"**, Shock and Vibration 18(6). A nonlinear finite-element rod with a lumped-parameter line (after Robson) at its tip. Their result is that the rod's flexibility has to be modelled, because a rigid rod gets the cast wrong. (They build on Hendry and Hubbard's earlier rod model, which we haven't read.)
+- **Gatti-Bono & Perkins (2002), "Physical and numerical modelling of the dynamic behavior of a fly line"**, J. Sound and Vibration; **(2003)**, "Comparison of numerical and analytical solutions for fly casting dynamics", Sports Engineering; **(2004)**, "Numerical model for the dynamics of a coupled fly line/fly rod system and experimental validation", J. Sound and Vibration. The line is a tapered elastica under tension, bending, normal and tangential drag, and weight. The loop is a **nonlinear propagating wave**: a stationary rod leg, a travelling fly leg, and a turn between them that runs out along the line. Analytical and numerical solutions agree while enough line is still travelling.
+- **Wang & Wereley (2011), "Analysis of fly fishing rod casting dynamics"**, Shock and Vibration 18(6). A nonlinear finite-element rod with a lumped-parameter line (after Robson) at its tip. Their simulations suggest that the rod's flexibility has to be modelled. (They build on Hendry and Hubbard's earlier rod model, which we haven't read.)
 
-The wave reading is the one the page draws. Tension carries the loop: a transverse disturbance in a string under tension T with mass per length μ travels at √(T/μ). In a tension-free limit, the loop moves at half the fly leg's speed. The readout shows the loop's speed beside the fly leg's speed so the two can be compared. In the sim's back cast the ratio comes out near 0.4–0.45; drag and tension pull it off ½. The tension strip plots tension against position along the line and time, so a pulse running down the line shows as a diagonal, and the loop's position is marked in white.
+The wave reading is the one the page draws. Tension carries the loop: a transverse disturbance in a string under tension T with mass per length μ travels at √(T/μ). By geometry alone (a line that doesn't stretch, with a still rod leg), the loop moves at half the fly leg's speed. The readout shows the loop's speed beside the fly leg's speed so the two can be compared. In one forward cast of the sim the ratio has a median of 0.54 (the middle half of the frames run from 0.38 to 0.61). The tension strip plots tension against position along the line and time, so a pulse running down the line shows as a diagonal, and the loop's position is marked in white.
 
 ## What the sim computes
 
 - **One particle chain**, butt to fly, stepped with XPBD (Macklin et al., "small steps"): distance constraints along the chain, angle constraints for bending, quadratic drag split into normal (C_n = 1.0) and tangential (C_t = 0.02) parts and applied semi-implicitly.
-- **The rod gets its own inner steps.** A tapered blank is far stiffer than a fly line, and one constraint pass per step under-converges a stiff chain. Its static sag fell from 1.04 m to 0.075 m as steps went from 24 to 800. With 16 inner rod steps per line step the sag converges (4.9 cm at 16, 4.3 cm at 64). The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
+- **The rod gets its own inner steps.** A tapered blank is far stiffer than a fly line, and one constraint pass per step under-converges a stiff chain. Held level, the rod sags 19.4 cm with one inner step per line step, 4.9 cm with 16 and 4.3 cm with 64, so 16 is close to converged but the sag is still creeping down. The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
 - **The line hand moves line through the tip.** The first segment past the tip stretches or shrinks as line feeds, and splits in two past 1.5 normal lengths or merges with the next below 0.5, so the chain keeps its resolution. Each node carries its distance from the fly line's front end, so mass and diameter follow the real taper as line comes and goes. Line beyond the 9.1 m head is thin running line (0.35 g/m, 0.9 mm).
   - *Strip* pulls line in at 1.5 m/s (reached in 0.08 s), down to 1 m out; the leader knot doesn't pass the tip-top.
   - *Shoot* lets go: tension at the tip, less a quarter lost to guide friction and 0.02 N of drag, accelerates the line behind the tip (taken as 2 g) outward, up to 20 m out. The line can't push back in.
@@ -27,8 +27,8 @@ The wave reading is the one the page draws. Tension carries the loop: a transver
 | Quantity | Value | Status |
 |---|---|---|
 | Rod | 9 ft (2.74 m), 25 cm grip, 12 bending segments | typical 9 ft 5-weight |
-| Rod EI | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | computed for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod |
-| Rod mass | 35 g/m at the butt to 8 g/m at the tip (≈ 60 g above the grip) | typical |
+| Rod EI | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | computed for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod. The 2 mm tip is really solid, nearer 0.1 N·m² |
+| Rod mass | 35 g/m at the butt to 8 g/m at the tip (≈ 59 g in all) | typical |
 | Rod result | 4.9 cm static sag held level; first mode ≈ 3.2 Hz with no line | computed (test bounds: 2–10 cm, 2–5 Hz) |
 | Fly line | weight-forward 5-weight: 1.06 g/m level belly, 1.8 m front taper from 0.4 g/m, so the first 30 ft weigh 140 grains (the AFTMA standard); diameter 1.15 mm to 0.8 mm | AFTMA standard; taper shape typical |
 | Line out | starts at 9 m past the tip (`?line=` sets 3–18 m); strip and shoot move it between 1 and 20 m | chosen |
@@ -44,8 +44,12 @@ Line running through the guides as its own body (the shoot treats it as one lump
 
 ## Sources
 
+- [Spolek 1986, American Journal of Physics](https://doi.org/10.1119/1.14425)
 - [Gatti-Bono & Perkins 2002 (Semantic Scholar)](https://www.semanticscholar.org/paper/PHYSICAL-AND-NUMERICAL-MODELLING-OF-THE-DYNAMIC-OF-Gatti-Bono-Perkins/84d80bdc9df445e361c4aaca154251baf4f8e52c)
 - [Gatti-Bono & Perkins 2003, Sports Engineering](https://link.springer.com/article/10.1007/BF02859893)
+- [Gatti-Bono & Perkins 2004, Journal of Sound and Vibration](https://doi.org/10.1016/S0022-460X(03)00419-X)
 - [Robson 1990 (Semantic Scholar)](https://www.semanticscholar.org/paper/The-physics-of-fly-casting-Robson/bcd3cbfd1b0b603fd1b9624b0c66b3938d102bf2)
 - [Wang & Wereley 2011, Shock and Vibration](https://doi.org/10.1155/2011/859054)
-- [Quantitative understanding of the fly casting stroke through measurements and robotic casting](https://link.springer.com/content/pdf/10.1007/BF02844862.pdf)
+- [Macklin, Müller & Chentanez 2016, XPBD](https://doi.org/10.1145/2994258.2994272)
+- [Macklin et al. 2019, Small steps in physics simulation](https://doi.org/10.1145/3309486.3340247)
+- [Anderson, Perkins & Richards 2006, Quantitative understanding of the fly casting stroke through measurements and robotic casting, Sports Engineering](https://link.springer.com/content/pdf/10.1007/BF02844862.pdf)

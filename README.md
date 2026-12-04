@@ -82,6 +82,7 @@ Reruns every comparison in the essay on fixed 1/60 s frames and rewrites `essay/
 - Robson, J. M. (1990). The physics of fly casting. *American Journal of Physics*, 58(3). [doi:10.1119/1.16191](https://doi.org/10.1119/1.16191)
 - Gatti-Bono, C., & Perkins, N. C. (2002). Physical and numerical modelling of the dynamic behavior of a fly line. *Journal of Sound and Vibration*, 255(3). [doi:10.1006/jsvi.2001.4180](https://doi.org/10.1006/jsvi.2001.4180)
 - Gatti-Bono, C., & Perkins, N. C. (2003). Comparison of numerical and analytical solutions for fly casting dynamics. *Sports Engineering*, 6(3). [doi:10.1007/BF02859893](https://doi.org/10.1007/BF02859893)
+- Gatti-Bono, C., & Perkins, N. C. (2004). Numerical model for the dynamics of a coupled fly line/fly rod system and experimental validation. *Journal of Sound and Vibration*, 272(3–5). [doi:10.1016/S0022-460X(03)00419-X](https://doi.org/10.1016/S0022-460X(03)00419-X)
 - Wang, G., & Wereley, N. M. (2011). Analysis of fly fishing rod casting dynamics. *Shock and Vibration*, 18(6). [doi:10.1155/2011/859054](https://doi.org/10.1155/2011/859054)
 - Macklin, M., Müller, M., & Chentanez, N. (2016). XPBD: position-based simulation of compliant constrained dynamics. [doi:10.1145/2994258.2994272](https://doi.org/10.1145/2994258.2994272)
 - Macklin, M., et al. (2019). Small steps in physics simulation. [doi:10.1145/3309486.3340247](https://doi.org/10.1145/3309486.3340247)

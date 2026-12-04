@@ -6,9 +6,9 @@ It runs in the browser on a 2D canvas, with no dependencies and no build step.
 
 **Read the essay: [The Loop Is a Wave](https://mindbendingpixels.com/fly-casting/essay/)** · **[Cast it in your browser](https://mindbendingpixels.com/fly-casting/)**
 
-[![The same rod and line model in a 3D river: an overhead cast with the loop unrolling, then a shoal bass landed and released](media/river-scene.gif)](media/river-scene.mp4)
+[![The same rod and line model in a 3D river: an overhead cast, a shoal bass that takes the fly and jumps twice, then the bass landed and released](media/river-scene.gif)](media/river-scene.mp4)
 
-The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint River at Flat Shoals. The rod, line, fly and fight run on this sim's model; the caster, the fish and the river bed are posed or generated. [Full 30-second video](media/river-scene.mp4).
+The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint River at Flat Shoals. The rod, line, fly and fight run on this sim's model; the caster, the fish and the river bed are posed or generated. [As video, 720p](media/river-scene.mp4).
 
 - **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line.
 - **The essay** (`essay/`): *The Loop Is a Wave*, an illustrated walk through what the model gets right, which of its numbers are measured and which are guessed, and what it still gets wrong. Its live figures run the same code as the sim.

@@ -88,4 +88,4 @@ Reruns every comparison in the essay on fixed 1/60 s frames and rewrites `essay/
 
 ## License
 
-Code: MIT (see `LICENSE`). The essay's text and figures: CC BY 4.0.
+Code: MIT (see `LICENSE`). The essay's text and figures: CC BY 4.0 (see `essay/LICENSE.md`).

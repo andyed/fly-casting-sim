@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casting shot list · Fly casting sim</title>
+<meta name="description" content="What to film at 240 frames a second, and how to set it up, so real fly casts can be compared with the simulated one.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+/* The sim's own palette. Every text pair is at least 8:1 on --bg and on --raised. */
+:root { color-scheme: dark; --bg: #0a0a0f; --raised: #171b22; --rule: #3a4450; --cream: #e6e4d2; --muted: #c2cbd0; --accent: #7fd3e3; --first: #f2c14e; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; background: var(--bg); color: var(--cream);
+  font: 500 17px/1.5 "Figtree", "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  padding: max(28px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+main { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 30px; }
+h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 12px; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); margin-top: 10px; max-width: 34rem; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+section { display: flex; flex-direction: column; }
+ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 6px; align-items: start; min-width: 0; }
+li > span:first-child { color: var(--accent); font: 600 0.95rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+.note { color: var(--muted); }
+.card { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; }
+.settings { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.settings dt { color: var(--muted); }
+.settings dd { margin: 0; font-weight: 700; min-width: 0; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 30rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+td:first-child { font: 600 0.95rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--accent); white-space: nowrap; }
+td.first { color: var(--first); }
+.key { display: flex; gap: 10px; align-items: baseline; margin: 0 0 10px; color: var(--muted); }
+.key b { color: var(--first); font: 600 0.95rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font: 600 13px "Figtree", system-ui, sans-serif; fill: var(--cream); }
+svg .dim { fill: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Casting shot list</h1>
+    <p class="lede">240 fps side-view video of a 9 ft 5-weight, to check the simulated cast's timing and loop shapes against a real one.</p>
+    <nav aria-label="Site"><a href="../">The sim</a><a href="../controls/">Controls</a><a href="../essay/">Essay: The Loop Is a Wave</a></nav>
+  </header>
+
+  <section>
+    <h2>Camera</h2>
+    <div class="card">
+      <dl class="settings">
+        <dt>Frame rate</dt><dd>240 fps</dd>
+        <dt>Resolution</dt><dd>1080p, or the highest that offers 240</dd>
+        <dt>Lens</dt><dd>Linear (not Wide or SuperView)</dd>
+        <dt>Stabilisation</dt><dd>Off</dd>
+        <dt>Shutter</dt><dd>1/1920 s or faster if it can be set; otherwise Auto in full sun</dd>
+        <dt>Mount</dt><dd>Tripod, level, lens at hand height</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>Setup</h2>
+    <svg viewBox="0 0 640 250" role="img" aria-label="Plan view: the casting line runs left to right with two stakes 10 feet apart; the camera sits square to it, 20 feet back for the close framing and 45 feet back for the wide framing.">
+      <line x1="40" y1="60" x2="600" y2="60" stroke="var(--accent)" stroke-width="3"/>
+      <text x="40" y="44" class="dim">back cast</text>
+      <text x="600" y="44" text-anchor="end" class="dim">forward cast</text>
+      <circle cx="320" cy="60" r="8" fill="var(--cream)"/>
+      <text x="320" y="34" text-anchor="middle">caster</text>
+      <rect x="282" y="54" width="6" height="12" fill="var(--first)"/>
+      <rect x="352" y="54" width="6" height="12" fill="var(--first)"/>
+      <text x="320" y="88" text-anchor="middle" class="dim">stakes 10 ft apart</text>
+      <line x1="320" y1="100" x2="320" y2="218" stroke="var(--rule)" stroke-width="2" stroke-dasharray="5 5"/>
+      <rect x="306" y="128" width="28" height="18" rx="3" fill="var(--cream)"/>
+      <text x="344" y="142">close: 20 ft back</text>
+      <rect x="306" y="208" width="28" height="18" rx="3" fill="var(--cream)"/>
+      <text x="344" y="222">wide: 45 ft back</text>
+      <text x="40" y="222" class="dim">dark background</text>
+      <text x="40" y="240" class="dim">behind the casting line</text>
+    </svg>
+    <ul style="margin-top:14px">
+      <li><span>1</span><span><b>Square to the cast.</b> The camera looks straight across the casting line, with the caster in the middle of the frame.</span></li>
+      <li><span>2</span><span><b>Two stakes 10 ft apart</b> on the ground along the casting line, one each side of the caster. They give the scale.</span></li>
+      <li><span>3</span><span><b>Dark, even background</b> such as a tree line, sun behind the camera, and the brightest fly line you have. A bright yarn fly helps.</span></li>
+      <li><span>4</span><span><b>Mark the line</b> at 30 ft and at 50 ft from the fly-line tip, and cast with that mark at the rod tip.</span></li>
+      <li><span>5</span><span><b>Close framing, 20 ft back:</b> the rod tip must stay in frame at the top of the stroke. Shows the hand, the stop, the bend and the haul.</span></li>
+      <li><span>6</span><span><b>Wide framing, 45 ft back:</b> the whole loop, back cast and forward cast, with the back cast in frame until it has straightened. Shows the loop's shape and how long it takes to unroll.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Each clip</h2>
+    <ul>
+      <li><span>a</span><span>Start recording, then say the rod, the line, the length of line out and the name of the cast.</span></li>
+      <li><span>b</span><span>Clap once in view.</span></li>
+      <li><span>c</span><span>Four false casts, then lay it down. Leave the line where it lands for a second.</span></li>
+      <li><span>d</span><span>Repeat until three casts felt right to you. Say "good one" after each of those.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>The casts</h2>
+    <p class="key"><b>1</b><span>Gold numbers first. Film each cast close, then wide.</span></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Cast</th><th>What it settles</th></tr></thead>
+        <tbody>
+          <tr><td class="first">1</td><td>30 ft, no haul</td><td>Stroke length, pause and stop on a short line, and how long the back cast takes to unroll</td></tr>
+          <tr><td class="first">2</td><td>30 ft, haul on the forward cast</td><td>When the haul starts and ends against the stop</td></tr>
+          <tr><td class="first">3</td><td>50 ft, no haul</td><td>How hand travel, arc and pause grow with the line</td></tr>
+          <tr><td class="first">4</td><td>50 ft, with haul</td><td>What the haul adds when the cast needs it</td></tr>
+          <tr><td class="first">5</td><td>Rod butt held firm on a table, tip flicked and left to ring</td><td>How fast the rod's ringing dies. Film close, 10 seconds, three times</td></tr>
+          <tr><td>6</td><td>30 ft, shoot line, no haul, then with haul</td><td>Release timing. Pace off where the fly lands each time and say it</td></tr>
+          <tr><td>7</td><td>Pickup from the water, 30 ft</td><td>Tip at the water, the lift, and the run into the back cast</td></tr>
+          <tr><td>8</td><td>Tailing loop: power on too early</td><td>The dip in the tip's path and the fly leg dropping</td></tr>
+          <tr><td>9</td><td>Tailing loop: creep forward during the pause</td><td>The shortened stroke</td></tr>
+          <tr><td>10</td><td>Overpowered 30 ft cast</td><td>Counterflex and waves in the rod leg</td></tr>
+          <tr><td>11</td><td>Same arc at 30, 40 and 50 ft</td><td>Whether the loop goes fat, then tight, then tails</td></tr>
+          <tr><td>12</td><td>Haul too hard, too late</td><td>What a late haul does to the loop</td></tr>
+          <tr><td>13</td><td>Rod alone, no line: one hard stroke and stop</td><td>Counterflex without a line</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sending the files</h2>
+    <ul>
+      <li><span>1</span><span><b>Send the original files</b> from the card or the GoPro app. A text message or a social app shrinks them and drops frames.</span></li>
+      <li><span>2</span><span><b>Don't trim or slow them down first.</b> The spoken label at the start is how each clip gets identified.</span></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

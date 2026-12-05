@@ -28,6 +28,10 @@
 // live scene draws it, a held moment draws it marked at its instant, and each
 // rod picture draws it up to its own instant. Its shape is the instructor's
 // diagnostic (a straight path, a tight loop; a dome, a wide one; a dip, a tail).
+// The back stroke is dashed and the forward stroke solid, split where the
+// detector finds the forward stroke's start, with arrowheads at the back stop
+// and at rod-straight: the two strokes run close together and must not be
+// confused.
 //
 // Nothing here writes to the rig.
 import { drawScene, lineColor } from './scene.js?v=afd0df5e1e';
@@ -42,7 +46,9 @@ const ROD_W = 108; // px, also the widest label
 const TEXT = 54; // px of the strip's height that is not picture: padding, label, time, scrollbar
 const MINUS = '−';
 const PATH_MAX = 900; // tip points kept for one cast: 15 s, past any cast's length
-const PATH_DIM = '#6f7378'; // the path ahead of a held instant: 4:1 on --bg, a graphic, not text
+const PATH_GREY = '#a9b0b6'; // the tip path: 9:1 on --bg
+const PATH_DIM = '#5d6267'; // the path after a held instant: still there, plainly not yet
+const DASH = [7, 5]; // back stroke, in px at full size
 
 const fmt = (dt, plus) => `${plus || dt > 0.004 ? '+' : dt < -0.004 ? MINUS : ''}${Math.abs(dt).toFixed(2)} s`;
 
@@ -57,6 +63,9 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   let held = null;
   let thumbH = 0;
   let path = []; // the current cast's rod-tip path: { t, x, y }, oldest first
+  let fwdT = Infinity; // when this cast's forward stroke starts, once the detector knows
+  let stopT = Infinity; // when its back stop is, likewise
+  let rspT = Infinity; // and its forward stroke's rod-straight moment
   const cost = { on: false, ms: 0, steps: 0, overlayMs: 0, draws: 0 };
 
   const none = document.createElement('span');
@@ -133,7 +142,12 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     let fresh = false;
     for (const e of events) {
       if (e.id === 'cast') { clear(); startPath(e.t); fresh = true; }
-      else add(e);
+      else {
+        if (e.id === 'fwdStart') fwdT = e.t;
+        if (e.id === 'backStop') stopT = e.t;
+        if (e.id === 'rsp') rspT = e.t;
+        add(e);
+      }
     }
     // A new cast's path was rebuilt from the ring, this step included.
     if (!fresh && path.length) {
@@ -149,6 +163,9 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   function reset() {
     clear();
     path = [];
+    fwdT = Infinity;
+    stopT = Infinity;
+    rspT = Infinity;
     det.reset();
     count = 0;
     head = 0;
@@ -158,26 +175,65 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   // looking back), so its path begins from the ring's copies since then.
   function startPath(t0) {
     path = [];
+    fwdT = Infinity;
+    stopT = Infinity;
+    rspT = Infinity;
     for (let k = count - 1; k >= 0; k--) {
       const m = ring.meta[(head - 1 - k + RING) % RING];
       if (m.t >= t0 - 1e-9) path.push({ t: m.t, x: m.tx, y: m.ty });
     }
   }
 
-  // The path as a polyline in a view's pixels, points from i0 up to (not
-  // including) i1.
-  function trace(ctx, sx, sy, i0, i1) {
-    if (i1 - i0 < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(sx(path[i0].x), sy(path[i0].y));
-    for (let i = i0 + 1; i < i1; i++) ctx.lineTo(sx(path[i].x), sy(path[i].y));
-    ctx.stroke();
-  }
-  // Index of the first path point after time t.
-  function after(t) {
-    let i = 0;
-    while (i < path.length && path[i].t <= t + 1e-9) i++;
-    return i;
+  // Draw the path, points before time `until` (and `end`, a point to finish
+  // on, such as the drawn tip), the back stroke dashed and the forward solid.
+  // `k` scales the dash and arrowhead for small pictures.
+  function drawPath(ctx, sx, sy, { until = Infinity, end = null, color = PATH_GREY, width = 2, k = 1, arrow = true } = {}) {
+    let n = 0;
+    while (n < path.length && path[n].t < until) n++;
+    const pts = path.slice(0, n);
+    if (end) pts.push(end);
+    if (pts.length < 2) return;
+    let split = 0;
+    while (split < pts.length && pts[split].t < fwdT) split++;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const run = (i0, i1, dash) => {
+      if (i1 - i0 < 2) return;
+      ctx.setLineDash(dash ? DASH.map((d) => d * k) : []);
+      ctx.beginPath();
+      ctx.moveTo(sx(pts[i0].x), sy(pts[i0].y));
+      for (let i = i0 + 1; i < i1; i++) ctx.lineTo(sx(pts[i].x), sy(pts[i].y));
+      ctx.stroke();
+    };
+    run(0, split, true);
+    run(Math.max(0, split - 1), pts.length, false);
+    ctx.setLineDash([]);
+    // Arrowheads at the back stop and at the forward stroke's rod-straight,
+    // pointing along the tip's travel over the 0.12 s before each: which way
+    // each stroke went. (The tip drifts a little after the back stop before
+    // the forward stroke, so the end of the dashed run is not the place.)
+    if (arrow) for (const at of [stopT, rspT]) {
+      let i = 0;
+      while (i < pts.length && pts[i].t < at) i++;
+      if (i === 0 || i >= pts.length) continue;
+      const a = pts[i];
+      let j = i;
+      while (j > 0 && a.t - pts[j].t < 0.12) j--;
+      const ax = sx(a.x), ay = sy(a.y);
+      const dx = ax - sx(pts[j].x), dy = ay - sy(pts[j].y);
+      if (Math.hypot(dx, dy) < 2) continue;
+      const ang = Math.atan2(dy, dx);
+      const L = 12 * k, W = 0.45;
+      ctx.beginPath();
+      ctx.moveTo(ax + 3 * k * Math.cos(ang), ay + 3 * k * Math.sin(ang));
+      ctx.lineTo(ax - L * Math.cos(ang - W), ay - L * Math.sin(ang - W));
+      ctx.lineTo(ax - L * Math.cos(ang + W), ay - L * Math.sin(ang + W));
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   // ---- the strip ---------------------------------------------------------------
@@ -277,10 +333,7 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     if (f.kind === 'rod') {
       // The tip's path up to this instant; grey, as in the scene, so it is not
       // read as line (high-tension line is cream). It ends at the drawn tip.
-      ctx.strokeStyle = '#9aa0a6';
-      ctx.lineWidth = 0.9;
-      ctx.lineJoin = 'round';
-      trace(ctx, (v) => ox + v * s, (v) => oy - v * s, 0, after(s0.time));
+      drawPath(ctx, (v) => ox + v * s, (v) => oy - v * s, { until: s0.time + 1e-9, width: 0.9, k: 0.45 });
     }
   }
 
@@ -378,17 +431,10 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     }
     // The tip's path through the whole cast: solid up to this instant, dim after
     // it, so the held rod sits at the point where the two meet.
-    const cut = after(held.snap.time);
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = PATH_DIM;
-    ctx.lineWidth = 2;
-    trace(ctx, sx, sy, Math.max(0, cut - 1), path.length);
-    ctx.strokeStyle = '#0a0a0f';
-    ctx.lineWidth = 5.5;
-    trace(ctx, sx, sy, 0, cut);
-    ctx.strokeStyle = '#e6e4d2';
-    ctx.lineWidth = 2.5;
-    trace(ctx, sx, sy, 0, cut);
+    const until = held.snap.time + 1e-9;
+    drawPath(ctx, sx, sy, { color: PATH_DIM, width: 2, arrow: false });
+    drawPath(ctx, sx, sy, { until, color: '#0a0a0f', width: 6, arrow: false });
+    drawPath(ctx, sx, sy, { until, color: '#e6e4d2', width: 2.5 });
     // Rod: the accent underneath marks it as the held one, not the live rod.
     for (const [col, extra] of [['#7fd3e3', 4], ['#e6e4d2', 0]]) {
       ctx.strokeStyle = col;
@@ -418,6 +464,7 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     tap, step, reset, overlay, hold, release, nudge, cost,
     get held() { return held ? held.snap : null; },
     get path() { return path; },
+    drawPath,
     get heldFrame() { return held; },
     get frames() { return frames.map((f) => ({ id: f.id, label: f.label, t: f.t, rel: f.rel, time: f.ft.textContent, value: f.value })); },
     get phase() { return det.phase; },

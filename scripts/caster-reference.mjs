@@ -89,7 +89,7 @@ const pool = makePool(Number(arg('jobs', defaultJobs())));
 // 9 m preset carried to 6 and 12 m by each scaling rule (pause moved 0.08 s
 // per metre in every case).
 if (process.argv.includes('--check')) {
-  const { REFERENCE } = await import('../src/caster.js');
+  const { REFERENCE_V1: REFERENCE } = await import('../src/caster.js');
   const CK = ['backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'tailEarlyCm', 'tailCm', 'loopCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'loadCm', 'counterCm', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tipSpeedAtRsp', 'tipSpeed', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'fwdTime', 'pause', 'halfCycle', 'stretch'];
   const variants = {};
   for (const len of [6, 9, 12]) variants[`REFERENCE[${len}]`] = REFERENCE[len];

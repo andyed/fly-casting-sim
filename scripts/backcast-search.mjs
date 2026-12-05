@@ -4,6 +4,7 @@
 // back cast that falls; this one adds the back cast to the score.
 //   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clear=2] [--clearAfter=1]
 //                                    [--level] [--rounds15=5] [--kids15=16]
+//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95]
 // --rounds15 adds rounds of refinement scored on all fifteen strokes; without
 // it the search refines on the 3 x 3 family and only its best six strokes are
 // run on the fifteen (that is how the first back-cast presets were found).
@@ -48,6 +49,10 @@ export let CLEAR = 2.0; // m; --clear sets it
 // held between 55 and 70 degrees (10:50 to 11:20 on the repo's clock, where
 // 11 o'clock is 60 and 12 is 90).
 let LEVEL = false;
+// How far the level terms may bend (--launchMax, --oppositeMax, degrees), and
+// how hard an unturned back cast is charged at power-on (--unrollWeight, per
+// unit short of --unrollMin).
+let LAUNCH_MAX = 20, OPPOSITE_MAX = 15, UNROLL_W = 150, UNROLL_MIN = 0.95;
 
 export const dimsFor = (L) => ({
   ...BASE_DIMS(L),
@@ -95,7 +100,7 @@ export function cost(m) {
   c += 0.2 * pos(m.rodLegWaveCm - 20);
   c += 400 * pos(0.92 - m.layout) + 100 * pos(0.9 - m.leaderLayout) + (m.flyDown ? 0 : 30);
   // Back cast turned over, and the fly no longer going back, when the power comes on.
-  c += 150 * pos(0.95 - m.backUnrollAtPower) + 3 * pos(-m.backFlyVxAtPower - 3);
+  c += UNROLL_W * pos(UNROLL_MIN - m.backUnrollAtPower) + 3 * pos(-m.backFlyVxAtPower - 3);
   // Back cast kept up.
   const mg = margin(m);
   c += 150 * pos(-mg) - 8 * Math.min(1.5, pos(mg));
@@ -119,8 +124,8 @@ export function cost(m) {
 export function levelCost(m) {
   const band = (v, lo, hi, w, miss = 30) => (Number.isFinite(v) ? w * (pos(lo - v) + pos(v - hi)) : miss);
   let c = 0;
-  c += band(m.backFlyLegDeg, 0, 20, 3) + band(m.backApexDeg, 0, 20, 3);
-  c += band(m.oppositeDeg, -15, 15, 3);
+  c += band(m.backFlyLegDeg, 0, LAUNCH_MAX, 3) + band(m.backApexDeg, 0, LAUNCH_MAX, 3);
+  c += band(m.oppositeDeg, -OPPOSITE_MAX, OPPOSITE_MAX, 3);
   c += band(m.fwdFlyLegDeg, -10, 0, 3);
   c += band(m.backStraightenAboveTip, -1, 1, 20);
   c += band(m.flyYAtFwdTurnover, 1.6, 4.5, 20);
@@ -138,7 +143,8 @@ export const KEYS = ['backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg
 const r3 = (v) => Number(v.toFixed(3));
 export const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
 
-export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, log = () => {} }) {
+export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, log = () => {} }) {
+  LAUNCH_MAX = launchMax; OPPOSITE_MAX = oppositeMax; UNROLL_W = unrollWeight; UNROLL_MIN = unrollMin;
   CLEAR = clear;
   CLEAR_AFTER = clearAfter;
   LEVEL = level;
@@ -234,8 +240,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // --check: no search. The standard cast (src/standard.js) at its presets and
   // between them, each over the fifteen strokes.
   if (process.argv.includes('--check')) {
-    const { standardOptions } = await import('../src/standard.js');
+    const { castOptions, STANDARD_ID } = await import('../src/casts.js');
     const { REFERENCE_V1 } = await import('../src/caster.js');
+    // --cast=<id>: a registered version (src/casts.js); default the standard one.
+    const castId = arg('cast', STANDARD_ID);
+    const standardOptions = (len, fam) => castOptions(castId, len, fam);
     const rig = json(arg('rig', null)) ?? undefined; // e.g. {"seg":0.075,"substeps":96}
     // --v1: the first presets (REFERENCE_V1) at their own lengths instead.
     const v1 = process.argv.includes('--v1');
@@ -259,6 +268,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     start: json(arg('start', null)), sigma0: arg('sigma', null) ? Number(arg('sigma')) : undefined, rig: json(arg('rig', null)) ?? undefined,
     clear: Number(arg('clear', 2)), clearAfter: Number(arg('clearAfter', arg('clear', 2))), level: process.argv.includes('--level'),
     rounds15: Number(arg('rounds15', 0)), kids15: Number(arg('kids15', 16)),
+    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)),
     log: (s) => process.stderr.write(s + '\n'),
   });
   await pool.close();

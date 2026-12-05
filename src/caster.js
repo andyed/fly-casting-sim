@@ -156,8 +156,8 @@ export const REFERENCE_V1 = {
   12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
 };
 
-// The standard cast's presets, second version: the first version's forward
-// loop with a back cast that stays up. REFERENCE_V1 was searched with nothing
+// The back-cast-height presets (cast-2-high-back in src/casts.js): the first
+// version's forward loop with a back cast that stays up. REFERENCE_V1 was searched with nothing
 // in its score about the back cast's height, and bought its clean forward
 // loop with a 1.2 s pause in which the back cast fell: at 9 m the line behind
 // came within 1.3 m of the water on the plain stroke and under 0.7 m on weak
@@ -174,7 +174,7 @@ export const REFERENCE_V1 = {
 // (--clearAfter=1) and start their power with the back cast 0.86 to 1.00
 // unrolled. 6.75 m is a preset because the 6 and 7.5 m strokes are too far
 // apart to interpolate between.
-export const REFERENCE = {
+export const REFERENCE_HIGH_BACK = {
   6: { lineOut: 6, scaling: 'none', pause: 0.854, power: 0.609, backPower: 0.992, back: 97.427, fwd: 49.897, travel: 0.639, backTravel: 0.504, travelPeak: 0.485, rotationPeak: 0.789, rotationDelay: 0.26, backRotationDelay: 0.215, drift: 12.406, driftTravel: 0.07, backPath: 148.494, backBow: 0.262, fwdPath: -26.282, handBow: 0.298, lift: 29.751, followDelay: 0.173 },
   6.75: { lineOut: 6.75, scaling: 'none', pause: 0.615, power: 0.472, backPower: 0.724, back: 104.086, fwd: 48.68, travel: 0.469, backTravel: 0.559, travelPeak: 0.437, rotationPeak: 0.827, rotationDelay: 0.118, backRotationDelay: 0.085, drift: 10.976, driftTravel: 0.071, backPath: 141.104, backBow: 0.245, fwdPath: -14.759, handBow: 0.215, lift: 10.639, followDelay: 0.034 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 0.518, power: 0.371, backPower: 0.865, back: 105.78, fwd: 48.031, travel: 0.443, backTravel: 0.549, travelPeak: 0.498, rotationPeak: 0.865, rotationDelay: 0.012, backRotationDelay: 0.064, drift: 6.42, driftTravel: 0.067, backPath: 132.865, backBow: 0.257, fwdPath: 8.751, handBow: 0.059, lift: 8.869, followDelay: 0 },
@@ -183,20 +183,35 @@ export const REFERENCE = {
   12: { lineOut: 12, scaling: 'none', pause: 0.979, power: 0.396, backPower: 1.331, back: 119.289, fwd: 48.734, travel: 0.374, backTravel: 0.579, travelPeak: 0.629, rotationPeak: 0.847, rotationDelay: 0.08, backRotationDelay: 0.171, drift: 6.193, driftTravel: 0.058, backPath: 126.211, backBow: 0.286, fwdPath: 6.891, handBow: -0.017, lift: 21.366, followDelay: 0.042 },
 };
 
-// Level casts: the same search with the trajectory held to a standard overhead
+// Level casts (cast-3-level in src/casts.js, the standard cast from 5.25 to
+// 10.5 m): the same search with the trajectory held to a standard overhead
 // cast (scripts/backcast-search.mjs --level --clear=1): back cast launched
 // between level and 20 degrees up, forward cast in line with it and aimed
 // level to slightly down, forward stop between 55 and 70 degrees, the back
 // cast straightening near rod-tip height, nothing behind the caster below 1 m.
-// REFERENCE above keeps its back cast up by throwing it skyward (a steeple
-// cast: 24 degrees up, the fly turning over 9 m high). These are NOT what
-// standardCast uses. Not every term is met: at 9 m the tip path dips 3 to 11 cm
-// and the margin over 1 m after the stop is 8 cm; at 10.5 m the power comes on
-// with the back cast 0.65 to 0.78 unrolled. Figures: scripts/cast-strobe.mjs.
+// REFERENCE_HIGH_BACK keeps its back cast up by throwing it skyward (a steeple
+// cast: 24 degrees up, the fly turning over 9 m high). Not every term is met:
+// at 9 m the tip path dips 3 to 11 cm and the margin over 1 m after the stop is
+// 7 cm. The 10.5 m stroke needed the launch allowed up to 25 degrees and the
+// two casts up to 20 degrees out of line (--launchMax=25 --oppositeMax=20) to
+// have its back cast 0.93 or more unrolled when the power comes on. At 12 m no
+// level cast was found that is both turned over at power-on and free of a
+// tail, so there is no preset. Figures and measures: casts/.
 export const REFERENCE_LEVEL = {
+  6: { lineOut: 6, scaling: 'none', pause: 0.57, power: 0.669, backPower: 1.083, back: 116.924, fwd: 55, travel: 0.456, backTravel: 0.434, travelPeak: 0.467, rotationPeak: 0.807, rotationDelay: 0.043, backRotationDelay: 0.232, drift: 0, driftTravel: 0.014, backPath: 166.977, backBow: 0.3, fwdPath: -56.843, handBow: 0.247, lift: 29.481, followDelay: 0.016 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 0.849, power: 0.876, backPower: 1.46, back: 109.982, fwd: 56.556, travel: 0.142, backTravel: 0.179, travelPeak: 0.489, rotationPeak: 0.742, rotationDelay: 0.055, backRotationDelay: 0.06, drift: 0.604, driftTravel: 0.111, backPath: 165.56, backBow: 0.249, fwdPath: -20.961, handBow: 0.259, lift: 29.267, followDelay: 0 },
   9: { lineOut: 9, scaling: 'none', pause: 0.932, power: 0.701, backPower: 1.519, back: 110.732, fwd: 55, travel: 0.493, backTravel: 0.5, travelPeak: 0.599, rotationPeak: 0.762, rotationDelay: 0, backRotationDelay: 0.192, drift: 0, driftTravel: 0.082, backPath: 178.763, backBow: 0.116, fwdPath: -3.216, handBow: 0.231, lift: 29.918, followDelay: 0.001 },
-  10.5: { lineOut: 10.5, scaling: 'none', pause: 0.543, power: 0.32, backPower: 0.983, back: 124.981, fwd: 56.598, travel: 0.288, backTravel: 0.335, travelPeak: 0.584, rotationPeak: 0.868, rotationDelay: 0.001, backRotationDelay: 0.04, drift: 12.599, driftTravel: 0.101, backPath: 114.684, backBow: 0.01, fwdPath: -34.715, handBow: 0.148, lift: 22.247, followDelay: 0.036 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.061, power: 0.935, backPower: 1.097, back: 108.12, fwd: 56.015, travel: 0.618, backTravel: 0.509, travelPeak: 0.6, rotationPeak: 0.741, rotationDelay: 0.068, backRotationDelay: 0.252, drift: 7.249, driftTravel: 0.006, backPath: 156.069, backBow: 0.257, fwdPath: 8.197, handBow: 0.171, lift: 23.426, followDelay: 0.004 },
+};
+
+// What-if casts: the level search run again with other physics than the sim
+// ships (the physics are in src/casts.js beside each). Not for casting on the
+// shipped rig: a stroke found for thinner drag is the wrong stroke for it.
+export const WHATIF_LOW_LINE_DRAG = {
+  9: { lineOut: 9, scaling: 'none', pause: 0.897, power: 0.93, backPower: 1.47, back: 107.786, fwd: 55.6, travel: 0.1, backTravel: 0.399, travelPeak: 0.486, rotationPeak: 0.729, rotationDelay: 0.176, backRotationDelay: 0.102, drift: 1.033, driftTravel: 0.08, backPath: 137.826, backBow: 0.16, fwdPath: -60, handBow: 0.268, lift: 35.339, followDelay: 0 },
+};
+export const WHATIF_LOW_DRAG_LOW_DAMPING = {
+  9: { lineOut: 9, scaling: 'none', pause: 0.747, power: 0.646, backPower: 0.99, back: 108.487, fwd: 57.716, travel: 0.161, backTravel: 0.336, travelPeak: 0.573, rotationPeak: 0.747, rotationDelay: 0.042, backRotationDelay: 0.315, drift: 5.189, driftTravel: 0.032, backPath: 177.907, backBow: 0.014, fwdPath: -7.773, handBow: 0.246, lift: 28.768, followDelay: 0.226 },
 };
 
 // Travel and arc for a length of line.

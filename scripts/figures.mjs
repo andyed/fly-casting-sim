@@ -2,6 +2,7 @@
 // Deterministic: fixed 1/60 s frames, no wall clock.
 //   node scripts/figures.mjs             ->  essay/figures.json
 //   node scripts/figures.mjs --cast=old  ->  essay/figures-old-cast.json
+//   node scripts/figures.mjs --cast=cast-1-clean-loop  ->  essay/figures-cast-1.json
 // Every cast is the standard cast (src/standard.js: the clean reference
 // stroke). --cast=old runs the same experiments on the old keyframed
 // overheadCast instead, which is what figures.json held before the reference
@@ -9,9 +10,19 @@
 import { writeFileSync } from 'node:fs';
 import { makeRig, step, lineOutOf, findLoop, speed, layOut } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
-import { standardCast, standardStart, standardOptions } from '../src/standard.js';
+import { castById, buildCast, castStart, castOptions, STANDARD_ID } from '../src/casts.js';
 
-const OLD = process.argv.includes('--cast=old');
+// --cast=<id>: any registered version (src/casts.js) instead of the standard
+// cast, written to essay/figures-cast-<n>.json (the scripted cast, cast-0 or
+// its alias `old`, to essay/figures-old-cast.json as before). With no --cast
+// the standard cast is run and essay/figures.json written.
+const CAST_ARG = (process.argv.find((a) => a.startsWith('--cast=')) ?? '').slice(7) || null;
+const ENTRY = castById(CAST_ARG ?? STANDARD_ID);
+if (!ENTRY) throw new Error(`--cast=${CAST_ARG}: no such cast`);
+if (Object.keys(ENTRY.physics).length) throw new Error(`${ENTRY.id} is a what-if cast: the essay's figures are for the shipped sim`);
+const ID = ENTRY.id;
+const OLD = ID === 'cast-0-scripted';
+const OUT = OLD ? '../essay/figures-old-cast.json' : CAST_ARG ? `../essay/figures-${ID.split('-').slice(0, 2).join('-')}.json` : '../essay/figures.json';
 
 const still = (h) => () => h;
 const r2 = (v, d = 2) => Number(v.toFixed(d));
@@ -28,12 +39,12 @@ function cast(opts = {}, lineHandAt = () => 'hold', castOpts = {}) {
   } else {
     // The standard cast picks up with the tip at the water: lay the line out
     // from its start pose, then the same 90 settling frames.
-    h0 = standardStart(r.o.hand, lineOutOf(r));
+    h0 = castStart(ID, r.o.hand, lineOutOf(r));
     r.hand = { ...h0 };
     layOut(r);
     for (let f = 0; f < 90; f++) step(r, 1 / 60, still(h0));
     t0 = r.time + 0.05;
-    c = standardCast(t0, r.o.hand, { lineOut: lineOutOf(r), ...castOpts });
+    c = buildCast(ID, t0, r.o.hand, { lineOut: lineOutOf(r), ...castOpts });
   }
   const at = (t) => (t < t0 ? h0 : c.at(t));
   const stop = c.keys[4].t;
@@ -118,7 +129,7 @@ const F = {};
 if (!OLD) {
   // Which stroke these numbers are for (absent from the old-cast file, which
   // has to stay as it was).
-  const o = standardOptions(9);
+  const o = castOptions(ID, 9);
   F.cast = { name: 'standard', lineOut: 9, power: r2(o.power, 3), pause: r2(o.pause, 3), family: { power: [0.85, 0.92, 1, 1.08, 1.15], pauseAdd: [-0.08, 0, 0.08] } };
 }
 
@@ -228,6 +239,6 @@ F.familyBase = versus(REF, REF);
   F.haul = { without: versus(shootOnly, REF), with: versus(hauled, REF), withVsWithout: versus(hauled, shootOnly) };
 }
 
-writeFileSync(new URL(OLD ? '../essay/figures-old-cast.json' : '../essay/figures.json', import.meta.url), JSON.stringify(F));
+writeFileSync(new URL(OUT, import.meta.url), JSON.stringify(F));
 const brief = { ...F, base: { ...F.base, series: undefined, kymo: undefined, loopS: undefined }, solver: undefined };
 console.log(JSON.stringify(brief, null, 1));

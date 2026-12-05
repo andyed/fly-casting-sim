@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { makePool, FAMILY15, withFamily, stats, defaultJobs } from './caster-pool.mjs';
 import { search } from './backcast-search.mjs';
-import { REFERENCE } from '../src/caster.js';
+import { REFERENCE_HIGH_BACK as REFERENCE } from '../src/caster.js';
 import { DEFAULTS, G, RHO_AIR } from '../src/rodline.js';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };

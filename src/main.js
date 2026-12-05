@@ -12,20 +12,24 @@
 // The sim steps at a fixed 1/60 s. The picture is drawn between the last two
 // sim states, so it moves on every display frame at any playback speed.
 // ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
-// quarter speed, ?cast=old makes Demo play the old keyframed overhead cast.
+// quarter speed, ?cast=<id> makes Demo play any registered cast version
+// (src/casts.js; casts/index.html lists them): ?cast=old or
+// ?cast=cast-0-scripted is the old keyframed overhead cast, ?cast=v1 the first
+// searched one. A what-if version brings its own physics with it.
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=3a1ddc359d';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
-import { standardCast, standardStart, oldCast } from './standard.js?v=f9070feab0';
+import { standardCast, standardStart } from './standard.js?v=fca36fae61';
+import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
 const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
-// Demo's cast: the standard cast, or with ?cast=old the keyframed overheadCast
-// it replaced, kept for comparison.
-const demoCast = params.get('cast') === 'old' ? 'old' : 'standard';
+// Demo's cast: the standard cast, or with ?cast=<id> a registered version by
+// its id or alias (an unknown id plays the standard cast).
+const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -93,7 +97,7 @@ const laidOut = new Map();
 function freshRig(pose = null) {
   const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
   if (!laidOut.has(key)) {
-    const r = makeRig({ lineOut, rod: rodName });
+    const r = makeRig({ lineOut, rod: rodName, ...(demoEntry ? demoEntry.physics : {}) });
     if (pose) {
       r.hand = { x: pose.x, y: pose.y, a: pose.a };
       layOut(r);
@@ -142,18 +146,15 @@ function trackFly(r) {
 // shot (9.0, 10.0, 10.6 m...) and the lowered hand was a different cast each
 // time. The manual controls still carry state over.
 function startDemo() {
-  let s;
-  if (demoCast === 'old') {
-    reset();
-    s = oldCast(rig.time + 0.05, { ...rig.hand }, { lineOut: lineOutOf(rig) });
-  } else {
-    // The standard cast picks the line up with the tip at the water (below
-    // its shortest preset it is the old cast, whose start is the rod at rest).
-    const start = standardStart(rig.o.hand, lineOut);
-    const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
-    reset(atRest ? null : start);
-    s = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
-  }
+  // A searched cast picks the line up with the tip at the water; the scripted
+  // cast (and the standard cast below its shortest preset) starts with the rod
+  // at rest.
+  const start = demoEntry ? castStart(demoEntry.id, rig.o.hand, lineOut) : standardStart(rig.o.hand, lineOut);
+  const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
+  reset(atRest ? null : start);
+  const s = demoEntry
+    ? buildCast(demoEntry.id, rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) })
+    : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
   // again 0.3 s later: a short shoot that still turns the leader over. The
@@ -161,7 +162,7 @@ function startDemo() {
   const stop = s.stops.fwd;
   scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
   demoEnd = s.end;
-  probe.demo = { kind: s.kind, stop, end: s.end };
+  probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
 }
 
 // ---- drawing between sim states ----------------------------------------------

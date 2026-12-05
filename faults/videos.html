@@ -85,7 +85,7 @@
       <dt><i style="background:#e8ae62"></i></dt><dd>The hand’s path, enlarged in the box at the left of each strip, with a stub of rod at the grip. In the lower box, grey is the top cast’s hand path.</dd>
       <dt><i class="strip"></i></dt><dd>Line tension, slack to taut. In each strip the rod tip is at the left, the fly is the pale bar at the right and the newest moment is on top; white marks the loop.</dd>
     </dl>
-    <p class="note">The reference cast is not a clean one: the trailing end of its own fly leg drops <span id="ref-tail">about 90</span> cm below the rod leg, because its scripted pause is too short for the back cast to straighten.</p>
+    <p class="note" id="standard-note">The standard cast has flaws of its own: the fly touches the water behind the caster on 6 of 15 strokes, and the back cast sinks about 0.95 m during the pause.</p>
   </header>
 
   <div class="faults" id="shown"></div>
@@ -148,8 +148,13 @@
     if (res.ok) {
       const data = await res.json();
       numbers = data.faults ?? {};
-      const tail = data.clean?.line?.tailCm;
-      if (Number.isFinite(tail)) document.getElementById('ref-tail').textContent = String(Math.round(tail));
+      // The standard cast's own flaws, from the same run as the faults.
+      const sc = data.standardCast;
+      const drops = sc?.dropInPauseM;
+      if (sc && Array.isArray(drops) && drops.length && Number.isFinite(sc.flyTouchesWaterBehind)) {
+        const drop = drops.reduce((a, b) => a + b, 0) / drops.length;
+        document.getElementById('standard-note').textContent = `The standard cast has flaws of its own: the fly touches the water behind the caster on ${sc.flyTouchesWaterBehind} of ${sc.strokes} strokes, and the back cast sinks about ${drop.toFixed(2)} m during the pause.`;
+      }
     }
   } catch { /* no numbers: the cards go without */ }
   let clips = {};

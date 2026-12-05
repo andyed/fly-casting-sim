@@ -25,14 +25,11 @@ const usable = (f) => f && typeof f.id === 'string' && typeof f.build === 'funct
 const CLEAN = SOURCE.CLEAN;
 const FAULTS = (SOURCE.FAULTS ?? []).filter(usable);
 
-// What a fault is shown against. A line-hand fault is a mistimed haul or
-// release, so its fair comparison is the same cast with the line hand well
-// timed, not the cast with no haul at all. In order: an entry's own
-// `reference` ({ title, build(rig) }); its `refLineHand` windows (seconds from
-// the forward stop, read with the fault module's lineHandFrom) on the clean
-// stroke; its `refLevel` passed to its own build; otherwise the sim's standard
-// cast. That cast is named "Reference", not "Clean": its own fly leg drops
-// below the rod leg on the way out (faults/faults.json, clean.line.tailCm).
+// What a fault is shown against: the sim's standard cast, or for a line-hand
+// fault (a mistimed haul or release) the standard cast with the line hand well
+// timed, from the entry's `refLineHand` windows (seconds from the forward
+// stop, read with the fault module's lineHandFrom). An entry may also carry
+// its own `reference` ({ title, build(rig) }).
 function referenceFor(fault) {
   const ref = fault.reference;
   if (ref && typeof ref.build === 'function') return { label: ref.title ?? 'Reference', def: ref };
@@ -41,7 +38,8 @@ function referenceFor(fault) {
     return {
       label: windows[0].mode === 'shoot' ? 'Well-timed release' : 'Well-timed haul',
       def: {
-        rigOptions: fault.rigOptions,
+        rigOptions: CLEAN.rigOptions,
+        prepare: CLEAN.prepare,
         build: (rig) => {
           const script = CLEAN.build(rig);
           // A haul's speed is how hard the line hand pulls (as the fault module sets it).
@@ -51,8 +49,7 @@ function referenceFor(fault) {
       },
     };
   }
-  if (fault.refLevel != null) return { label: 'Reference', def: { rigOptions: fault.rigOptions, build: (rig) => fault.build(rig, fault.refLevel) } };
-  return { label: 'Reference', def: CLEAN };
+  return { label: 'Standard cast', def: CLEAN };
 }
 
 // What the page of videos shows for each fault (no functions).
@@ -69,10 +66,10 @@ export const W = 960; // square: two panels stacked, each tall enough to zoom in
 export const H = 960;
 export const FPS = 30;
 const DT = 1 / 60; // the sim's step
-const SETTLE_FRAMES = 90; // as src/measure.js on the fault branch
+const SETTLE_FRAMES = SOURCE.SETTLE_FRAMES ?? 90;
 const ROLLOUT_S = 1.5; // after the hand stops, while the line lays out
 const MOTION_S = 10; // clip seconds given to the cast
-const HOLD_S = 1.5; // clip seconds held on the final layout
+const HOLD_S = 1; // clip seconds held on the final layout
 const MIN_SPEED = 0.25; // never slower than the sim page's slow motion
 const BIN = 0.15; // m of line per tension-strip column, as the sim page
 const PATH_HZ = 480; // rod-tip and hand path sampling
@@ -110,6 +107,10 @@ function snapshot(rig, loop) {
 // A fresh rig, settled; the cast's script is built from it but not yet run.
 function prepare(def) {
   const rig = makeRig({ lineOut: 9, ...(def.rigOptions ?? {}) });
+  // The standard cast picks up with the tip at the water: lay the line out
+  // from the script's own start pose before settling, so build() takes the
+  // rig as it is and the clip opens on that pose.
+  if (typeof def.prepare === 'function') def.prepare(rig);
   const h0 = { ...rig.hand };
   const still = () => h0;
   for (let f = 0; f < SETTLE_FRAMES; f++) step(rig, DT, still);
@@ -124,6 +125,9 @@ function run({ rig, script, t0 }, steps) {
   // The solver asks for the hand many times a step; reading the rig there
   // gives the tip's path between steps without changing the run.
   let nextS = t0;
+  let seenLoop = false;
+  let missing = 0;
+  let unrolled = false;
   const at = (t) => {
     const h = script.at(t);
     if (t >= nextS) {
@@ -138,7 +142,20 @@ function run({ rig, script, t0 }, steps) {
     rig.lineHand = typeof mode === 'string' ? mode : 'hold';
     step(rig, DT, at);
     const dir = rig.hand.a > Math.PI / 2 ? -1 : 1;
-    snaps.push(snapshot(rig, findLoop(rig, dir)));
+    let loop = findLoop(rig, dir);
+    // The forward loop is over once the fly is down in front, or once no loop
+    // has been found for a tenth of a second after one was: from then on the
+    // line hanging from the tip to the water is not marked as a loop.
+    if (rig.time > script.stop) {
+      const fly = rig.n - 1;
+      if (loop > 0) {
+        seenLoop = true;
+        missing = 0;
+      } else if (seenLoop && ++missing >= 6) unrolled = true;
+      if (rig.time > script.stop + 0.2 && rig.y[fly] < 0.03 && rig.x[fly] > rig.x[rig.tip]) unrolled = true;
+      if (unrolled) loop = -1;
+    }
+    snaps.push(snapshot(rig, loop));
   }
   return { snaps, tipPath, handPath, t0, stop: script.stop, end: script.end, fwdStart: script.marks?.fwdStart ?? script.stop - 0.45 };
 }
@@ -223,7 +240,7 @@ export function makeClip(id, { speed: speedOpt = null } = {}) {
   }
   const bandH = PANEL_H - SCENE_H - BAND_PAD * 2;
   const stub = 30; // px of rod drawn from the hand
-  const insetS = Math.min(700, (INSET.w - 2 * stub - 8) / Math.max(0.05, hx1 - hx0), (bandH - stub - 14) / Math.max(0.05, hy1 - hy0));
+  const insetS = Math.min(700, (INSET.w - 2 * stub - 8) / Math.max(0.05, hx1 - hx0), (bandH - stub - 30) / Math.max(0.05, hy1 - hy0));
   const hcx = (hx0 + hx1) / 2;
   const hcy = (hy0 + hy1) / 2;
 
@@ -469,7 +486,7 @@ export function makeClip(id, { speed: speedOpt = null } = {}) {
     ctx.roundRect(INSET.x + 1, by + 1, INSET.w - 2, bandH - 2, 6);
     ctx.clip();
     const ix = (x) => INSET.x + INSET.w / 2 + (x - hcx) * insetS;
-    const iy = (y) => by + (bandH + stub) / 2 - (y - hcy) * insetS;
+    const iy = (y) => by + (bandH + stub) / 2 - 8 - (y - hcy) * insetS; // room under the path for the hand's dot
     if (p === 1) {
       ctx.strokeStyle = INK2;
       ctx.lineWidth = 2;

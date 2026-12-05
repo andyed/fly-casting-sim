@@ -28,8 +28,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outDir = path.join(root, 'faults', 'media');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
-const MAX_BYTES = 1.5e6;
-const CRFS = [20, 23, 26, 29, 32]; // first one that fits MAX_BYTES wins
+const MAX_BYTES = 380e3; // per clip: twenty clips and posters stay under 8 MB
+const OUT = 720; // px square; the page draws frames at 960 and ffmpeg scales them down
+const CRFS = [27, 29, 31, 33]; // first one that fits MAX_BYTES wins
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -157,7 +158,7 @@ async function renderClip(browser, origin, id) {
   let crfUsed = null;
   for (const crf of CRFS) {
     await ffmpeg(
-      ['-f', 'image2pipe', '-framerate', String(meta.fps), '-c:v', 'png', '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf),
+      ['-f', 'image2pipe', '-framerate', String(meta.fps), '-c:v', 'png', '-i', '-', '-an', '-vf', `scale=${OUT}:${OUT}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryslow', '-crf', String(crf),
         '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', mp4],
       async (stdin) => {
         for (let i = 0; i < meta.frames; i++) await write(stdin, pngs[Math.min(i, meta.motionFrames)]);
@@ -168,11 +169,12 @@ async function renderClip(browser, origin, id) {
     if (bytes <= MAX_BYTES) break;
   }
   if (bytes > MAX_BYTES) console.warn(`  ${id}: ${bytes} bytes at crf ${crfUsed}, over the ${MAX_BYTES} target`);
-  await ffmpeg(['-f', 'image2pipe', '-c:v', 'png', '-i', '-', '-frames:v', '1', '-q:v', '3', '-update', '1', jpg], (stdin) => write(stdin, pngs[meta.posterFrame]));
+  await ffmpeg(['-f', 'image2pipe', '-c:v', 'png', '-i', '-', '-vf', `scale=${OUT}:${OUT}:flags=lanczos`, '-frames:v', '1', '-q:v', '6', '-update', '1', jpg], (stdin) => write(stdin, pngs[meta.posterFrame]));
 
   const entry = {
-    id, title: meta.title, file: `${id}.mp4`, poster: `${id}.jpg`, width: meta.width, height: meta.height, fps: meta.fps,
+    id, title: meta.title, file: `${id}.mp4`, poster: `${id}.jpg`, width: OUT, height: OUT, fps: meta.fps,
     frames: meta.frames, seconds: Number((meta.frames / meta.fps).toFixed(2)), speed: Number(meta.speed.toFixed(4)),
+    posterSeconds: Number((meta.posterFrame / meta.fps).toFixed(2)),
     bytes, crf: crfUsed, framesSha256: digest, verifiedTwice: verified, camera: meta.camera,
   };
   console.log(`  ${id}: ${entry.seconds} s, ${(bytes / 1e6).toFixed(2)} MB, crf ${crfUsed}, camera ${JSON.stringify(meta.camera)}, frames ${digest.slice(0, 12)}${verified ? ' (two renders identical)' : ''}, ${((Date.now() - started) / 1000).toFixed(0)} s`);

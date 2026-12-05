@@ -14,8 +14,9 @@
 //   const cast = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
 //   // step(rig, 1 / 60, cast.at) ... cast.stops.fwd is the forward stop.
 //
-// Line length rule. Presets exist at 6, 7.5, 9, 10.5 and 12 m of line, each
-// found by search (scripts/caster-reference.mjs). Between two presets every
+// Line length rule. Presets exist at 6, 6.75, 7.5, 9, 10.5 and 12 m of line,
+// each found by search (scripts/backcast-search.mjs: the second version, which
+// keeps the back cast up; the first is caster.js REFERENCE_V1). Between two presets every
 // motion parameter is interpolated linearly. From 12 m up the 12 m stroke is
 // used as it is. Below FALLBACK_BELOW the old overheadCast is used: with so
 // little line out the 6 m stroke lays the line out no better than the old

@@ -6,7 +6,7 @@
 // (tip at the water, line laid straight), the same 90 settling frames, then
 // the stroke at fixed 1/60 s frames. Only `lineOut` is passed to the rig
 // unless the caller passes `rig` options itself.
-import { makeRig, step, layOut, lineOutOf, speed } from './rodline.js';
+import { makeRig, step, layOut, lineOutOf, speed, G } from './rodline.js';
 import { casterCast } from './caster.js';
 import { loopGeometry, hollowDepth, FRAME, SETTLE_FRAMES } from './measure.js';
 
@@ -25,7 +25,11 @@ export function backUnroll(r) {
 
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };
 
-export function runCaster(opts = {}, { rig = {} } = {}) {
+// `rig` passes options to makeRig (sensitivity studies only). `noGravity`
+// cancels the line's weight with an equal upward impulse on every line node
+// after each frame: a check on how much of a back cast's sink is fall, not a
+// way to cast (the rod keeps its weight, and nothing lands).
+export function runCaster(opts = {}, { rig = {}, noGravity = false } = {}) {
   const lineOut = opts.lineOut ?? 9;
   const r = makeRig({ lineOut, ...rig });
   const start = casterCast(0, r.o.hand, opts).start;
@@ -45,8 +49,12 @@ export function runCaster(opts = {}, { rig = {} } = {}) {
   // hand at every inner rod step, so nothing about its stepping changes).
   const S = [];
   let next = fwdStart - 0.05;
+  // The tip through the back stroke, for the back cast's launch angle.
+  const Sb = [];
+  let nextB = c.stops.liftEnd;
   const at = (t) => {
     const hp = t < t0 ? start : c.at(t);
+    if (t >= nextB && t <= c.stops.back + 0.25) { nextB = t + 1 / 480; Sb.push({ t, x: r.x[tip], y: r.y[tip] }); }
     if (t >= next && t <= stop + 0.6) {
       next = t + 1 / 480;
       // Tip's offset across the butt's line: + when the tip trails a forward stroke.
@@ -63,12 +71,34 @@ export function runCaster(opts = {}, { rig = {} } = {}) {
   for (let t = fwdStart; t <= stop; t += 1 / 960) if (rate(t) >= 0.5 * wPk) { tPower = t; break; }
 
   let peakFly = 0, minFlyX = Infinity, turnover = 0, back = null, atPower = null, tTurn = NaN;
+  // The back cast behind the caster (line, leader and fly nodes more than
+  // 0.5 m behind the hand's rest position): its lowest point, and its mean
+  // height, frame by frame from the back stop.
+  let lowAfterStop = Infinity;
+  let lowToPower = Infinity, lowToStop = Infinity, highMean = -Infinity, meanAtPower = NaN, meanFirst = NaN, tApex = NaN, flyYAtTurn = NaN, tipYAtBackStop = NaN, wave = 0;
   const loops = [];
   const endT = c.end + 1.5; // as figures.mjs; then on until the fly is down
   while (r.time < endT || (r.y[fly()] >= 0.05 && r.time < endT + 3)) {
     const before = r.time;
     step(r, FRAME, at);
+    if (noGravity) for (let i = tip + 1; i < r.n; i++) r.vy[i] += G * FRAME;
     const { n, x, y } = r;
+    if (before < c.stops.back && r.time >= c.stops.back) tipYAtBackStop = y[tip];
+    // After the forward stop the fly leg is still behind for a while, on its way through.
+    if (r.time > stop && r.time < stop + 1.5) for (let i = tip + 1; i < n; i++) if (x[i] < r.o.hand.x - 0.5) lowAfterStop = Math.min(lowAfterStop, y[i]);
+    if (r.time >= c.stops.back && r.time <= stop) {
+      let low = Infinity, sum = 0, cnt = 0;
+      for (let i = tip + 1; i < n; i++) if (x[i] < r.o.hand.x - 0.5) { low = Math.min(low, y[i]); sum += y[i]; cnt++; }
+      lowToStop = Math.min(lowToStop, low);
+      if (r.time <= tPower + FRAME) {
+        lowToPower = Math.min(lowToPower, low);
+        if (cnt > (n - tip) / 2) {
+          if (Number.isNaN(meanFirst)) meanFirst = sum / cnt;
+          if (sum / cnt > highMean) { highMean = sum / cnt; tApex = r.time; }
+          meanAtPower = sum / cnt;
+        }
+      }
+    }
     const fv = speed(r, n - 1);
     if (r.time > stop - 0.4 && r.time < stop + 1.2) peakFly = Math.max(peakFly, fv);
     minFlyX = Math.min(minFlyX, x[n - 1]);
@@ -80,12 +110,13 @@ export function runCaster(opts = {}, { rig = {} } = {}) {
     }
     if (before < tPower && r.time >= tPower) atPower = { unroll: backUnroll(r), flyVx: r.vx[n - 1], flySpeed: fv };
     // Back cast turnover: the first frame the fly is the farthest thing back.
-    if (Number.isNaN(tTurn) && r.time > c.stops.back && r.time < stop && backUnroll(r) >= 0.999) tTurn = r.time;
+    if (Number.isNaN(tTurn) && r.time > c.stops.back && r.time < stop && backUnroll(r) >= 0.999) { tTurn = r.time; flyYAtTurn = y[n - 1]; }
     const dt = r.time - stop;
     if (dt > 0 && y[n - 1] > 0.05) turnover = Math.max(turnover, Math.hypot(x[n - 1] - x[tip], y[n - 1] - y[tip]) / len);
     if (dt > 0 && dt < 1.5) {
       const g = loopGeometry(r);
       if (g) loops.push({ dt, ...g });
+      if (g && dt > 0.03 && dt < 0.5 && g.rodLegWave != null) wave = Math.max(wave, g.rodLegWave);
     }
   }
   const { n, x, y } = r;
@@ -138,6 +169,12 @@ export function runCaster(opts = {}, { rig = {} } = {}) {
   let lb = n - 1, ll = 0;
   while (lb > tip && r.lc[lb - 1] <= 1e-9) { lb--; ll += r.segLen[lb]; }
   const loop = median(mid.map((l) => l.height));
+  // The back cast's launch: the tip's direction at its fastest in the back
+  // stroke, in degrees above level (0 is straight back, + is rising).
+  let bk = 1, bv = 0;
+  for (let i = 1; i < Sb.length; i++) { const sp = Math.hypot(Sb[i].x - Sb[i - 1].x, Sb[i].y - Sb[i - 1].y) / (Sb[i].t - Sb[i - 1].t); if (sp > bv) { bv = sp; bk = i; } }
+  const k0 = Math.max(0, bk - 6);
+  const backLaunch = Sb.length > 8 ? Math.atan2(Sb[bk].y - Sb[k0].y, -(Sb[bk].x - Sb[k0].x)) * DEG : NaN;
   return {
     lineOut: out,
     // The back cast when the forward stroke first moves, and when its power comes on.
@@ -147,6 +184,20 @@ export function runCaster(opts = {}, { rig = {} } = {}) {
     // Timing against rod-straight (RSP), for the published measurements.
     rotPeakBeforeRsp: rsp ? rsp.t - tRotPk : NaN, bendBeforeRsp: rsp ? rsp.t - load.t : NaN, counterAfterRsp: rsp ? tCounter - rsp.t : NaN,
     tipSpeedAtRsp: rsp ? v[S.indexOf(rsp)] : NaN, halfCycle: stop - c.stops.back,
+    // The back cast's height. Clearance: the lowest any part of the line behind
+    // the caster gets, from the back stop to the power coming on, and on to
+    // the forward stop. Sink: how far the mean height of the line behind falls
+    // from its highest (the apex) to the moment the power comes on.
+    backClearToPower: lowToPower, backClear: lowToStop, backSink: highMean - meanAtPower,
+    // The same fall measured from the first frame after the back stop with more
+    // than half the line behind (negative: the line behind ends higher than it
+    // began), and how long the power waits after the apex.
+    backSinkFromStop: meanFirst - meanAtPower, powerAfterApex: tPower - tApex, startAfterApex: fwdStart - tApex,
+    backTouches: lowToStop <= 0.01 ? 1 : 0,
+    // Lowest point behind the caster after the forward stop, while the fly leg comes through.
+    backClearAfterStop: Number.isFinite(lowAfterStop) ? lowAfterStop : NaN,
+    backLaunchDeg: backLaunch, backTipSpeed: bv, tipYAtBackStop, flyYAtTurnover: flyYAtTurn, backUnrollTime: tTurn - c.stops.back,
+    rodLegWaveCm: wave * 100,
     backStraight: back?.straight ?? NaN, backFlySpeed: back?.flySpeed ?? NaN, backFlyVx: back?.flyVx ?? NaN, backLowY: back?.lowY ?? NaN, backReach: minFlyX,
     tailCm: tail * 100, tailEarlyCm: tailEarly * 100, tailFrames, flyLegDipCm: flyLegDip * 100,
     loopCm: loop == null ? NaN : loop * 100, loopFrames: mid.length,

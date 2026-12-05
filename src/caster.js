@@ -89,6 +89,10 @@ export const CASTER_DEFAULTS = {
   // its ends at mid-travel: the hand rises through the stroke and comes back
   // down, to offset the tip dropping as the rod bends.
   handBow: 0,
+  backTravel: null, // m of hand travel on the back cast; default is `travel`
+  // m. The back cast's hand path bows this far above the straight line between
+  // its ends: the hand rises through the back stroke, sending the line up.
+  backBow: 0,
   fwdPath: null, // deg; default is straight back along backPath (the 180° rule)
   // --- timing inside a stroke (fractions of the stroke's time) ---------------
   travelPeak: 0.5, // where the hand's speed peaks
@@ -126,7 +130,8 @@ export const CASTER_DEFAULTS = {
   limits: HUMAN_LIMITS, // null or false turns them off
 };
 
-// Reference casts: the cleanest stroke the search in scripts/caster-reference.mjs
+// Reference casts, first version (kept for comparison; the standard cast used
+// them until the back cast was measured): the cleanest stroke the search in scripts/caster-reference.mjs
 // found at each of five lengths of line, with the rod, line, drag and solver as shipped.
 // Clean means, over the 3 x 3 family (power x0.85 to x1.15, pause +-0.08 s):
 // the back cast turned over before the power comes on, the fly leg never
@@ -143,12 +148,39 @@ export const CASTER_DEFAULTS = {
 // neighbouring presets for the lengths in between. These two keep the search's
 // three decimals: rounded to two, the 7.5 m stroke's weak, early member lays
 // out 0.74.
-export const REFERENCE = {
+export const REFERENCE_V1 = {
   6: { lineOut: 6, scaling: 'none', pause: 1.02, power: 0.68, backPower: 0.88, back: 107, fwd: 50, travel: 0.53, travelPeak: 0.63, rotationPeak: 0.84, rotationDelay: 0, drift: 1, driftTravel: 0.07, backPath: 177, fwdPath: -20, handBow: 0.19, followDelay: 0.24 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 1.14, power: 0.608, backPower: 1.207, back: 108.504, fwd: 55.397, travel: 0.499, travelPeak: 0.591, rotationPeak: 0.822, rotationDelay: 0.007, drift: 5.035, driftTravel: 0.053, backPath: 172.481, fwdPath: -29.793, handBow: 0.226, followDelay: 0.082 },
   9: { lineOut: 9, scaling: 'none', pause: 1.17, power: 0.32, backPower: 1.58, back: 114, fwd: 61, travel: 0.52, travelPeak: 0.56, rotationPeak: 0.85, rotationDelay: 0.17, drift: 8, driftTravel: 0.05, backPath: 149, fwdPath: -14, handBow: 0.17, followDelay: 0.02 },
   10.5: { lineOut: 10.5, scaling: 'none', pause: 1.269, power: 0.399, backPower: 1.673, back: 118.324, fwd: 61.097, travel: 0.371, travelPeak: 0.506, rotationPeak: 0.826, rotationDelay: 0.178, drift: 11.899, driftTravel: 0.055, backPath: 149.63, fwdPath: -9.843, handBow: 0.186, followDelay: 0.045 },
   12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
+};
+
+// The standard cast's presets, second version: the first version's forward
+// loop with a back cast that stays up. REFERENCE_V1 was searched with nothing
+// in its score about the back cast's height, and bought its clean forward
+// loop with a 1.2 s pause in which the back cast fell: at 9 m the line behind
+// came within 1.3 m of the water on the plain stroke and under 0.7 m on weak
+// ones. scripts/backcast-search.mjs adds the back cast to the score (lowest
+// point behind the caster at least 2 m up on every stroke, sink, the forward
+// stroke's lead on back-cast turnover, half-cycle time) and frees the back
+// cast's own hand path (backTravel, backBow), its rotation delay and the lift.
+// Rod, line, drag and solver as shipped. Measures over the fifteen strokes
+// (five powers x three pauses) are in tests/standard.test.js.
+// Up to 9 m nothing behind the caster comes below 2 m on any of the fifteen
+// strokes, before or after the forward stop. At 10.5 and 12 m that could not
+// be had after the stop together with a back cast that has turned over and a
+// leader that lays out, so those two were searched for 1 m after the stop
+// (--clearAfter=1) and start their power with the back cast 0.86 to 1.00
+// unrolled. 6.75 m is a preset because the 6 and 7.5 m strokes are too far
+// apart to interpolate between.
+export const REFERENCE = {
+  6: { lineOut: 6, scaling: 'none', pause: 0.854, power: 0.609, backPower: 0.992, back: 97.427, fwd: 49.897, travel: 0.639, backTravel: 0.504, travelPeak: 0.485, rotationPeak: 0.789, rotationDelay: 0.26, backRotationDelay: 0.215, drift: 12.406, driftTravel: 0.07, backPath: 148.494, backBow: 0.262, fwdPath: -26.282, handBow: 0.298, lift: 29.751, followDelay: 0.173 },
+  6.75: { lineOut: 6.75, scaling: 'none', pause: 0.615, power: 0.472, backPower: 0.724, back: 104.086, fwd: 48.68, travel: 0.469, backTravel: 0.559, travelPeak: 0.437, rotationPeak: 0.827, rotationDelay: 0.118, backRotationDelay: 0.085, drift: 10.976, driftTravel: 0.071, backPath: 141.104, backBow: 0.245, fwdPath: -14.759, handBow: 0.215, lift: 10.639, followDelay: 0.034 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.518, power: 0.371, backPower: 0.865, back: 105.78, fwd: 48.031, travel: 0.443, backTravel: 0.549, travelPeak: 0.498, rotationPeak: 0.865, rotationDelay: 0.012, backRotationDelay: 0.064, drift: 6.42, driftTravel: 0.067, backPath: 132.865, backBow: 0.257, fwdPath: 8.751, handBow: 0.059, lift: 8.869, followDelay: 0 },
+  9: { lineOut: 9, scaling: 'none', pause: 0.575, power: 0.378, backPower: 0.89, back: 113.03, fwd: 48, travel: 0.468, backTravel: 0.565, travelPeak: 0.536, rotationPeak: 0.875, rotationDelay: 0.082, backRotationDelay: 0.196, drift: 3.606, driftTravel: 0.069, backPath: 112.54, backBow: 0.293, fwdPath: 7.625, handBow: 0.028, lift: 13.789, followDelay: 0 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 0.725, power: 0.407, backPower: 1.037, back: 116.707, fwd: 51.468, travel: 0.517, backTravel: 0.518, travelPeak: 0.669, rotationPeak: 0.856, rotationDelay: 0.057, backRotationDelay: 0.159, drift: 11.377, driftTravel: 0.025, backPath: 133.645, backBow: 0.289, fwdPath: 4.093, handBow: 0.049, lift: 11.002, followDelay: 0.012 },
+  12: { lineOut: 12, scaling: 'none', pause: 0.979, power: 0.396, backPower: 1.331, back: 119.289, fwd: 48.734, travel: 0.374, backTravel: 0.579, travelPeak: 0.629, rotationPeak: 0.847, rotationDelay: 0.08, backRotationDelay: 0.171, drift: 6.193, driftTravel: 0.058, backPath: 126.211, backBow: 0.286, fwdPath: 6.891, handBow: -0.017, lift: 21.366, followDelay: 0.042 },
 };
 
 // Travel and arc for a length of line.
@@ -296,7 +328,8 @@ export function casterCast(t0, hand, opts = {}) {
     a: -Math.asin(clamp((sy - o.tipClear) / o.rodLength, -1, 1)), // tip at the water
   };
   const lifted = { x: hand.x, y: sy + o.liftRise, a: rad(o.lift) };
-  const backStop = { x: lifted.x + sc.travel * Math.cos(bp), y: lifted.y + sc.travel * Math.sin(bp), a: rad(sc.back) };
+  const backTravel = o.backTravel ?? sc.travel;
+  const backStop = { x: lifted.x + backTravel * Math.cos(bp), y: lifted.y + backTravel * Math.sin(bp), a: rad(sc.back) };
   const drifted = {
     x: backStop.x + o.driftTravel * Math.cos(bp),
     y: backStop.y + o.driftTravel * Math.sin(bp),
@@ -351,6 +384,7 @@ export function casterCast(t0, hand, opts = {}) {
     o.backTime ?? strokeTime(lifted, backStop) / Math.sqrt(o.backPower),
     { kind: 'stop', peak: o.travelPeak, delay: 0 },
     { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay },
+    -o.backBow, // the path's left is down on a back stroke
   );
   const tBackStop = t;
   if (o.drift !== 0 || o.driftTravel !== 0) move('drift', drifted, driftT, still, still);

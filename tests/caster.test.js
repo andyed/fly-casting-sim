@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRig, layOut, step, speed, lineOutOf } from '../src/rodline.js';
-import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN, REFERENCE } from '../src/caster.js';
+import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN, REFERENCE_V1 as REFERENCE } from '../src/caster.js';
 import { runCaster } from '../src/caster-run.js';
 
 const HAND = { x: 0, y: 1.3 };
@@ -199,14 +199,14 @@ function assertClean(m, label, { loop = 115 } = {}) {
   assert.ok(m.leaderLayout >= 0.75, `${label}: leader ${m.leaderLayout.toFixed(2)} turned over`);
 }
 
-test('reference cast at 9 m is clean, and stays clean with less power and a shorter pause, more and longer', () => {
+test('first reference cast (REFERENCE_V1) at 9 m is clean, and stays clean with less power and a shorter pause, more and longer', () => {
   const ref = REFERENCE[9];
   assertClean(runCaster(ref), '9 m');
   assertClean(runCaster({ ...ref, power: ref.power * 0.85, pauseAdd: -0.08 }), '9 m, weak and early');
   assertClean(runCaster({ ...ref, power: ref.power * 1.15, pauseAdd: 0.08 }), '9 m, strong and late');
 });
 
-test('reference casts at 6 m and 12 m are clean', () => {
+test('first reference casts (REFERENCE_V1) at 6 m and 12 m are clean', () => {
   assertClean(runCaster(REFERENCE[6]), '6 m', { loop: 100 });
   assertClean(runCaster(REFERENCE[12]), '12 m', { loop: 100 });
 });

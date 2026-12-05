@@ -32,8 +32,10 @@ could explain the distance loss.
 2026-12-04, later the same day: the premise changed. The distance loss is specific to the
 standard 9 m cast, which has speed to spare (the fly lays out at about 13 m from half power
 up). At 12 m of line the published haul gains 4.5 to 4.9 m on 15 of 15 strokes in both the
-lumped model and the opt-in running-line model on feat/running-line, so the lump does not
-explain the 9 m result. Easing the haul off leaves the 9 m loss. The baseline and guides
+lumped model and the opt-in running-line model on feat/running-line. That is a haul rescuing a
+cast that fails without it (0.35 straight unhauled, 0.62 to 0.70 hauled), not a good cast made
+longer. The lump is part of the 9 m loss, not all of it: the running-line model halves it
+(-0.59 m, 5 of 15 farther). Easing the haul off leaves the 9 m loss. The baseline and guides
 criteria may be answerable without Warp; the footage criterion stands, with 240 fps video shot
 for the project as the reference (see reference-footage).
 """
@@ -96,7 +98,7 @@ rank = 20
 asked = "Andy, 2026-12-04, on finding the caster is one point with a position and an angle: “all of the constraints of how humans move their arms are not baked in at all. So we'll go fix that.”"
 notes = """
 The scripted cast keyframes rotation and hand travel on one timing curve, ends every move at
-zero speed (the rod pauses at about 2 o'clock on the pickup), starts with the tip above the
+zero speed (the rod pauses at 40 degrees on the pickup, about 10:20 in the repo's clock convention), starts with the tip above the
 water, and uses the same 25 cm of travel and the same arc for any line length. A casting
 instructor's rule: more line means a longer hand path at about the same arc and force. Kyte and
 Moran measured butt rotation of 78 degrees at 35 ft and 133 degrees at about 90 ft across seven
@@ -129,7 +131,8 @@ default, because the essay's figures depend on the current one.
 
 2026-12-04 result, on feat/running-line (unmerged): all four criteria met on the branch.
 essay/figures.json regenerates byte-identical with the options off. The haul gains at 12 and
-15 m and at half power at 9 m, and still loses on the standard 9 m cast. The new shoot runs too
+15 m, gains weakly at half power at 9 m in the new model only (+0.56 m, 10 of 15), and still
+loses on the standard 9 m cast. The new shoot runs too
 freely with nothing pinching the line. Three of the four new parameters are guesses.
 """
 done_when = [
@@ -181,8 +184,10 @@ asked = "Andy, 2026-12-04: “how do you recommend we improve the sim?”. Claud
 depends_on = ["caster-grip"]
 relates = ["fault-gallery"]
 notes = """
-The scripted pause (0.25 + 0.05 x line out) is short and the standard stroke is overpowered:
-peak butt rotation is 346 deg/s at 9 m against about 285 interpolated from published casts.
+The scripted pause (0.25 + 0.05 x line out) is short and the standard stroke has speed to
+spare: the fly lands at about 13 m from power 0.45 to 1.0, and landing falls as power rises.
+Peak butt rotation of 346 deg/s is within the published range once the leader is counted in
+the line length (about 310 to 390 deg/s), so rotation rate is not the evidence for that.
 Starting the forward stroke about 0.23 s before turnover is normal in published casts, so the
 criterion is a back cast straight by the time the power goes on. Changing the reference
 changes every essay figure and every fault clip.
@@ -251,6 +256,9 @@ Known to be stale as of 2026-12-04: the haul section (the loss is an overpowered
 the 2 g lump); the standard cast described without saying it is overpowered and tails; the
 hand described without its limits; damping and ringing status. An audit against the day's
 evidence is the first criterion.
+2026-12-04: the audit is written at notes/docs-audit-2026-12-04.md (17 findings, not yet
+committed). It also corrects several of the day's own findings; those corrections are applied
+in this file.
 """
 done_when = [
   { id = "audit", text = "Every statement that is wrong, stale or unsupported listed with its evidence and a proposed replacement." },

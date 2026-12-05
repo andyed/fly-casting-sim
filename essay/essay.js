@@ -718,7 +718,7 @@ function setupLever(Lv) {
       `<td>${name}</td>` +
       `<td class="num">${span(lo(p.t), hi(p.t), tFmt)}</td><td class="num">${span(m.t.min, m.t.max, tFmt)}</td>` +
       `<td class="num">${span(lo(p.v), hi(p.v), (v) => fmt(v, 0))}</td><td class="num">${span(m.v.min, m.v.max, (v) => fmt(v, 1))}</td>` +
-      `<td class="num">${p.pct ? span(lo(p.pct), hi(p.pct), (v) => fmt(v, 0)) : '–'}</td><td class="num">${span(m.pct.min, m.pct.max, (v) => fmt(v, 0))}</td>`;
+      `<td class="num">${p.pct ? span(lo(p.pct), hi(p.pct), (v) => fmt(v, 0)) : '–'}</td><td class="num">${m.pct ? span(m.pct.min, m.pct.max, (v) => fmt(v, 0)) : "–"}</td>`;
     tb.append(tr);
   }
 }

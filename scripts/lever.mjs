@@ -2,8 +2,9 @@
 // standard cast's forward stroke set out the way Løvoll and Borger set out
 // their four filmed casts ("The Rod & The Cast", Table 1 and Table 2).
 //   node scripts/lever.mjs   ->  essay/lever.json
-// Deterministic: fixed 1/60 s frames, the same runs as scripts/figures.mjs
-// (standard cast, 9 m of line, the fifteen strokes). No solver change: the
+// Deterministic: fixed 1/60 s frames, the standard cast at 9 m of line. Run
+// scripts/casts.mjs first if the cast has changed: the event table is read
+// from its record of the fifteen strokes. No solver change: the
 // tip and the grip are read inside the hand callback, 1000 times a second.
 //
 // Events, all timed against the rod-straight position (RSP = 0):
@@ -15,9 +16,9 @@
 //   ILS    the ideal rigid lever's tip speed peaks. The ideal rigid lever is
 //          a straight line as long as the rod, moved exactly as the grip is
 //          moved (its position and its angle). It is kinematics only.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { makeRig, step, lineOutOf, layOut } from '../src/rodline.js';
-import { standardCast, standardStart, standardOptions } from '../src/standard.js';
+import { standardCast, standardStart, standardOptions, standardVersion } from '../src/standard.js';
 
 const HZ = 1000; // samples a second
 const r3 = (v) => Number(v.toFixed(3));
@@ -98,20 +99,43 @@ function run(castOpts = {}) {
   };
 }
 
-const FAMILY = [];
-for (const power of [0.85, 0.92, 1, 1.08, 1.15]) for (const pauseAdd of [-0.08, 0, 0.08]) FAMILY.push({ power, pauseAdd });
+// The event table comes from the casts record (scripts/casts.mjs writes it from
+// runCaster in src/caster-run.js, over the same fifteen strokes), so the essay
+// and the cast versions page quote one computation. This script's own run
+// supplies the curves for the figure and is checked against the record.
+const VERSION = standardVersion(9);
+const REC = JSON.parse(readFileSync(new URL(`../casts/${VERSION}/9m.json`, import.meta.url), 'utf8'));
+const KEYS = { MAV: ['lbMavT', 'lbMavTip', 'lbMavPct'], MCL: ['lbMclT', 'lbMclTip', 'lbMclPct'], 'MAV/2': ['lbHalfT', 'lbHalfTip', 'lbHalfPct'], RSP: [null, 'lbRspTip', null], MCF: ['lbMcfT', 'lbMcfTip', null], ILS: ['lbIlsT', 'lbIlsSpeed', 'lbIlsPct'] };
+const stat = (k, d) => { const e = REC.events[k]; return { plain: Number(e.plain.toFixed(d)), min: Number(e.min.toFixed(d)), max: Number(e.max.toFixed(d)), mean: Number(e.mean.toFixed(d)) }; };
+const zero = { plain: 0, min: 0, max: 0, mean: 0 };
+const hundred = { plain: 100, min: 100, max: 100, mean: 100 };
+const events = {};
+const family = {};
+for (const [name, [kt, kv, kp]] of Object.entries(KEYS)) {
+  const t = kt ? stat(kt, 3) : zero;
+  const v = stat(kv, 2);
+  const pct = name === 'RSP' ? hundred : kp ? stat(kp, 1) : null;
+  events[name] = { t: t.plain, v: v.plain, pct: pct ? pct.plain : null };
+  family[name] = { t, v, pct };
+}
+family.peakTip = { t: stat('lbMaxTipT', 3) };
+// Chord (hand to tip) as a share of the straight rod, at the deepest bend and at maximum counterflex.
+family.chordPct = { MCL: stat('lbMclChordPct', 1), MCF: stat('lbMcfChordPct', 1) };
+const M = REC.measures;
+family.rate = { plain: r1(M.rotPeak.plain), min: r1(M.rotPeak.min), max: r1(M.rotPeak.max), mean: r1(M.rotPeak.mean) };
 
 const base = run();
-const fam = FAMILY.map((st) => run(st));
-const NAMES = ['MAV', 'MCL', 'MAV/2', 'RSP', 'MCF', 'ILS'];
-const range = (vals) => ({ min: Math.min(...vals), max: Math.max(...vals), mean: Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(3)) });
-const family = {};
-for (const n of NAMES) {
-  family[n] = { t: range(fam.map((f) => f.events[n].t)), v: range(fam.map((f) => f.events[n].v)), pct: range(fam.map((f) => f.events[n].pct)) };
+// This run samples at 1000 Hz and differences the tip over 2 ms; the record
+// samples at 480 Hz. The two must agree to within a few milliseconds and a
+// few tenths of a metre a second, or one of them has changed.
+const diffs = {};
+let bad = false;
+for (const name of Object.keys(KEYS)) {
+  const dt = Math.abs(base.events[name].t - events[name].t);
+  const dv = Math.abs(base.events[name].v - events[name].v);
+  diffs[name] = { dt: r3(dt), dv: r2(dv) };
+  if (dt > 0.004 || dv > 0.4) bad = true;
 }
-family.chord = { MCL: range(fam.map((f) => f.events.MCL.chord)), RSP: range(fam.map((f) => f.events.RSP.chord)), MCF: range(fam.map((f) => f.events.MCF.chord)) };
-family.peakTip = { t: range(fam.map((f) => f.peakTip.t)), v: range(fam.map((f) => f.peakTip.v)) };
-family.rate = range(fam.map((f) => f.events.MAV.rate));
 
 // Løvoll and Borger's four casts, transcribed from Table 1 of the reprint in
 // The Loop, Fall 2025 (FFI Fly Casting Mechanics Team, Appendix B). Unhauled,
@@ -131,10 +155,13 @@ const published = {
 
 const o = standardOptions(9);
 const F = {
-  cast: { name: 'standard', lineOut: 9, leader: 2.7, power: Number(o.power.toFixed(3)), pause: Number(o.pause.toFixed(3)), strokes: FAMILY.length, sampleHz: HZ },
-  base: { events: base.events, peakTip: base.peakTip, strokeStart: base.strokeStart, stop: base.stop, rodLength: base.rodLength, series: base.series },
+  cast: { version: VERSION, record: `casts/${VERSION}/9m.json`, lineOut: 9, leader: 2.7, power: Number(o.power.toFixed(3)), pause: Number(o.pause.toFixed(3)), strokes: REC.events.lbMavT.n },
+  // base.events: the plain stroke, from the record. base.series: this script's own run of it.
+  base: { events, peakTip: { t: family.peakTip.t.plain }, strokeStart: base.strokeStart, stop: base.stop, rodLength: base.rodLength, forwardStrokeS: Number(REC.stroke.forwardStrokeS.toFixed(3)), arcDeg: r1(REC.stroke.forwardArcDeg), handTravelCm: r1(REC.stroke.forwardHandTravelCm), series: base.series },
   family,
+  check: { against: 'this script\u2019s own 1000 Hz run of the plain stroke', diffs },
   published,
 };
 writeFileSync(new URL('../essay/lever.json', import.meta.url), JSON.stringify(F));
-console.log(JSON.stringify({ ...F, base: { ...F.base, series: undefined } }, null, 1));
+console.log(JSON.stringify({ ...F, base: { ...F.base, series: undefined }, published: undefined }, null, 1));
+if (bad) { console.error('lever.mjs: this run and the casts record disagree beyond tolerance; see check.diffs'); process.exit(1); }

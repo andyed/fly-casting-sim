@@ -56,6 +56,9 @@
     button { font: inherit; font-size: 15px; font-weight: 700; color: var(--cream); background: var(--raised); border: none;
       border-radius: 7px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation;
       display: inline-flex; align-items: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    /* Sits under the film strip's held-moment plate, which is drawn at the top of the scene. */
+    #paused { position: fixed; top: max(52px, calc(env(safe-area-inset-top) + 40px)); left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none;
+      background: var(--cream); color: var(--bg); font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 6px; }
     button.held { background: var(--cream); color: var(--bg); }
     button.held kbd { color: var(--bg); border-color: var(--bg); }
     /* Key caps: shown only where there is a keyboard. */
@@ -143,6 +146,7 @@
 </head>
 <body>
   <canvas id="view"></canvas>
+  <div id="paused" role="status" hidden>Paused</div>
   <div id="read" aria-live="off"></div>
   <div id="controls">
     <div class="hands">
@@ -157,7 +161,7 @@
       </div>
     </div>
     <div class="group session">
-      <button id="demo" title="Watch an overhead cast with a shoot">▶ Demo <kbd>D</kbd></button>
+      <button id="demo" title="Watch an overhead cast with a shoot; press again to pause">▶ Demo <kbd>D</kbd></button>
       <button id="slow" aria-pressed="false" title="Quarter speed">Slow-mo <kbd>S</kbd></button>
       <button id="reset" aria-label="Reset the line" title="Lay the line back out">↺ <kbd>R</kbd></button>
       <button id="pages" aria-expanded="false" aria-controls="foot">Pages</button>
@@ -188,6 +192,6 @@
   </div>
   <div id="film" role="group" aria-label="Key moments of the last cast"></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabindex="0"></div>
-  <script type="module" src="./src/main.js?v=dd859c515f"></script>
+  <script type="module" src="./src/main.js?v=4519f781e2"></script>
 </body>
 </html>

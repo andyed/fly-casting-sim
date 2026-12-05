@@ -66,6 +66,23 @@ let kymo; // ImageData: columns = 0.15 m of line out from the tip, rows = frames
 const BIN = 0.15; // m of line per strip column
 let scriptLine = null; // demo's line hand, (t) => mode, until someone takes over
 let demoEnd = null; // sim time the demo's rod script ends, while it has the rod
+// Pause holds the demo on a frame so a cast can be looked at. It only exists
+// while a demo is playing (its rod script, then three seconds for the line to
+// land): the same keys do other work when the caster has the rod.
+let demoUntil = null;
+let paused = false;
+const pausedPlate = document.getElementById('paused');
+const demoPlaying = () => demoUntil !== null && rig.time < demoUntil;
+function setPaused(on) {
+  paused = on;
+  pausedPlate.hidden = !on;
+}
+// True if it paused or resumed; false when there is no demo to pause.
+function togglePause() {
+  if (!paused && !demoPlaying()) return false;
+  setPaused(!paused);
+  return true;
+}
 const held = { strip: false, shoot: false }; // the player's line hand
 let kymoCanvas;
 // How far out the strip draws, in metres from the tip: the furthest the fly
@@ -132,6 +149,8 @@ function freshRig(pose = null) {
 function reset(pose = null) {
   stroker = null;
   demoEnd = null;
+  demoUntil = null;
+  setPaused(false);
   rig = freshRig(pose);
   ctrl = hold(rig.hand);
   prev.n = 0; // nothing to draw between yet
@@ -187,6 +206,7 @@ function startDemo() {
   const stop = s.stops.fwd;
   scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.3 ? 'shoot' : 'hold');
   demoEnd = s.end;
+  demoUntil = s.end + 3;
   probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
 }
 
@@ -704,7 +724,8 @@ function frame(now) {
   last = now;
   const dt = 1 / 60; // fixed sim step; slow motion advances it less often
   let steps = 0;
-  frame.acc = (frame.acc || 0) + dtReal * (slow ? 0.25 : 1);
+  // Paused: the clock stops accumulating, so the picture holds and no time is owed on resume.
+  if (!paused) frame.acc = (frame.acc || 0) + dtReal * (slow ? 0.25 : 1);
   while (frame.acc >= dt && steps < 3) {
     keepPrev();
     rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
@@ -760,7 +781,8 @@ function frame(now) {
 
 // ---- input --------------------------------------------------------------------
 
-btn.demo.onclick = () => startDemo();
+// While a demo plays, its button pauses and resumes it; R then Demo starts it over.
+btn.demo.onclick = () => { if (!togglePause()) startDemo(); };
 
 let stroker = null;
 let strokeLit = 0; // sim time until which a keyed stroke lights the arc
@@ -768,6 +790,8 @@ function stroke(kind) {
   strokeLit = rig.time + 1.2;
   scriptLine = null;
   demoEnd = null;
+  demoUntil = null;
+  setPaused(false);
   if (!stroker) {
     stroker = makeStroker({ ...rig.hand });
     const sk = stroker;
@@ -788,7 +812,7 @@ btn.slow.setAttribute('aria-pressed', String(slow));
 function lineHand(kind, on) {
   held[kind] = on;
   btn[kind].classList.toggle('held', on);
-  if (on) scriptLine = null;
+  if (on) { scriptLine = null; demoUntil = null; setPaused(false); }
 }
 for (const kind of ['strip', 'shoot']) {
   const b = btn[kind];
@@ -808,6 +832,11 @@ addEventListener('blur', () => {
   lineHand('shoot', false);
 });
 
+// Escape also releases a held film-strip moment (src/filmstrip.js). Note whether
+// one was held before any handler runs, so one press does one thing.
+let escapeHadHold = false;
+addEventListener('keydown', (e) => { if (e.code === 'Escape') escapeHadHold = !!film.heldFrame; }, true);
+
 addEventListener('keydown', (e) => {
   if (e.repeat || e.target === pagesButton || pages.contains(e.target)) return;
   const rodKeys = { ArrowLeft: 'back', ArrowRight: 'forward', ArrowDown: 'down' };
@@ -819,7 +848,10 @@ addEventListener('keydown', (e) => {
     lineHand('strip', true);
   } else if (e.code === 'Space') {
     e.preventDefault();
-    lineHand('shoot', true);
+    // During a demo Space pauses and resumes; otherwise it is the line hand letting go.
+    if (!togglePause()) lineHand('shoot', true);
+  } else if (e.code === 'Escape') {
+    if (!escapeHadHold && !(compactCast.matches && !pages.hidden)) togglePause();
   } else if (e.code === 'KeyD') btn.demo.click();
   else if (e.code === 'KeyS') btn.slow.click();
   else if (e.code === 'KeyR') btn.reset.click();
@@ -843,6 +875,8 @@ canvas.addEventListener('pointerdown', (e) => {
   canvas.classList.add('dragging');
   scriptLine = null;
   demoEnd = null;
+  demoUntil = null;
+  setPaused(false);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;

@@ -100,14 +100,14 @@
 </head>
 <body>
 <div class="masthead">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="../essay/">The Loop Is a Wave</a> <span class="sep" aria-hidden="true">›</span> <span aria-current="page">Technical reference</span></nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="../essay/">The Loop Acts Like a Wave</a> <span class="sep" aria-hidden="true">›</span> <span aria-current="page">Technical reference</span></nav>
   <nav aria-label="Site"><a href="../">The sim</a> <a href="../essay/">Essay</a> <a href="../casts/">Cast versions</a> <a href="../controls/">Controls</a> <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
 </div>
 <main id="main">
 <header class="title">
   <p class="kicker">Fly casting sim · Technical reference</p>
   <h1>What the casting model computes</h1>
-  <p class="lede">The essay <a href="../essay/">The Loop Is a Wave</a> gives the account in prose; this page gives the equations as the code performs them, and links each one to its source lines.</p>
+  <p class="lede">The essay <a href="../essay/">The Loop Acts Like a Wave</a> gives the account in prose; this page gives the equations as the code performs them, and links each one to its source lines.</p>
   <p>Every source link (shown as <a class="src" href="https://github.com/andyed/fly-casting-sim/blob/ba8207c239239bd8db06617d98fa39179b543751/src/rodline.js#L597-L618" data-anchor="export function step">rodline.js 597–618</a>) is a GitHub permalink pinned to commit <a href="https://github.com/andyed/fly-casting-sim/tree/ba8207c239239bd8db06617d98fa39179b543751"><code>ba8207c239239bd8db06617d98fa39179b543751</code></a>. <code>scripts/check-reference.mjs</code> checks each link: the file exists at that commit, the lines are in range, and the lines contain the identifier the link claims. Numbers on this page come from a constant in the code (linked), from the generated records <code>casts/cast-4-level/9m.json</code> and <code>essay/figures.json</code>, from <code>tests/reference.test.js</code> (which recomputes them or reads them from those records), or from a named source. Where a number comes from a study whose scripts are not in the repository, the text says so.</p>
   <dl class="key">
     <dt><span class="st measured">measured</span></dt><dd>Taken from a measurement of the real thing, by the named person.</dd>

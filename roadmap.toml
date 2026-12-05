@@ -207,6 +207,15 @@ the caster on 6 of 15 strokes and the back cast sinks about 0.95 m during the pa
 “Touchinf water on the backstroke is a major flaw”. The search scored tailing, tip path, loop
 and layout and nothing about back-cast height. A new search with back-cast clearance as a
 constraint is under way on feat/back-cast-height; the essay and fault clips wait on it.
+2026-12-05: that search first cleared the water by throwing the back cast skyward (fly turning
+over 9.4 m up), which reads as a steeple cast. A second search with the back cast held between
+level and 20 degrees up found a level cast at 9 m: back cast 13 degrees up, 14 degrees off a
+straight line with the forward cast, lowest line 1.08 m behind the caster, half cycle 1.32 s,
+tip speed at rod-straight 22.1 m/s, peak rotation 316 deg/s, layout 0.94; it rests on one
+search run of two, its tip path dips 7.5 cm and the forward stroke leads turnover by 0.08 s.
+A level cast also exists at 7.5 m; at 10.5 m it does not yet. Decision, Andy, asked whether
+the level cast becomes the standard for the live sim: “yes, you can adopt level cast”. It is
+interim: a finer mesh and a rod re-fit will each need a new search.
 """
 done_when = [
   { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },

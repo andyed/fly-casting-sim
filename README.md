@@ -33,6 +33,8 @@ Then open http://127.0.0.1:5198/ for the sim and http://127.0.0.1:5198/essay/ fo
 | `S` | Slow motion (quarter speed) |
 | `R` | Lay the line back out |
 
+Where the fly touches down, a tick on the water gives the distance from the caster's feet. The last few landings stay as shorter ticks, so casts can be compared; `R` clears them.
+
 `?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts the original computed rod instead of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)).
 
 ## The model

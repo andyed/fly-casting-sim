@@ -51,6 +51,13 @@ let kymoCanvas;
 const loopTrack = []; // recent { t, x } of the loop, for its speed
 const tipTrail = []; // recent { t, x, y } of the rod tip
 const TRAIL_S = 1.0;
+// Where the fly has touched down, newest last: x in metres. The newest is
+// labelled with its distance from the caster's feet (x = FEET), which is how
+// a cast is measured; the few before it stay as bare ticks to compare against.
+const landings = [];
+const FEET = -0.35; // the drawn caster stands here
+const FLY_UP = 0.15; // m: the fly counts as in the air once it is this high
+let flyUp = false;
 
 const T_LO = 0.01; // N, bottom of the tension colour scale
 const T_HI = 3;
@@ -113,6 +120,21 @@ function reset(pose = null) {
   for (let i = 3; i < kymo.data.length; i += 4) kymo.data[i] = 255;
   loopTrack.length = 0;
   tipTrail.length = 0;
+  landings.length = 0;
+  flyUp = false;
+}
+
+// A touchdown is the fly reaching the water (the solver holds it at y = 0)
+// after being clear of it, so a fly dragged along the surface on the pickup
+// never counts, and one that ticks the water behind on a low back cast does.
+function trackFly(r) {
+  const fy = r.y[r.n - 1];
+  if (fy > FLY_UP) flyUp = true;
+  else if (flyUp && fy <= 1e-3) {
+    flyUp = false;
+    landings.push(r.x[r.n - 1]);
+    if (landings.length > 4) landings.shift();
+  }
 }
 
 // Start a scripted cast. It begins from the laid-out line, not from wherever
@@ -327,6 +349,30 @@ function draw(loopNode) {
   ctx.lineTo(w, sy(0));
   ctx.stroke();
 
+  // Fly touchdowns: earlier ones as short ticks, the newest as a cream tick
+  // with its distance, set in the water band under it (where line lying on
+  // the water can't cross the label), or above the surface if the band is thin.
+  for (let k = 0; k < landings.length; k++) {
+    const newest = k === landings.length - 1;
+    const px = sx(landings[k]);
+    ctx.strokeStyle = newest ? '#efe9dc' : '#4b6470';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px, sy(0) - (newest ? 12 : 7));
+    ctx.lineTo(px, sy(0) + (newest ? 12 : 7));
+    ctx.stroke();
+    if (!newest) continue;
+    const d = landings[k] - FEET;
+    const label = d >= 0 ? `${d.toFixed(1)} m` : `${(-d).toFixed(1)} m behind`;
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const below = sideBottom - sy(0) >= 34;
+    ctx.textBaseline = below ? 'top' : 'bottom';
+    ctx.fillStyle = '#EDEDF2'; // 15:1 on the water, 17:1 on the night sky
+    ctx.fillText(label, Math.min(w - 50, Math.max(50, px)), below ? sy(0) + 14 : sy(0) - 14);
+    ctx.textAlign = 'left';
+  }
+
   // Caster: forearm from elbow to hand, and a standing figure.
   const hx = pose.hx;
   const hy = pose.hy;
@@ -441,6 +487,7 @@ function frame(now) {
     keepPrev();
     rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
     step(rig, dt, ctrl.at);
+    trackFly(rig);
     if (probe.onStep) probe.onStep(rig);
     frame.acc -= dt;
     steps++;

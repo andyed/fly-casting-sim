@@ -181,7 +181,7 @@
 <body>
 <div class="masthead">
   <a class="brand" href="../">casting model</a>
-  <nav aria-label="Site"><a href="https://mindbendingpixels.com/">Mind Bending Pixels</a> · <a href="../">Try the cast</a> · <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+  <nav aria-label="Site"><a href="https://mindbendingpixels.com/">Mind Bending Pixels</a> · <a href="../">Try the cast</a> · <a href="../controls/">Controls</a> · <a href="../reference/">Technical reference</a> · <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
 </div>
 
 <main id="main">
@@ -200,7 +200,7 @@
           <output>&nbsp;</output>
         </div>
       </div>
-      <figcaption><b>Figure 0.</b> The overhead cast this essay takes apart, running live: lift, back cast, pause, forward cast and a short shoot. The line’s colour is its tension, slate where it is slack and cream where it pulls hardest; the faint trace is the rod tip’s path over the last second. <a href="../">The full model</a> lets you cast it yourself, with arrow keys or a drag.</figcaption>
+      <figcaption><b>Figure 0.</b> The model’s standard overhead cast, running live: the rod lifts 9 m of line off the water, throws it back, waits for it to unroll, throws it forward and shoots a little more. The line’s colour is its tension, slate where it is slack and cream where it pulls hardest; the faint trace is the rod tip’s path over the last second. You can cast it yourself in <a href="../">the full model</a>, with arrow keys or a drag.</figcaption>
     </figure>
     <div class="prose">
       <p class="lede">This is a working model of that cast, built for a fly-fishing game in progress: a 9-foot rod, a weight-forward 5-weight line and a leader, simulated in your browser. Every live figure runs the same code. Here is what the model gets right, which of its numbers are measured and which are guessed, and what it still gets wrong.</p>
@@ -208,22 +208,32 @@
     </div>
   </header>
 
-  <div class="front">
+  <div class="front" id="front">
     <div class="prose">
       <h2>Physics or our choices?</h2>
-      <p>Some of what the model does follows from mechanics alone: a line under tension, air drag, a rod that bends and springs back. The rest is numbers and rules we picked, because no one has measured them or a browser can’t afford them. Each section says which it is about. One cast can mislead, because small changes to the stroke change where the fly lands, so every comparison below is run over fifteen strokes, five strengths times three pause lengths, and compared stroke by stroke.</p>
+      <p>Some of what the model does follows from mechanics alone: a line under tension, air drag, a rod that bends and springs back. The rest is numbers and rules we picked, because no one has measured them or a browser can’t afford them. Each section says which it is about. One cast can mislead, because small changes to the stroke change where the fly lands, so every comparison below is run over fifteen strokes and compared stroke by stroke: five strengths, from 0.85 to 1.15 of the standard cast’s power, times three pauses, 0.08 s shorter, standard and 0.08 s longer. That family is narrow. It shows how far a result moves under a small change of stroke, and it says nothing about a caster who would retime the stroke for a different rod or fly.</p>
       <dl class="layer-key">
         <dt><span class="chip">Physics</span></dt>
         <dd>What the equations do on their own.</dd>
         <dt><span class="chip design">Design</span></dt>
         <dd>Values and rules we chose; the notes under each section say which are guesses.</dd>
       </dl>
+      <h2 id="the-cast">The cast</h2>
+      <!-- Standard-cast measures in the next three paragraphs (dip 3 cm, loop 0.9 m, 1.74 s, 19.7 m/s, 0.12 s,
+           8 cm, 86%, 10 cm, 0.8 to 1.0 m) come from runCaster(standardOptions(9, ...)) in src/caster-run.js;
+           93% is base.straight in figures.json. Published values are as recorded in roadmap.toml (clean-reference). -->
+      <p>Every figure casts one stroke, the model’s standard cast. We found it by searching the motion of the caster’s hand for the cleanest cast of 9 m of line, with the rod, the line, the air drag and the solver left alone. The search set fifteen numbers: where the rod stops, how far the hand travels and along what path, when the rod turns over and how long the pause lasts. In the cast it found, the fly leg stays above the rod leg, the rod tip’s path dips about 3 cm, the loop is 0.9 m tall, and the line and leader land 93% straight.</p>
+      <p>It is a slow cast. From back stop to forward stop takes 1.74 s. Two published casts with about 12 m of line and leader take 1.1 to 1.3 s: Ekander’s replay of a measured expert cast (1.10 s) and a rate-gyro record in Anderson, Perkins and Richards (about 1.3 s, read from a graph). The rod tip passes straight at 19.7 m/s, where Løvoll and Borger filmed 22 to 26 m/s on four casts with about 10 m of line and leader. The forward stroke starts 0.12 s after the back cast has turned over; in Ekander’s replay it starts about 0.23 s before turnover (read from his graph). The pause is as long as this model’s back cast takes to unroll. The likeliest cause of so slow a back cast is the line’s air drag, whose two coefficients are guesses.</p>
+      <p>It is also a narrow cast. At 0.7 of its power the fly leg drops 8 cm below the rod leg, and at 1.3 times its power the line lands 86% straight. Behind the caster the fly comes within 10 cm of the water, and it touches when the pause is 0.08 s longer. The loop is 0.8 to 1.0 m tall across the fifteen strokes; Anderson, Perkins and Richards report loops of about 20 to 40 cm from a robot replaying an expert’s strokes.</p>
+      <p>The caster is a grip: a point with a position and an angle, moved along its script whatever the rod does. It has no arm, and it does not give when the rod pulls on it. The stroke’s parameters and the hand’s limits are in the <a href="../reference/#caster">technical reference</a>.</p>
+      <!-- 94 cm: roadmap.toml, clean-reference and fault-gallery notes. -->
+      <p>An earlier version of this essay ran its figures on a different scripted cast, whose fly leg dropped about 94 cm below its rod leg. Where a result changed with the cast, the section below gives both.</p>
       <h2>Contents</h2>
       <ol class="toc">
         <li data-water="tea"><span class="n">01</span><a href="#line">You cast the line, not the fly</a></li>
-        <li data-water="sky"><span class="n">02</span><a href="#loop">The loop rolls at half the fly leg’s speed</a></li>
-        <li data-water="willow"><span class="n">03</span><a href="#rod">Past a point, the stroke matters more than the rod</a></li>
-        <li data-water="lily"><span class="n">04</span><a href="#shoot">You have a tenth of a second to shoot line</a></li>
+        <li data-water="sky"><span class="n">02</span><a href="#loop">The loop rolls at about half the fly leg’s speed</a></li>
+        <li data-water="willow"><span class="n">03</span><a href="#rod">A stroke found on one rod loses distance on most others</a></li>
+        <li data-water="lily"><span class="n">04</span><a href="#shoot">Let go before the rod is straight and the cast falls short</a></li>
         <li data-water="bronze"><span class="n">05</span><a href="#unknown">What the model doesn’t know yet</a></li>
       </ol>
       <p class="small">Section colours come from Georgia’s Flint River: tea-coloured water, sky, water-willow, shoals spider lily and shoal bass.</p>
@@ -237,7 +247,7 @@
       <h2 class="claim">You cast the line, not the fly.</h2>
       <div class="story">
         <p class="drop">A 5-weight fly line weighs 140 grains, about 9 grams, over its first 30 feet; that mass is what the AFTMA line standard calls a 5. The model’s 9 m of line past the rod tip weighs 8.9 g and its leader a quarter of a gram. A dry fly weighs 0.1 g. The rod can’t throw the fly, but it can throw the line, and a moving line drags its last few metres, and the fly, out behind it.</p>
-        <p>So a dry fly hardly enters into it. A heavy fly does. Swap the dry fly for a bass bug ten times heavier, with five times the drag, and cast the same fifteen strokes: the bug lands 4.4 m shorter on average, from 1.1 to 6.7 m short depending on the stroke, and the line and leader lie only half straight. Most of that is the bug’s mass, which the unrolling line has to turn over; casters call it a fly that won’t turn over.</p>
+        <p>So a dry fly hardly enters into it. A heavy fly costs some distance. Swap the dry fly for a bass bug ten times heavier, with five times the drag, and cast the same fifteen strokes: the bug lands 0.9 m shorter on average, somewhere between 2.1 m shorter and 0.3 m farther depending on the stroke, and the line and leader lie 85% straight against the dry fly’s 92%. The model has only run the bug’s mass and drag together, so it cannot say which of them costs the distance. An earlier version of this essay had the bug 4.4 m short and lying half straight; that was on a cast that tailed, and most of the shortfall went with the cast.</p>
       </div>
     </div>
     <figure class="wide">
@@ -252,7 +262,7 @@
           <output>&nbsp;</output>
         </div>
       </div>
-      <figcaption><b>Figure 1.</b> One overhead cast with 9 m of line out. Each landing leaves a tick on the water labelled with its fly, so the two can be compared. Straightness is the fly’s horizontal distance past the rod tip divided by the length of line and leader out.</figcaption>
+      <figcaption><b>Figure 1.</b> One overhead cast with 9 m of line out: the middle stroke of the fifteen, on which the bug lands 1.1 m short of the dry fly. Each landing leaves a tick on the water labelled with its fly. Straightness is the fly’s horizontal distance past the rod tip divided by the length of line and leader out.</figcaption>
     </figure>
     <details class="math">
       <summary><span class="m-label">The math</span><span class="m-what">Where the mass is, and the code that lays it out</span></summary>
@@ -260,7 +270,7 @@
         <figure><div class="chart-host" id="c-mass"></div>
           <figcaption><b>Figure 1b.</b> What the rod moves, in grams: the 9 m of fly line past the rod tip, the leader, and the two flies.</figcaption></figure>
         <p>The model’s line is a weight-forward 5-weight. Measured from its front end, it has 1.8 m of front taper rising from 0.40 to 1.06 g/m, then a level belly out to 9.1 m (taper and belly together are the head), then thin running line at 0.35 g/m. The belly is set so the first 30 ft weigh 140 grains. A 2.7 m nylon leader tapers from 0.5 mm at its butt to a 0.15 mm tippet, 0.22 to 0.02 g/m.</p>
-        <p>The bass bug is also bluffer: we gave it five times the dry fly’s drag area, a C<sub>d</sub>·A of 2×10⁻⁴ m² against 4×10⁻⁵ m². Both values are rough.</p>
+        <p>The bass bug is also bluffer: we gave it five times the dry fly’s drag area, a C<sub>d</sub>·A of 2×10⁻⁴ m² against 4×10⁻⁵ m². Both values are rough. The line’s full parameter list is in the <a href="../reference/#line">technical reference</a>.</p>
         <aside class="impl" aria-label="Implementation notes">
           <p class="impl-head">Implementation</p>
           <pre><code>// rodline.js: mass and diameter by line coordinate c,
@@ -279,11 +289,11 @@ return running line                     // 0.35 g/m</code></pre>
     <div class="prose">
       <div class="sec-head"><span class="sec-num">02</span><span class="sec-name" aria-hidden="true"><i></i>Sky</span></div>
       <ul class="layers" aria-label="Kinds of rule"><li>Physics</li></ul>
-      <h2 class="claim">The loop rolls at half the fly leg’s speed.</h2>
+      <h2 class="claim">The loop rolls at about half the fly leg’s speed.</h2>
       <div class="story">
         <p class="drop">Stop the rod and the line stops at the tip, but the part already moving keeps going. The line splits into two legs: a lower one running out from the rod tip, nearly still in the air, and an upper one carrying the fly forward. The bend that joins them is the loop.</p>
-        <p>The loop is not a piece of line. At each moment a little more of the moving leg reaches the bend, turns around it and stops. A tank tread does the same: its top runs forward, its bottom lies still on the ground, and the fold at the front moves at half the top’s speed. In one cast of the model the loop runs at a median 0.54 of the fly leg’s speed after the forward stop (the middle half of the frames run from 0.49 to 0.56), close to the half the geometry predicts.</p>
-        <p>Tension carries the loop, but the tension is not the slow part. Pull on a line and its whole length feels it almost at once, because stretch runs through a fly line at hundreds of metres a second. In the strip under the cast below, tension along the line scrolls past with time, and whole columns brighten together. The white marks are the loop, walking out along the line at the speed of the bend, not of the pull.</p>
+        <p>The loop is not a piece of line. At each moment a little more of the moving leg reaches the bend, turns around it and stops. A tank tread does the same: its top runs forward, its bottom lies still on the ground, and the fold at the front moves at half the top’s speed. In one cast of the model the loop runs at a median 0.47 of the fly leg’s speed in the second after the forward stop (the middle half of the frames run from 0.40 to 0.65), and over that whole second it covers 0.56 of the distance the fly leg does. Both are near the half the geometry predicts.</p>
+        <p>Tension carries the loop, but the tension is not the slow part. Pull on a line and its whole length feels it almost at once, because stretch runs through a fly line at hundreds of metres a second. In the strip under the cast below, tension along the line scrolls past with time, and whole columns brighten together. The white marks are the loop, walking out along the line at the bend’s own, far slower speed.</p>
       </div>
     </div>
     <figure class="wide">
@@ -301,16 +311,16 @@ return running line                     // 0.35 g/m</code></pre>
     <figure class="wide">
       <div class="kymo-wrap"><canvas id="c-kymo" aria-label="Tension along the line through a whole cast, with the loop's position"></canvas></div>
       <div class="tkey" id="k-tension"></div>
-      <figcaption><b>Figure 2b.</b> One whole cast: time from the start of the cast runs left to right, distance out from the rod tip runs up, colour is tension. Tension changes along the whole line together, so it shows as upright bands. The white trace is the loop walking out along the line after each stop, and its slope is the loop’s speed; the dashed line from the forward stop (at 1.8 s) climbs at half the fly leg’s median speed, for comparison.</figcaption>
+      <figcaption><b>Figure 2b.</b> One whole cast: time from the start of the cast runs left to right, distance out from the rod tip runs up, colour is tension. Tension changes along the whole line together, so it shows as upright bands. The white trace is the loop walking out along the line after each stop, and its slope is the loop’s speed; the dashed line from the forward stop (at 2.9 s) climbs at half the fly leg’s median speed, for comparison.</figcaption>
     </figure>
     <details class="math">
       <summary><span class="m-label">The math</span><span class="m-what">Why half, and how fast a bend travels</span></summary>
       <div class="prose">
-        <p>Take a line that doesn’t stretch, with the fly leg moving at <i>v</i> and the rod leg still. For the loop to move forward one metre, one metre of the fly leg has to come round the bend and lie down in the rod leg, which takes two metres of the fly leg’s travel. So the loop moves at <i>v</i>/2. <a href="https://doi.org/10.1119/1.14425">Spolek (1986)</a> analysed the line in flight, and <a href="https://doi.org/10.1119/1.16191">Robson (1990)</a> relaxed Spolek’s assumptions with a chain of lumped masses joined by hinges, which is how this model’s line is built.</p>
+        <p>Take a line that doesn’t stretch, with the fly leg moving at <i>v</i> and the rod leg still. For the loop to move forward one metre, one metre of the fly leg has to come round the bend and lie down in the rod leg, which takes two metres of the fly leg’s travel. So the loop moves at <i>v</i>/2. <a href="https://doi.org/10.1119/1.14425">Spolek (1986)</a> analysed the line in flight, and <a href="https://doi.org/10.1119/1.16191">Robson (1990)</a> modelled it as a chain of lumped masses, the kind of line this model has.</p>
         <p class="eq"><i>v</i><sub>loop</sub> = ½ <i>v</i><sub>fly leg</sub> &nbsp;&nbsp;&nbsp; <i>c</i> = √(<i>T</i> / <i>μ</i>)</p>
-        <p>A bend travels along a line under tension <i>T</i> with mass per metre <i>μ</i> at speed <i>c</i>. In the second after the forward stop the model’s line carries mostly 0.04 to 0.13 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 6 to 11 m/s, the same range as the loop’s own speed. Stretch travels at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line in a fortieth of a second, which is why the tension map’s bands stand upright. <a href="https://doi.org/10.1006/jsvi.2001.4180">Gatti-Bono &amp; Perkins (2002)</a> wrote the equations of motion for a tapered fly line; in 2003 they treated the loop as a nonlinear wave and compared analytical and numerical solutions, and in 2004 they checked a coupled rod-and-line model against experiments.</p>
+        <p>A bend travels along a line under tension <i>T</i> with mass per metre <i>μ</i> at speed <i>c</i>. In the second after the forward stop the model’s line carries mostly 0.04 to 0.08 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 6 to 9 m/s; the loop itself moves at 4 to 9 m/s. Stretch travels at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line and leader in about 0.02 s, which is why the tension map’s bands stand upright. <a href="https://doi.org/10.1006/jsvi.2001.4180">Gatti-Bono &amp; Perkins (2002)</a> wrote the equations of motion for a tapered fly line; in 2003 they compared numerical and analytical solutions for the cast, and in 2004 they checked a coupled rod-and-line model against experiments.</p>
         <figure><div class="chart-host" id="c-ratio"></div>
-          <figcaption><b>Figure 2c.</b> The loop’s speed divided by the fly leg’s mean horizontal speed, frame by frame after the forward stop, against one half.</figcaption></figure>
+          <figcaption><b>Figure 2c.</b> The loop’s speed divided by the fly leg’s mean horizontal speed, frame by frame after the forward stop, against one half. The model finds the loop at a node of its chain, and the nodes are 15 cm apart, so the ratio is coarse from one frame to the next: late in the second it jumps between about 0.4 and about 1.0. The median is 0.47 and the mean 0.56. The <a href="../reference/#measures">technical reference</a> says how the loop is found.</figcaption></figure>
       </div>
     </details>
   </section>
@@ -319,10 +329,11 @@ return running line                     // 0.35 g/m</code></pre>
     <div class="prose">
       <div class="sec-head"><span class="sec-num">03</span><span class="sec-name" aria-hidden="true"><i></i>Water-willow</span></div>
       <ul class="layers" aria-label="Kinds of rule"><li>Physics</li><li class="design">Design</li></ul>
-      <h2 class="claim">Past a point, the stroke matters more than the rod.</h2>
+      <h2 class="claim">A stroke found on one rod loses distance on most others.</h2>
       <div class="story">
         <p class="drop">A fly rod is a spring. Swing it and the line’s weight bends it; stop it and it straightens, flicking its tip forward and adding speed to the line. How far it bends depends on its stiffness, which falls toward the tip as the blank gets thinner.</p>
-        <p>We gave the same fifteen strokes five rods, from a quarter to four times the model’s stiffness. The strokes were not retimed for each rod, and the solver under-resolves the stiffest one: held level it sags as a rod about 3.2 times as stiff would, not 4. The softest bends too far: it lands the fly at least 1.8 m short of the model’s rod on every stroke, 3.9 m on average, with the line 54% straight. The other four land within a third of a metre of each other on average; the stiffest lands farther than the model’s rod on every stroke, but by 0.3 m on average. On any one of those four rods, the fifteen strokes spread their landings over about a metre.</p>
+        <p>We gave the same fifteen strokes five rods, from a quarter to four times the model’s stiffness. The strokes are the standard cast’s, which was found on the model’s rod, and we did not retime them for the other four. The model’s rod and one twice as stiff land the fly in the same place, 0.01 m apart on average. A rod half as stiff lands it 1.15 m shorter, on every stroke. A rod four times as stiff lands it 1.04 m shorter, on 14 strokes of 15; the solver under-resolves that rod, which sags held level as a rod about 3.2 times as stiff would. The softest rod bends too far and lands the fly 4.2 m shorter, with the line 57% straight. On the model’s own rod the fifteen strokes land within 0.36 m of each other.</p>
+        <p>The comparison shows how well one stroke carries over to another rod. It cannot show which rod casts farther for a caster who adjusts the stroke. An earlier version of this essay, on its earlier cast, had every rod from half to four times the stiffness landing within a third of a metre of the others, with the stiffest farthest. That cast had speed to spare, which probably hid the difference.</p>
       </div>
     </div>
     <figure class="wide">
@@ -342,7 +353,14 @@ return running line                     // 0.35 g/m</code></pre>
       <summary><span class="m-label">The math</span><span class="m-what">The rod’s stiffness, and the rod we got wrong first</span></summary>
       <div class="prose">
         <p>The model’s rod is fitted to one measured rod. Hans Ekander put a 9 ft 5-weight on a bench (<a href="https://www.willmanco.se/verif_rod.htm">his rod verification</a>): he weighed its sections, hung weights from the tip-top and measured the drop and the tip’s angle, loaded each upper section on its own, and timed how fast the clamped rod rings. The model takes his section masses (the butt section, which he couldn’t weigh, is a guess) and fits its bending stiffness <i>EI</i> to his bench: about 30 N·m² at the top of the grip, falling through 10.5, 2.9 and 0.42 N·m² at 1.9, 1.2 and 0.6 m from the tip-top to 0.04 N·m² at the tip. It matches his tip drops within 2% and his sections within 6%. Held level, the model’s rod sags 5.4 cm under its own weight and rings at about 3.1 Hz; his rings at 3.17 Hz.</p>
-        <p>Our first rod was computed instead, for a graphite tube 11 mm across at the butt with a 1 mm wall, tapering to 2 mm: with a modulus of about 120 GPa, <i>EI</i> of 48 N·m² at the butt, falling with the diameter cubed. It rang at the right frequency only by coincidence. On Ekander’s bench its tip was about two and a half times too stiff and about twice too heavy, and the two errors cancelled. <code>?rod=tube</code> in the full model still casts it. <a href="https://doi.org/10.1155/2011/859054">Wang &amp; Wereley (2011)</a> concluded from their simulations that a rod’s flexibility has to be modelled for its cast to come out right. The fullest model so far, <a href="https://doi.org/10.1007/s12283-024-00482-4">Ekander, Perkins &amp; Richards (2025)</a>, treats rod, line and leader as one continuous elastic body with the material’s own damping, solved implicitly. This model is a simpler chain of particles held by position constraints, which is what lets it run fast enough to cast by hand, and its rod damping is a single guessed constant.</p>
+        <p>Our first rod was computed instead, for a graphite tube 11 mm across at the butt with a 1 mm wall, tapering to 2 mm: with a modulus of about 120 GPa, <i>EI</i> of 48 N·m² at the butt, falling with the diameter cubed. It rang at the right frequency only by coincidence. On Ekander’s bench its tip was about two and a half times too stiff and about twice too heavy, and the two errors cancelled. <code>?rod=tube</code> in the full model still casts it. <a href="https://doi.org/10.1155/2011/859054">Wang &amp; Wereley (2011)</a> concluded from their simulations that a rod’s flexibility has to be modelled for its cast to come out right. The fullest model so far, <a href="https://doi.org/10.1007/s12283-024-00482-4">Ekander, Perkins &amp; Richards (2025)</a>, treats rod, line and leader as one continuous elastic body with the material’s own damping, solved implicitly. This model is a simpler chain of particles held by position constraints, which is what lets it run fast enough to cast by hand.</p>
+        <!-- Damping ratio 0.12 to 0.13, the 30-cycle count and 0.02: roadmap.toml, rod-ringing and rod-damping notes. -->
+        <p>The rod’s damping is one guessed constant (0.012 s), and it is too high. Flicked with no line on it, the model’s rod has a damping ratio of 0.12 to 0.13 and is nearly still after three cycles. We found no measured damping ratio for a graphite fly rod. Ekander’s bench timing counted 30 cycles of his rod, which implies a ratio near 0.02, about a sixth of the model’s. The constant also softens the rod’s static bend, so the stiffness fit above has absorbed it, and lowering the damping means fitting the stiffness again.</p>
+        <!-- 0.04 s, 0.05 s, 19.7 m/s, and load and counterflex against power: runCaster(standardOptions(9, { power })) in
+             src/caster-run.js. Løvoll and Borger's times and speeds: their Table 1, as recorded in roadmap.toml (rod-ringing,
+             clean-reference). Rod-alone counterflex 70 to 114 cm: roadmap.toml, rod-ringing. -->
+        <p>The rod’s timing around the stop can be set beside measurement. On the standard cast the rod passes straight 0.04 s after the forward stop, and the tip reaches its farthest counterflex 0.05 s after that. Løvoll and Borger’s four filmed casts took 0.048 to 0.060 s from rod-straight to full counterflex (read from their Table 1). The model’s tip passes straight at 19.7 m/s against their 22 to 26 m/s.</p>
+        <p>With line on the rod, counterflex does not grow with power. From 0.6 to 2 times the standard cast’s power the tip’s deflection under load rises from 89 to 127 cm, and its counterflex falls from 58 to 43 cm. By the time the rod is straight the line has carried off most of the energy stored in the bend, and the tip’s swing past straight is left to the rod’s own motion. On the earlier cast with the line taken off, counterflex did grow with power, from 70 to 114 cm. The rod’s equations and its bench fit are in the <a href="../reference/#rod">technical reference</a>.</p>
         <p>Before that, the rod came out far too soft, and the cause was the solver. The model moves every point a little at a time and then nudges neighbours back to their proper spacing and angles (extended position-based dynamics, <a href="https://doi.org/10.1145/2994258.2994272">Macklin, Müller &amp; Chentanez 2016</a>, in small steps, <a href="https://doi.org/10.1145/3309486.3340247">Macklin et al. 2019</a>). A stiff, tapered rod needs many more of those nudges than a limp line. With one rod step per line step, the rod sags 13 cm held level, two and a half times its 5.4 cm. The model gives the rod 16 steps per line step.</p>
         <figure><div class="chart-host" id="c-solver"></div>
           <figcaption><b>Figure 3c.</b> The rod’s sag held level, against how many solver steps the rod gets per line step (log scale). The physics doesn’t change; only the arithmetic does. The sag is still creeping down at 64 steps (5.1 cm); the model’s 16 give 5.4 cm.</figcaption></figure>
@@ -363,29 +381,32 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
     <div class="prose">
       <div class="sec-head"><span class="sec-num">04</span><span class="sec-name" aria-hidden="true"><i></i>Spider lily</span></div>
       <ul class="layers" aria-label="Kinds of rule"><li>Physics</li><li class="design">Design</li></ul>
-      <h2 class="claim">You have a tenth of a second to shoot line.</h2>
+      <h2 class="claim">Let go before the rod is straight and the cast falls short.</h2>
       <div class="story">
         <p class="drop">To reach past the line you can hold in the air, you let go of extra line after the forward cast, and the moving line pulls it out through the rod’s guides. That is shooting line.</p>
-        <p>When you let go decides how much line shoots. Letting go anywhere from the forward stop to a tenth of a second after it shoots 1 to 1.5 m of line and lands the fly 1.7 m farther on average, and every one of the 45 strokes gains at least 0.6 m. Let go even half a tenth before the stop and fourteen strokes in fifteen land short. Let go a full tenth before and the rod stops pulling before the loop forms: the cast collapses on every stroke, 8.0 m short on average. Wait until two tenths after and the line’s pull is already spent, and almost nothing shoots. How wide that window is depends on two guessed numbers, the guide friction and the drag on the shooting line, so a tenth of a second is the model’s answer, not a measurement.</p>
+        <p>When you let go decides whether the cast survives. The rod is still bent at the forward stop and straightens about 0.04 s later. Let go a tenth of a second before the stop and the rod stops pulling before a loop forms: 3.5 m of line runs out and the cast collapses on every stroke, 9.5 m short on average. Half a tenth before the stop it lands 5.6 m short. Let go at the stop itself, with the rod still bent, and 1.4 m of line shoots, but the fly lands 1.1 m short on average and farther on only 4 strokes of 15.</p>
+        <p>Let go 0.05 or 0.10 s after the stop, once the rod is straight, and the fly lands about 0.4 m farther on average, on 13 or 14 strokes of 15. The gain is small because only about half a metre of line shoots, and it is unreliable: at each of those two moments one stroke of the fifteen landed more than a metre short. From 0.2 s after the stop the line’s pull is spent and almost nothing shoots.</p>
+        <p>Casting instructors teach the same order: release as the rod passes straight, and never during the stroke. The model agrees with them on the timing and falls short on the amount, since a caster shoots metres of line and this cast shoots half a metre. The standard cast is slower than the one this essay used before (over the fifteen strokes the fly peaks at 28 m/s against 33), and how much line shoots also depends on two guessed numbers, the guide friction and the drag on the shooting line. An earlier version of this essay, on that faster cast, reported a window from the stop to 0.1 s after it in which every stroke gained at least 0.6 m. On the standard cast, letting go at the stop loses distance.</p>
       </div>
     </div>
     <figure class="wide">
       <div class="live" id="w-shoot">
         <canvas class="stage"></canvas>
         <div class="bar">
-          <label class="slider">Let go <input type="range" min="-0.1" max="0.4" step="0.05" value="0.05" data-param="delay" aria-describedby="delay-v"><span class="val" id="delay-v"></span></label>
+          <label class="slider">Let go <input type="range" min="-0.1" max="0.4" step="0.05" value="0.1" data-param="delay" aria-describedby="delay-v"><span class="val" id="delay-v"></span></label>
           <button data-act="play">▶ Cast</button>
           <output>&nbsp;</output>
         </div>
       </div>
-      <figcaption><b>Figure 4.</b> One cast, letting go of the line for 0.3 s from the chosen moment, measured from the forward stop. The tick marked “no shoot” is where the same stroke lands without letting go.</figcaption>
+      <figcaption><b>Figure 4.</b> One cast, letting go of the line for 0.3 s from the chosen moment, measured from the forward stop. The tick marked “no shoot” is where the same stroke lands without letting go. The live cast is the middle stroke of the fifteen. Let go 0.1 s after the stop, it lands 0.4 m farther; let go 0.05 s after the stop, it is the one stroke that lands a metre short.</figcaption>
     </figure>
     <figure class="wide"><div class="chart-host" id="c-shoot"></div>
-      <figcaption><b>Figure 4b.</b> How much farther the fly lands than without a shoot, against when the line hand lets go: mean of fifteen strokes, with the 10th to 90th percentile. In the shaded window, from the stop to 0.1 s after it, every stroke gained at least 0.6 m.</figcaption></figure>
+      <figcaption><b>Figure 4b.</b> How much farther the fly lands than without a shoot, against when the line hand lets go: mean of fifteen strokes, with the 10th to 90th percentile. In the shaded band, 0.05 to 0.10 s after the stop, the mean gain is 0.4 m.</figcaption></figure>
     <details class="math">
       <summary><span class="m-label">The math</span><span class="m-what">How line moves through the guides</span></summary>
       <div class="prose">
-        <p>While the line hand holds on, the length of line past the tip is fixed. Let go and the tension at the tip, less what friction in the guides takes, accelerates the line behind the tip outward. The model lumps that line into one 2-gram mass, takes a quarter of the tension for friction plus 0.02 N of drag, and never lets the line push back in. All three numbers are guesses. Stripping pulls line in at 1.5 m/s, down to 1 m out.</p>
+        <p>While the line hand holds on, the length of line past the tip is fixed. Let go and the tension at the tip, less what friction in the guides takes, accelerates the line behind the tip outward. The model lumps that line into one 2-gram mass, takes a quarter of the tension for friction plus 0.02 N of drag, and never lets the line push back in. All three numbers are guesses. When the hand closes again, the line’s feed speed drops to zero in one solver step. Stripping pulls line in at 1.5 m/s, down to 1 m out.</p>
+        <p>A second line-hand model is in the code and switched off in every figure here. It threads the line from the line hand through a guide at each rod node, gives it the real line’s mass and friction at each guide, and lets the hand slow down, follow a speed profile and release as the rod passes straight. Three of its four new parameters are guesses. Both models are set out in the <a href="../reference/#line-hand">technical reference</a>.</p>
         <p>The model keeps its resolution as line comes and goes: the first segment past the tip stretches or shrinks, splits in two past 1.5 times its normal 15 cm, and merges with the next below half.</p>
       </div>
     </details>
@@ -397,10 +418,17 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
       <ul class="layers" aria-label="Kinds of rule"><li class="design">Design</li></ul>
       <h2 class="claim">What the model doesn’t know yet.</h2>
       <div class="story">
-        <p class="drop">Two results disagree with what casters report, and each points at a guess. A haul is a sharp pull on the line with the other hand during the forward cast; here a 3 m/s pull through the last 0.22 s of the stroke raises the fly’s peak speed from 33 to 36 m/s. But with the same shoot after it, the fly lands shorter than without the haul on all fifteen strokes, by 1.3 m on average, where casters say they gain distance from it. The model treats all the line behind the rod tip as one 2-gram lump, which is probably where the extra speed is lost.</p>
-        <p>The line’s front taper costs distance here: a level line with the same 140 grains over 30 ft lands half a metre farther on average, farther on all fifteen strokes, and slightly straighter. Line makers describe front tapers as shaping how gently a fly lands, which a cast in still air doesn’t test.</p>
-        <p>A third went away when the rod changed. On the first, computed rod, the bass bug landed about where the dry fly did, though casters find big, bushy flies harder to turn over. On the rod fitted to a measured one, the bug lands 4.4 m short and lies half straight (section 1).</p>
-        <p>The model is also flat. It has no wind, no curve or reach casts and no mends, and line lying on the water is held by a simple drag. What it needs next is a guide watching it cast and saying what’s wrong.</p>
+        <!-- 28.0, 31.5, 2.0 m, 1 of 15, 9.39 and 9.09 m of line out, 93% and 78%: haul in figures.json. -->
+        <p class="drop">A haul is a sharp pull on the line with the other hand during the forward cast, and casters use it for line speed and distance. In the model it adds speed and loses distance. A 3 m/s pull through the last 0.22 s of the stroke raises the fly’s peak speed from 28.0 to 31.5 m/s, and with the same shoot after it the fly lands 2.0 m shorter than without the haul, farther on 1 stroke of 15. About 0.3 m of that is line pulled in and not shot back out. The rest is a layout that falls from 93% to 78% straight.</p>
+        <!-- 1.3 m: haul.withVsWithout.diff in figures-old-cast.json. 0.6 m, 12 m of line, 0.35, 0.62 to 0.70, 4.5 to 4.9 m:
+             roadmap.toml, warp-haul and running-line notes. scripts/haul-study.mjs casts stroke.js overheadCast. -->
+        <p>We have not found the cause. The scripted haul differs from a caster’s in two ways: the line hand stops dead at the forward stop, about 0.04 s before the rod is straight, and then holds for a tenth of a second before the shoot. Instructors teach a haul that runs on until the rod is straight and a release at once. The model’s line behind the rod tip is also a single 2-gram lump, and an earlier version of this essay blamed the lump alone. On the earlier cast the haul lost 1.3 m, and a model with a running line through the guides cut that to 0.6 m, so the lump is part of the loss. On that cast with 12 m of line, where the cast failed without a haul (0.35 straight), the same haul gained 4.5 to 4.9 m on every stroke and left the line 0.62 to 0.70 straight: the haul rescued a failed cast. Those tests used the earlier cast and have yet to be repeated on the standard one.</p>
+        <p>Two changes to the line make no clear difference on this cast. A level line with the same 140 grains over 30 ft lands 0.08 m farther on average: farther on 13 strokes of 15, by 0.4 m at most, and 1.2 m shorter on one. A leader of tippet thickness throughout lands 0.06 m farther. An earlier version of this essay had the level line half a metre farther on every stroke and read that as the front taper costing distance. Line makers describe front tapers as shaping how gently a fly lands, which a cast in still air doesn’t test.</p>
+        <!-- 15 and 18 m: roadmap.toml, caster-grip notes; tests/standard.test.js for the presets and the rule between them. -->
+        <p>The standard cast covers 6 to 12 m of line. A stroke was searched for at 6, 7.5, 9, 10.5 and 12 m, and lengths between two of those take every motion parameter in proportion. Past 12 m the model reuses the 12 m stroke, and at 15 and 18 m the line does not lay out. Good casters carry more line than that, usually with a haul, and the model cannot yet say whether a haul would get it there.</p>
+        <!-- Rebound 30 to 40%: roadmap.toml, yielding-hand notes. Hand limits: HUMAN_LIMITS in src/caster.js. -->
+        <p>The caster’s hand needs the most work. It stops dead at each stop, where measured rod butts swing back at 30 to 40% of their peak turning rate (Løvoll and Borger; Anderson, Perkins and Richards; read from their graphs). Its limits on hand speed, hand acceleration, turning rate and turning acceleration are all guesses. We have also run a set of faults instructors describe through the model as changes to the caster’s motion alone, among them power applied too early, creep, a short pause and a narrow arc. Those runs used the earlier cast and are being redone on the standard one, so this essay quotes no results from them.</p>
+        <p>The model is also flat. It has no wind, no curve or reach casts and no mends, and line lying on the water is held by a simple drag. What it needs next is high-speed video of real casts to set its timing against, and a casting instructor watching it cast and saying what looks wrong. The <a href="../reference/#limits">technical reference</a> lists every known limit with its evidence.</p>
       </div>
       <div class="table-wrap">
         <table class="data">
@@ -408,14 +436,14 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
           <tbody id="t-unknown"></tbody>
         </table>
       </div>
-      <p class="small">Every result in this essay (distances, speeds, straightness, sag, tension) comes from <code>scripts/figures.mjs</code>, which runs the model on fixed 1/60 s frames and writes <code>figures.json</code>. The model’s inputs are the defaults in <code>src/rodline.js</code>; the wave speeds in section 2 are worked by hand from them.</p>
+      <p class="small">The distances, speeds, straightness, sag and tension in this essay come from <code>scripts/figures.mjs</code>, which runs the model on fixed 1/60 s frames and writes <code>figures.json</code>. Each run lays the line out straight on the water with the rod tip at the surface and waits 1.5 s before the cast. The standard cast’s own timing (stop to rod-straight, counterflex, tip speed, loop height) comes from <code>runCaster</code> in <code>src/caster-run.js</code>. The earlier cast’s results are in <code>figures-old-cast.json</code>, and <code>node scripts/figures-compare.mjs</code> prints the two side by side. The model’s inputs are the defaults in <code>src/rodline.js</code>; the wave speeds in section 2 are worked by hand from them.</p>
     </div>
   </section>
 
   <section id="cast-it" data-water="sky">
     <div class="prose">
       <h2 class="claim">Now cast it yourself.</h2>
-      <p>Every figure here came from the same model, and it runs in your browser. Drag to swing the rod, or use the arrow keys; hold Space to shoot line, hold ↑ to strip it in, and press S for quarter speed. Then try what the figures found: let go of the line a tenth of a second before the stop, and watch the cast fall short.</p>
+      <p>Every figure here came from the same model, and it runs in your browser. Press D to watch the standard cast. Drag to swing the rod, or use the arrow keys; hold Space to shoot line, hold ↑ to strip it in, and press S for quarter speed. Then try what the figures found: let go of the line a tenth of a second before the stop, and watch the cast fall short. Add <code>?cast=old</code> to the address and D plays the earlier scripted cast.</p>
       <p class="cta"><a href="../">Cast the model</a></p>
     </div>
   </section>
@@ -425,11 +453,15 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
       <p class="sec-label">Sources</p>
       <ol class="refs">
         <li>American Fishing Tackle Manufacturers Association (AFTMA) fly line standard: line weight by grains in the first 30 feet (5-weight: 140 grains).</li>
+        <li>Anderson, D., Perkins, N. C., &amp; Richards, B. (2006). Quantitative understanding of the fly casting stroke through measurements and robotic casting. <i>Sports Engineering</i>, 9, 97–106. <a href="https://doi.org/10.1007/BF02844862">doi:10.1007/BF02844862</a> (cycle time read from its graphs; loop sizes from its text; both taken from our notes on the paper).</li>
+        <li>Arden, P. Shooting line. Sexyloops. <a href="https://www.sexyloops.com/flycasting/tshootline.shtml">sexyloops.com/flycasting/tshootline.shtml</a> (the release rule; read in summary).</li>
+        <li>Ekander, H. 50 ft overhead reference cast. <a href="http://www.willmanco.se/50ft_oh_ref.htm">willmanco.se/50ft_oh_ref.htm</a> (a simulated stroke matched to a measured cast by B. Richards; the half cycle is stated there, the start of the next stroke read from a graph).</li>
         <li>Ekander, H., Perkins, N. C., &amp; Richards, B. W. (2025). Development of a simulation model for fly casting and application to overhead casting. <i>Sports Engineering</i>, 28, 2. <a href="https://doi.org/10.1007/s12283-024-00482-4">doi:10.1007/s12283-024-00482-4</a></li>
         <li>Ekander, H. Verification fly rod. <a href="https://www.willmanco.se/verif_rod.htm">willmanco.se/verif_rod.htm</a> (bench measurements of a 9 ft 5-weight; read 4 December 2026).</li>
         <li>Gatti-Bono, C., &amp; Perkins, N. C. (2002). Physical and numerical modelling of the dynamic behavior of a fly line. <i>Journal of Sound and Vibration</i>, 255(3), 555–577. <a href="https://doi.org/10.1006/jsvi.2001.4180">doi:10.1006/jsvi.2001.4180</a></li>
         <li>Gatti-Bono, C., &amp; Perkins, N. C. (2003). Comparison of numerical and analytical solutions for fly casting dynamics. <i>Sports Engineering</i>, 6(3), 165–175. <a href="https://doi.org/10.1007/BF02859893">doi:10.1007/BF02859893</a></li>
         <li>Gatti-Bono, C., &amp; Perkins, N. C. (2004). Numerical model for the dynamics of a coupled fly line/fly rod system and experimental validation. <i>Journal of Sound and Vibration</i>, 272(3–5), 773–791. <a href="https://doi.org/10.1016/S0022-460X(03)00419-X">doi:10.1016/S0022-460X(03)00419-X</a></li>
+        <li>Løvoll, G., &amp; Borger, J. (2007). The Rod &amp; The Cast. Sexyloops. <a href="https://www.sexyloops.com/articles/rodcast.shtml">sexyloops.com/articles/rodcast.shtml</a> (500 frames-a-second video of four casts; times and tip speeds read from its Table 1, turning rates from its graph).</li>
         <li>Macklin, M., Müller, M., &amp; Chentanez, N. (2016). XPBD: position-based simulation of compliant constrained dynamics. <i>Proceedings of Motion in Games</i>, 49–54. <a href="https://doi.org/10.1145/2994258.2994272">doi:10.1145/2994258.2994272</a></li>
         <li>Macklin, M., Storey, K., Lu, M., Terdiman, P., Chentanez, N., Jeschke, S., &amp; Müller, M. (2019). Small steps in physics simulation. <i>Proceedings of the ACM SIGGRAPH/Eurographics Symposium on Computer Animation</i>, 1–7. <a href="https://doi.org/10.1145/3309486.3340247">doi:10.1145/3309486.3340247</a></li>
         <li>Robson, J. M. (1990). The physics of fly casting. <i>American Journal of Physics</i>, 58(3), 234–240. <a href="https://doi.org/10.1119/1.16191">doi:10.1119/1.16191</a></li>
@@ -441,7 +473,7 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
 </main>
 
 <footer>
-  A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
+  A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="../controls/">Controls</a>. <a href="../reference/">Technical reference</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
 </footer>
 <script type="module" src="./essay.js?v=7e7735ff62"></script>
 </body>

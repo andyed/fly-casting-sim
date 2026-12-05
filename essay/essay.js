@@ -602,8 +602,9 @@ function setupCharts(F) {
       xy(W, {
         aria: 'Extra landing distance against when the line is let go, over fifteen strokes',
         x: { min: -0.12, max: 0.42, ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], ticksNarrow: [-0.1, 0, 0.2, 0.4], fmt: (v) => (v === 0 ? 'stop' : `${signed(v, 1)} s`), label: 'let go, from the forward stop' },
-        y: { min: -7, max: 4, ticks: [-6, -4, -2, 0, 2, 4], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
-        shade: { x0: 0, x1: 0.1, label: W < 480 ? '0.1 s' : '0.1 s window' },
+        y: { min: -12, max: 2, ticks: [-12, -9, -6, -3, 0], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
+        // The two let-go times with a mean gain (the caption says so; the band is too narrow for a label).
+        shade: { x0: 0.05, x1: 0.1 },
         bars: rows.map((r) => ({ x: r.delay, lo: r.diffLo, hi: r.diffHi })),
         series: [{ pts: rows.map((r) => [r.delay, r.diff]), cls: 's-main', dots: true }],
         notes: [{ x: -0.1, y: rows[0].diff, dx: 12, dy: -10, text: 'collapsed' }],

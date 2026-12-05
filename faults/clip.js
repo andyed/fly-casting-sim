@@ -34,7 +34,7 @@ function referenceFor(fault) {
   const ref = fault.reference;
   if (ref && typeof ref.build === 'function') return { label: ref.title ?? 'Reference', def: ref };
   const windows = fault.refLineHand;
-  if (Array.isArray(windows) && windows.length && typeof SOURCE.lineHandFrom === 'function') {
+  if (Array.isArray(windows) && windows.length && typeof SOURCE.applyLineHand === 'function') {
     return {
       label: windows[0].mode === 'shoot' ? 'Well-timed release' : 'Well-timed haul',
       def: {
@@ -42,9 +42,7 @@ function referenceFor(fault) {
         prepare: CLEAN.prepare,
         build: (rig) => {
           const script = CLEAN.build(rig);
-          // A haul's speed is how hard the line hand pulls (as the fault module sets it).
-          for (const w of windows) if (w.speed) rig.o.stripSpeed = w.speed;
-          return { ...script, lineHandAt: SOURCE.lineHandFrom(windows, script.stop) };
+          return { ...script, lineHandAt: SOURCE.applyLineHand(rig, windows, script.stop) };
         },
       },
     };

@@ -2,123 +2,251 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Casting faults in the sim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casting faults drawn · Fly casting sim</title>
+<meta name="description" content="Common fly-casting faults run through a simulated rod and line: what the caster does, what the line does, and which faults the model fails to reproduce.">
+<meta name="theme-color" content="#0B0B0E">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
 <style>
-  body { margin: 0 auto; padding: 16px; max-width: 1280px; background: #ffffff; color: #111111; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
-  h1 { font-size: 26px; margin: 8px 0 4px; }
-  h2 { font-size: 21px; margin: 36px 0 2px; }
-  p { margin: 4px 0 10px; max-width: 78ch; }
-  .verdict { font-weight: 700; }
-  img { display: block; width: 100%; height: auto; border: 1px solid #444444; }
-  nav a { color: #0b3d91; margin-right: 12px; white-space: nowrap; }
+  :root {
+    color-scheme: dark;
+    --bg: #0B0B0E; --raise: #121216; --ink: #EDEDF2; --ink-2: #B9BCC8; --rule: #2C2C35;
+    --link: #e8ae62; --tea: #e8ae62; --willow: #a6dc7e; --lily: #efe9dc;
+    --font-display: "Figtree", ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 18px/1.6 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+    -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, .fig:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .masthead, main, footer { max-width: 1312px; margin-inline: auto; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 0 20px; padding-block: 12px 0; flex-wrap: wrap; }
+  .brand { font: 800 24px/1 var(--font-display); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; min-height: 44px; display: inline-flex; align-items: center; }
+  .masthead nav, .jump { font-size: 16px; display: flex; gap: 0 22px; flex-wrap: wrap; }
+  .masthead nav a, footer a, .jump a { min-height: 44px; display: inline-flex; align-items: center; }
+  header.title { padding-block: 40px 8px; }
+  .kicker { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+  h1 { font: 800 clamp(40px, 8vw, 72px)/1 var(--font-display); letter-spacing: -0.03em; margin: 0 0 26px; text-wrap: balance; }
+  .note { max-width: 44em; margin: 0 0 14px; font-size: 16px; color: var(--ink-2); }
+  h2.group { font: 700 clamp(28px, 4.4vw, 38px)/1.1 var(--font-display); letter-spacing: -0.018em; margin: 56px 0 4px; padding-top: 28px; border-top: 1px solid var(--rule); }
+  .faults { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; margin-top: 32px; }
+  .fault { min-width: 0; }
+  .fault h3 { font: 700 26px/1.15 var(--font-display); letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+  .fault .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 6px; }
+  .chip { font: 600 16px/1 var(--font-body); padding: 7px 11px; border: 1.5px solid currentColor; border-radius: 999px; }
+  .chip.reproduced { color: var(--willow); }
+  .chip.reproduced-differently { color: var(--tea); }
+  .chip.not-reproduced { color: var(--lily); border-style: dashed; }
+  .chip.other { color: var(--ink-2); }
+  .fault dl { margin: 0 0 16px; font-size: 17px; line-height: 1.5; max-width: 46em; }
+  .fault dt { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 4px; }
+  .fault dd { margin: 0; text-wrap: pretty; }
+  .fault .num { flex: 1 1 100%; margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .fault .num b { color: var(--ink); font-weight: 700; }
+  .fig { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: #ffffff; max-width: 100%; margin-top: 12px; }
+  .fig img { display: block; max-width: none; height: auto; }
+  .fault .more { margin: 6px 0 0; font-size: 16px; display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .fault .more a { min-height: 44px; display: inline-flex; align-items: center; }
+  footer { margin-top: 56px; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; display: flex; flex-wrap: wrap; gap: 0 22px; }
 </style>
 </head>
 <body>
-<h1>Casting faults in the sim</h1>
-<p><a href="videos.html" style="display:inline-block;padding:12px 0;color:#0b3d91">The same faults on video</a></p>
-<nav><a href="#early-power">Power applied too early</a> <a href="#creep">Creep during the pause</a> <a href="#creep-punch">Creep, then a punched stroke</a> <a href="#overpower">Overpowered forward stroke</a> <a href="#underpower">Underpowered forward stroke</a> <a href="#wide-arc">Arc too wide</a> <a href="#narrow-arc">Arc too narrow</a> <a href="#no-stop">No crisp stop</a> <a href="#pause-short">Pause too short</a> <a href="#pause-long">Pause too long</a> <a href="#back-too-far">Back cast stop too far back</a> <a href="#haul-timing">Haul mistimed</a> <a href="#haul-late-hard">Haul too hard, too late</a> <a href="#shoot-early">Shoot released too early</a> <a href="#shoot-late">Shoot released too late</a> <a href="#pickup-high">Pickup with the tip high and slack</a> <a href="#fixed-arc-more-line">Fixed arc, more line carried</a></nav>
-<section id="early-power">
-<h2>Power applied too early</h2>
-<p class="verdict">Reproduced: tip path dip 16.77 to 28.64 cm (mean of 15 strokes; change 9.2 to 13.7)</p>
-<p>Same stops (1 o'clock to 11 o'clock), same hand travel (26 cm) and same 0.32 s stroke, but the rotation speed peaks early in the stroke instead of at 68% of it. The rod bends hardest at 45% of the stroke instead of 75%, the tip path hollows, the loop is half again as tall and the fly leg drops farther below the rod leg, on all fifteen strokes.</p>
-<img src="svg/early-power.svg" alt="Power applied too early: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="creep">
-<h2>Creep during the pause</h2>
-<p class="verdict">Reproduced, for a different reason: fly lands 13.03 to 5.98 m out (mean of 15 strokes; change -8.33 to -5.71)</p>
-<p>In the second half of the pause the rod drifts forward from the 1 o'clock stop and the hand moves forward 0.4 cm per degree; the forward stroke then covers the shorter arc at the clean rotation rate. The cast collapses, landing less than half as far, mainly because the short stroke leaves the tip slow; the tip path hollows only a little more and the fly leg crosses deeper on 11 of 15 strokes.</p>
-<img src="svg/creep.svg" alt="Creep during the pause: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="creep-punch">
-<h2>Creep, then a punched stroke</h2>
-<p class="verdict">Reproduced: tip path dip 16.77 to 30.44 cm (mean of 15 strokes; change 7.6 to 16.6)</p>
-<p>The same creep, but the caster makes up for the short arc by rotating faster: the shortened stroke takes the time that gives the tip the clean cast's rotation energy (peak rate up by the square root of the arc ratio). The tip path hollows to nearly twice the clean depth and the fly leg crosses deeper below the rod leg on all fifteen strokes; the cast then collapses.</p>
-<img src="svg/creep-punch.svg" alt="Creep, then a punched stroke: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="overpower">
-<h2>Overpowered forward stroke</h2>
-<p class="verdict">Not reproduced: counterflex 65.84 to 68.71 cm (mean of 15 strokes; change 1.7 to 3.8)</p>
-<p>Same stops and hand travel, forward stroke only made faster: stroke time 0.32 s divided by the square root of the power. Counterflex and the waves in the rod leg barely grow and line tension rises instead of falling; what the sim shows instead is a hollowed tip path, a deeper tail and a fly that lands about a metre short.</p>
-<img src="svg/overpower.svg" alt="Overpowered forward stroke: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="underpower">
-<h2>Underpowered forward stroke</h2>
-<p class="verdict">Reproduced: fly lands 13.03 to 8.81 m out (mean of 15 strokes; change -8.18 to -0.33)</p>
-<p>Same stops and hand travel, forward stroke only made slower. The cast shrugs off a stroke at 0.45 of clean power; at 0.3 the loop runs out of speed and the fly lands well short with the line in a heap.</p>
-<img src="svg/underpower.svg" alt="Underpowered forward stroke: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="wide-arc">
-<h2>Arc too wide</h2>
-<p class="verdict">Reproduced: loop height 94.74 to 206.53 cm (mean of 15 strokes; change 98.2 to 126.5)</p>
-<p>The forward stop is lower than 11 o'clock, so the rod turns through more than 58°; the stroke takes proportionally longer (clean rotation rate). The tip travels over a dome and leaves heading steeply down, and the loop is about twice as tall on all fifteen strokes; the sim does not charge the open loop any distance.</p>
-<img src="svg/wide-arc.svg" alt="Arc too wide: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="narrow-arc">
-<h2>Arc too narrow</h2>
-<p class="verdict">Reproduced: tip path dip 16.77 to 52.49 cm (mean of 15 strokes; change 33.3 to 37.6)</p>
-<p>The forward stop is higher than 11 o'clock and the caster punches the short arc: peak rotation rate up by the square root of the arc ratio, as in the punched creep. The rod over-bends for the arc, the tip path hollows to three times the clean depth, the fly leg falls through the rod leg and the cast lands in a heap.</p>
-<img src="svg/narrow-arc.svg" alt="Arc too narrow: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="no-stop">
-<h2>No crisp stop</h2>
-<p class="verdict">Reproduced: loop height 94.74 to 163.43 cm (mean of 15 strokes; change 53.6 to 81.9)</p>
-<p>The forward stroke follows the clean curve to its peak speed, then the rod keeps rotating past 11 o'clock, slowing at a steady rate. The tip path domes and the loop is about 70% taller on all fifteen strokes, but turnover does not suffer: the line lands straighter and slightly farther, which instructors would not expect.</p>
-<img src="svg/no-stop.svg" alt="No crisp stop: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="pause-short">
-<h2>Pause too short</h2>
-<p class="verdict">Reproduced: fly peak speed 33.45 to 68.37 m/s (mean of 15 strokes; change 30.8 to 39.7)</p>
-<p>The pause at the back stop is cut from 0.70 s. The back cast is cut off 2.4 m short of straightening and the fly is cracked round at twice its clean speed; the layout is shorter on 10 of 15 strokes and longer on 5.</p>
-<img src="svg/pause-short.svg" alt="Pause too short: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="pause-long">
-<h2>Pause too long</h2>
-<p class="verdict">Reproduced: lowest line behind 3.05 to 1.16 m up (mean of 15 strokes; change -2.18 to -1.51)</p>
-<p>The pause at the back stop is stretched from 0.70 s. The straightened back cast falls from 3 m to about 1 m above the water behind the caster (it touches down with 0.9 s more), and the forward cast lands about a metre short on all fifteen strokes.</p>
-<img src="svg/pause-long.svg" alt="Pause too long: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="back-too-far">
-<h2>Back cast stop too far back</h2>
-<p class="verdict">Reproduced: lowest line behind 3.05 to 0 m up (mean of 15 strokes; change -3.08 to -2.87)</p>
-<p>The wrist breaks: the back stop is past 1 o'clock with no extra hand travel, and both strokes take proportionally longer (clean rotation rate). The back cast is thrown downward and the line hits the water behind the caster on all fifteen strokes; the forward loop is huge and the fly lands 3 to 4 m short.</p>
-<img src="svg/back-too-far.svg" alt="Back cast stop too far back: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="haul-timing">
-<h2>Haul mistimed</h2>
-<p class="verdict">Reproduced, for a different reason (low confidence): fly peak speed 36.05 to 32.25 m/s (mean of 15 strokes; change -8.3 to -1)</p>
-<p>A haul of 0.66 m at 3 m/s (0.22 s) by the line hand, with the rod hand unchanged; the level is when the haul starts, in seconds from the forward stop (-0.22 ends at the stop, the well-timed haul). A haul finished before the stroke is half done loses the well-timed haul's extra fly speed, lifts the tip path and opens the loop, but the tail it is said to cause is no deeper on 7 of 15 strokes and the fly lands no shorter.</p>
-<img src="svg/haul-timing.svg" alt="Haul mistimed: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="haul-late-hard">
-<h2>Haul too hard, too late</h2>
-<p class="verdict">Not reproduced (low confidence): fly lands 11.87 to 12.66 m out (mean of 15 strokes; change 0.53 to 0.98)</p>
-<p>A harder haul, 0.66 m at 6 m/s (0.11 s), started at or after the forward stop; compared with the well-timed 3 m/s haul. A hard haul after the stop lands the fly farther than the well-timed haul on all fifteen strokes, with a shallower tail; the lumped line behind the tip cannot show a late haul pulling the loop open.</p>
-<img src="svg/haul-late-hard.svg" alt="Haul too hard, too late: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="shoot-early">
-<h2>Shoot released too early</h2>
-<p class="verdict">Reproduced (low confidence): fly lands 14.8 to 5.08 m out (mean of 15 strokes; change -10.51 to -8.82)</p>
-<p>The line hand lets go for 0.3 s; the level is when, in seconds from the forward stop (0.05 is the well-timed release). Letting go 0.1 s before the stop dumps about 4 m of line through the tip while the rod is still driving it, and the cast collapses to a third of its distance on all fifteen strokes.</p>
-<img src="svg/shoot-early.svg" alt="Shoot released too early: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="shoot-late">
-<h2>Shoot released too late</h2>
-<p class="verdict">Reproduced (low confidence): line shot 1.1 to 0 m (mean of 15 strokes; change -1.23 to -0.99)</p>
-<p>The line hand lets go for 0.3 s; the level is when, in seconds from the forward stop (0.05 is the well-timed release). Letting go 0.35 s after the stop shoots no line at all, so the cast is the plain held cast and lands 1 to 2 m shorter than the well-timed shoot.</p>
-<img src="svg/shoot-late.svg" alt="Shoot released too late: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="pickup-high">
-<h2>Pickup with the tip high and slack</h2>
-<p class="verdict">Reproduced: back cast reach -11.66 to -6.97 m (negative is behind) (mean of 15 strokes; change 4.38 to 5)</p>
-<p>The rod is raised slowly to a high angle before the cast (1.0 s, then 0.6 s still), leaving a belly of slack under the tip, and the back cast starts from there with no lift; the reference lowers the tip to the water and lifts first. With the rod already at 70 degrees the back cast has 50 degrees of arc left and reaches 7 m instead of 11.7, the line sags to 1.3 m behind, and the forward cast lands short on all fifteen strokes.</p>
-<img src="svg/pickup-high.svg" alt="Pickup with the tip high and slack: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
-<section id="fixed-arc-more-line">
-<h2>Fixed arc, more line carried</h2>
-<p class="verdict">Not reproduced: fly lands 13.03 to 2.61 m out (mean of 15 strokes; change -11.7 to -7.75)</p>
-<p>The clean stroke exactly (58° arc, 0.32 s), with more or less line out past the tip; the pause follows the clean rule (0.25 s plus 0.05 s per metre). No fat, tight, tailing progression appears: the loop is 47, 86, 87 and 44 cm tall with 5, 7, 9 and 11 m out, and at 13 m the back cast has not unrolled when the forward stroke starts, so the cast collapses.</p>
-<img src="svg/fixed-arc-more-line.svg" alt="Fixed arc, more line carried: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>
+<div class="masthead">
+  <a class="brand" href="../">casting model</a>
+  <nav aria-label="Site"><a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Try the cast</a><a href="../essay/">Essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+</div>
+<main id="main">
+  <header class="title">
+    <p class="kicker">Casting model · Drawings</p>
+    <h1>Casting faults</h1>
+    <p class="note">The standard cast (cast-3-level) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is 1.36 m above the water (1.07 to 1.58 m over fifteen strokes), and its forward stroke starts 0.07 s before the back cast straightens, where a measured cast leads by about 0.23 s.</p>
+    <p class="note">Where a crossing is reported, the page says whether the fly leg dips below the rod leg and climbs again (the tailing-loop shape) or its far end simply hangs below; the model’s measures separate those two shapes and nothing finer.</p>
+    <nav class="jump" aria-label="Faults"><a href="#early-power">Power applied too early</a><a href="#creep">Creep</a><a href="#creep-punch">Creep, then a punched stroke</a><a href="#overpower">Overpowered forward stroke</a><a href="#underpower">Underpowered forward stroke</a><a href="#wide-arc">Casting arc too wide</a><a href="#narrow-arc">Casting arc too narrow</a><a href="#no-stop">No crisp stop</a><a href="#flat-hand-path">Flat hand path</a><a href="#pause-short">Forward stroke started too soon</a><a href="#pause-quarter-short">Pause a quarter second short</a><a href="#pause-long">Forward stroke started too late</a><a href="#back-cast-low">Back cast aimed low</a><a href="#back-too-far">Back cast stop too far back</a><a href="#back-cast-falls">Back cast allowed to fall</a><a href="#back-cast-high">Back cast thrown high, forward cast thrown down</a><a href="#short-pause-short-stroke">Short pause, short straight stroke</a><a href="#pickup-high">Pickup with the tip high and slack</a><a href="#fixed-arc-more-line">Fixed casting arc, more line carried</a><a href="#haul-timing">Haul mistimed</a><a href="#haul-late-hard">Haul too hard, too late</a><a href="#shoot-early">Shoot released too early</a><a href="#shoot-late">Shoot released too late</a></nav>
+  </header>
+  <div class="faults">
+<article class="fault" id="standard">
+<div class="head"><h3>The standard cast</h3></div>
+<div class="fig" tabindex="0" role="group" aria-label="The standard cast: strobe figure, scrolls sideways"><img src="svg/standard-strobe.svg" alt="The standard cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="../casts/">Every cast version and its measures</a></p>
+</article>
+<article class="fault" id="creep">
+<div class="head"><h3>Creep</h3><span class="chip reproduced">Reproduced</span><p class="num">Tip-path dip in the power stroke <b>7.46 → 18.89 cm</b>, mean of 15 strokes (change 9.3 to 13.5)</p></div>
+<dl><dt>The motion</dt><dd>During the pause the rod creeps forward from the back stop, the hand with it (0.3 cm per degree), and the shortened forward stroke is made with the same force.</dd><dt>The line</dt><dd>The tip path in the power stroke dips two and a half times as deep, and on all fifteen strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape; the line lands half straight.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Creep: drawing, scrolls sideways"><img src="svg/creep.svg" alt="Creep: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Creep: strobe figure, scrolls sideways"><img src="svg/creep-strobe.svg" alt="Creep: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#creep">Watch this fault</a></p>
+</article>
+<article class="fault" id="creep-punch">
+<div class="head"><h3>Creep, then a punched stroke</h3><span class="chip reproduced">Reproduced</span><p class="num">Tip-path dip in the power stroke <b>7.46 → 29.07 cm</b>, mean of 15 strokes (change 17.9 to 24.2)</p></div>
+<dl><dt>The motion</dt><dd>The same creep, but the caster makes up for the shortened casting arc by punching it: the short stroke reaches the standard stroke's speed in proportionally less time.</dd><dt>The line</dt><dd>The tip path in the power stroke dips four times as deep, the loop closes, and on all fifteen strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Creep, then a punched stroke: drawing, scrolls sideways"><img src="svg/creep-punch.svg" alt="Creep, then a punched stroke: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Creep, then a punched stroke: strobe figure, scrolls sideways"><img src="svg/creep-punch-strobe.svg" alt="Creep, then a punched stroke: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#creep-punch">Watch this fault</a></p>
+</article>
+<article class="fault" id="overpower">
+<div class="head"><h3>Overpowered forward stroke</h3><span class="chip reproduced-differently">Reproduced, for a different reason</span><p class="num">Counterflex <b>59.83 → 54.71 cm</b>, mean of 15 strokes (change -6.7 to -3.7)</p></div>
+<dl><dt>The motion</dt><dd>Same stops, hand path and timing shape, with the forward stroke alone given more power, so it takes the standard 0.38 s divided by the square root of the power.</dd><dt>The line</dt><dd>The model fails to reproduce the larger counterflex and the waves in the rod leg (both shrink slightly and line tension rises); instead the rod bends deeper, the tip path dips to nearly four times its depth, the loop closes by a third, and on 8 of 15 strokes the fly leg dips below the rod leg in the tailing-loop shape.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Overpowered forward stroke: drawing, scrolls sideways"><img src="svg/overpower.svg" alt="Overpowered forward stroke: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Overpowered forward stroke: strobe figure, scrolls sideways"><img src="svg/overpower-strobe.svg" alt="Overpowered forward stroke: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#overpower">Watch this fault</a></p>
+</article>
+<article class="fault" id="underpower">
+<div class="head"><h3>Underpowered forward stroke</h3><span class="chip reproduced">Reproduced</span><p class="num">Fly lands <b>13.84 → 9.49 m out</b>, mean of 15 strokes (change -5.81 to -2.92)</p></div>
+<dl><dt>The motion</dt><dd>Same stops, hand path and timing shape, with the forward stroke alone given less power, so it takes longer.</dd><dt>The line</dt><dd>The loop runs out of speed, the line lands little more than half straight and the fly 4 m short on all fifteen strokes, and the fly leg sags to 0.6 m above the water behind the caster on its way through.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Underpowered forward stroke: drawing, scrolls sideways"><img src="svg/underpower.svg" alt="Underpowered forward stroke: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Underpowered forward stroke: strobe figure, scrolls sideways"><img src="svg/underpower-strobe.svg" alt="Underpowered forward stroke: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#underpower">Watch this fault</a></p>
+</article>
+<article class="fault" id="wide-arc">
+<div class="head"><h3>Casting arc too wide</h3><span class="chip reproduced">Reproduced</span><p class="num">Loop height <b>92.15 → 287.3 cm</b>, mean of 15 strokes (change 172.3 to 217.6)</p></div>
+<dl><dt>The motion</dt><dd>The forward stop is lower than the standard 55 degrees, so the rod rotates through a wider casting arc, with the same force over the longer stroke.</dd><dt>The line</dt><dd>The tip travels over a dome, the loop is three times as tall with waves in the rod leg two and a half times as large, and the fly lands 1.4 m short on all fifteen strokes.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Casting arc too wide: drawing, scrolls sideways"><img src="svg/wide-arc.svg" alt="Casting arc too wide: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Casting arc too wide: strobe figure, scrolls sideways"><img src="svg/wide-arc-strobe.svg" alt="Casting arc too wide: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#wide-arc">Watch this fault</a></p>
+</article>
+<article class="fault" id="narrow-arc">
+<div class="head"><h3>Casting arc too narrow</h3><span class="chip reproduced">Reproduced</span><p class="num">Fly leg below rod leg <b>2.23 → 92.93 cm</b>, mean of 15 strokes (change 29.3 to 156.4)</p></div>
+<dl><dt>The motion</dt><dd>The forward stop is higher than the standard 55 degrees and the caster punches the narrow casting arc, reaching the standard stroke's speed in proportionally less time.</dd><dt>The line</dt><dd>The tip path in the power stroke dips nearly four times as deep and the fly leg crosses below the rod leg on all fifteen strokes, on 9 as a dip that climbs again (the tailing-loop shape) and on 6 with its far end hanging below.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Casting arc too narrow: drawing, scrolls sideways"><img src="svg/narrow-arc.svg" alt="Casting arc too narrow: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Casting arc too narrow: strobe figure, scrolls sideways"><img src="svg/narrow-arc-strobe.svg" alt="Casting arc too narrow: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#narrow-arc">Watch this fault</a></p>
+</article>
+<article class="fault" id="no-stop">
+<div class="head"><h3>No crisp stop</h3><span class="chip reproduced">Reproduced</span><p class="num">Loop height <b>92.15 → 151.54 cm</b>, mean of 15 strokes (change 36.9 to 76)</p></div>
+<dl><dt>The motion</dt><dd>The forward stroke follows the standard one to its peak rotation speed, then the rod keeps rotating past the stop, slowing at a steady rate.</dd><dt>The line</dt><dd>The tip path domes and the loop is two-thirds taller on all fifteen strokes; the model fails to reproduce the poor turnover, the line landing as straight as the standard cast's and within 10 cm as far.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="No crisp stop: drawing, scrolls sideways"><img src="svg/no-stop.svg" alt="No crisp stop: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="No crisp stop: strobe figure, scrolls sideways"><img src="svg/no-stop-strobe.svg" alt="No crisp stop: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#no-stop">Watch this fault</a></p>
+</article>
+<article class="fault" id="flat-hand-path">
+<div class="head"><h3>Flat hand path</h3><span class="chip reproduced-differently">Reproduced, for a different reason</span><p class="num">Tip-path dip in the power stroke <b>7.46 → 10.59 cm</b>, mean of 15 strokes (change 2.1 to 4.7)</p></div>
+<dl><dt>The motion</dt><dd>The hand travels the same stroke length in a straight line instead of bowing 23 cm upward at mid-stroke.</dd><dt>The line</dt><dd>The tip path dips 3 cm deeper in the power stroke on all fifteen strokes (and 27 cm against 12 over the whole stroke), but the model does not turn that into a tailing loop: on 9 of 15 strokes the far end of the fly leg hangs below the rod leg, on one it dips and climbs again, and the fly lands 0.8 m short.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Flat hand path: drawing, scrolls sideways"><img src="svg/flat-hand-path.svg" alt="Flat hand path: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Flat hand path: strobe figure, scrolls sideways"><img src="svg/flat-hand-path-strobe.svg" alt="Flat hand path: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#flat-hand-path">Watch this fault</a></p>
+</article>
+<article class="fault" id="pause-short">
+<div class="head"><h3>Forward stroke started too soon</h3><span class="chip reproduced">Reproduced</span><p class="num">Fly peak speed <b>28.37 → 48.51 m/s</b>, mean of 15 strokes (change 8.3 to 28.7)</p></div>
+<dl><dt>The motion</dt><dd>The pause at the back stop is cut from the standard 0.93 s, so the forward stroke starts while the back cast is still unrolling.</dd><dt>The line</dt><dd>The forward stroke starts 0.36 s before the back cast straightens and the power comes on with it 0.6 unrolled: the fly is cracked round at 49 m/s against 28, and the fly leg crosses below the rod leg on 14 of 15 strokes (10 in the tailing-loop shape) with no dip in the tip path at all.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Forward stroke started too soon: drawing, scrolls sideways"><img src="svg/pause-short.svg" alt="Forward stroke started too soon: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Forward stroke started too soon: strobe figure, scrolls sideways"><img src="svg/pause-short-strobe.svg" alt="Forward stroke started too soon: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#pause-short">Watch this fault</a></p>
+</article>
+<article class="fault" id="pause-quarter-short">
+<div class="head"><h3>Pause a quarter second short</h3><span class="chip reproduced">Reproduced</span><p class="num">Fly leg below rod leg <b>2.23 → 17.26 cm</b>, mean of 15 strokes (change 6.3 to 22.2)</p></div>
+<dl><dt>The motion</dt><dd>The pause at the back stop is 0.70 s in place of the standard 0.93 s, with the stroke otherwise standard.</dd><dt>The line</dt><dd>The forward stroke leads the back cast's straightening by 0.28 s instead of 0.08, and the fly leg crosses below the rod leg on all fifteen strokes (8 in the tailing-loop shape, 7 with the far end hanging below) although the tip path dips less than the standard cast's; the line still lands straight.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Pause a quarter second short: drawing, scrolls sideways"><img src="svg/pause-quarter-short.svg" alt="Pause a quarter second short: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Pause a quarter second short: strobe figure, scrolls sideways"><img src="svg/pause-quarter-short-strobe.svg" alt="Pause a quarter second short: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#pause-quarter-short">Watch this fault</a></p>
+</article>
+<article class="fault" id="pause-long">
+<div class="head"><h3>Forward stroke started too late</h3><span class="chip reproduced">Reproduced</span><p class="num">Lowest line behind the caster before the forward stop <b>2.45 → 0.54 m up</b>, mean of 15 strokes (change -2 to -1.8)</p></div>
+<dl><dt>The motion</dt><dd>The pause at the back stop is stretched from the standard 0.93 s, so the forward stroke starts well after the back cast has straightened.</dd><dt>The line</dt><dd>The forward stroke starts 0.42 s after the back cast has straightened: by then the line behind has sunk 2.5 m from its apex to 0.5 m above the water, it touches the water as the fly leg comes through on all fifteen strokes, and the forward cast leaves aimed 11 degrees up.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Forward stroke started too late: drawing, scrolls sideways"><img src="svg/pause-long.svg" alt="Forward stroke started too late: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Forward stroke started too late: strobe figure, scrolls sideways"><img src="svg/pause-long-strobe.svg" alt="Forward stroke started too late: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#pause-long">Watch this fault</a></p>
+</article>
+<article class="fault" id="back-too-far">
+<div class="head"><h3>Back cast stop too far back</h3><span class="chip reproduced">Reproduced</span><p class="num">Lowest line behind the caster before the forward stop <b>2.45 → 0 m up</b>, mean of 15 strokes (change -2.85 to -1.94)</p></div>
+<dl><dt>The motion</dt><dd>The wrist breaks: the rod rotates well past the standard 111 degree back stop with no extra stroke length, and both strokes are made with the same force over their wider arcs.</dd><dt>The line</dt><dd>The back cast is launched 7 degrees above level instead of 13 and is on the water behind the caster on all fifteen strokes before the forward stop; the forward cast leaves aimed 20 degrees up with a loop three times as tall and lands nearly 4 m short.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast stop too far back: drawing, scrolls sideways"><img src="svg/back-too-far.svg" alt="Back cast stop too far back: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast stop too far back: strobe figure, scrolls sideways"><img src="svg/back-too-far-strobe.svg" alt="Back cast stop too far back: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#back-too-far">Watch this fault</a></p>
+</article>
+<article class="fault" id="back-cast-falls">
+<div class="head"><h3>Back cast allowed to fall</h3><span class="chip reproduced">Reproduced</span><p class="num">Lowest line behind the caster after the forward stop <b>1.32 → 0.14 m up</b>, mean of 15 strokes (change -1.27 to -1.07)</p></div>
+<dl><dt>The motion</dt><dd>The back cast is launched 17 degrees above level on a slow back stroke and then left to hang through a 1.17 s pause, and the forward stroke that follows has under half the standard power.</dd><dt>The line</dt><dd>The forward stroke starts 0.13 s after the back cast has straightened: the line behind sinks 2.2 m from its apex to 1.3 m above the water, and as the fly leg comes through it hangs to within 40 cm of the water on every stroke and touches it on some; the forward loop itself has no tail.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast allowed to fall: drawing, scrolls sideways"><img src="svg/back-cast-falls.svg" alt="Back cast allowed to fall: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast allowed to fall: strobe figure, scrolls sideways"><img src="svg/back-cast-falls-strobe.svg" alt="Back cast allowed to fall: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#back-cast-falls">Watch this fault</a><a href="../casts/#cast-1-clean-loop">Cast version cast-1-clean-loop</a></p>
+</article>
+<article class="fault" id="back-cast-high">
+<div class="head"><h3>Back cast thrown high, forward cast thrown down</h3><span class="chip reproduced">Reproduced</span><p class="num">Back cast launched above level <b>13.06 → 23.72 °</b>, mean of 15 strokes (change 10.25 to 11.17)</p></div>
+<dl><dt>The motion</dt><dd>The hand rises steeply through the back stroke, sending the back cast up at 24 degrees, and the forward stroke runs down to a stop at 48 degrees after a 0.58 s pause.</dd><dt>The line</dt><dd>The back cast leaves 24 degrees above level instead of 13 and the forward cast 6 degrees below level, so the pair is well off a straight line through the caster; nothing comes near the water behind, and the loop is tighter.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast thrown high, forward cast thrown down: drawing, scrolls sideways"><img src="svg/back-cast-high.svg" alt="Back cast thrown high, forward cast thrown down: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast thrown high, forward cast thrown down: strobe figure, scrolls sideways"><img src="svg/back-cast-high-strobe.svg" alt="Back cast thrown high, forward cast thrown down: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#back-cast-high">Watch this fault</a><a href="../casts/#cast-2-high-back">Cast version cast-2-high-back</a></p>
+</article>
+<article class="fault" id="short-pause-short-stroke">
+<div class="head"><h3>Short pause, short straight stroke</h3><span class="chip reproduced">Reproduced</span><p class="num">Fly leg below rod leg <b>2.23 → 94.47 cm</b>, mean of 15 strokes (change 77.1 to 106.3)</p></div>
+<dl><dt>The motion</dt><dd>A 0.70 s pause, then a 0.32 s forward stroke with a straight 26 cm stroke length, the rod rotating and the hand travelling on one timing curve, after a pickup that starts with the rod tip 2 m up.</dd><dt>The line</dt><dd>The power comes on with the back cast 0.8 unrolled and on all fifteen strokes the fly leg dips about 94 cm below the rod leg and climbs again, the tailing-loop shape, although the tip path in the power stroke dips no deeper than the standard cast's; the fly lands 0.8 m shorter.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Short pause, short straight stroke: drawing, scrolls sideways"><img src="svg/short-pause-short-stroke.svg" alt="Short pause, short straight stroke: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Short pause, short straight stroke: strobe figure, scrolls sideways"><img src="svg/short-pause-short-stroke-strobe.svg" alt="Short pause, short straight stroke: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#short-pause-short-stroke">Watch this fault</a><a href="../casts/#cast-0-scripted">Cast version cast-0-scripted</a></p>
+</article>
+<article class="fault" id="pickup-high">
+<div class="head"><h3>Pickup with the tip high and slack</h3><span class="chip reproduced">Reproduced</span><p class="num">Back cast reach <b>-12.58 → -6.21 m (negative is behind)</b>, mean of 15 strokes (change 6.07 to 6.68)</p></div>
+<dl><dt>The motion</dt><dd>Before the cast the rod is raised slowly from the water (1.0 s, then 0.6 s still), leaving slack hanging under the tip, and the back cast starts from there instead of from a tip at the water.</dd><dt>The line</dt><dd>The back cast reaches 6 m behind instead of 12.6 and is 0.4 unrolled when the forward power comes on; the forward cast cracks the fly round at 44 m/s against 28 and lands 3.4 m short.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Pickup with the tip high and slack: drawing, scrolls sideways"><img src="svg/pickup-high.svg" alt="Pickup with the tip high and slack: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Pickup with the tip high and slack: strobe figure, scrolls sideways"><img src="svg/pickup-high-strobe.svg" alt="Pickup with the tip high and slack: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#pickup-high">Watch this fault</a></p>
+</article>
+<article class="fault" id="haul-timing">
+<div class="head"><h3>Haul mistimed</h3><span class="chip reproduced-differently">Reproduced, for a different reason</span><span class="chip other">Low confidence</span><p class="num">Tip path domes in the power stroke <b>1.96 → 16.63 cm</b>, mean of 15 strokes (change 9.6 to 19)</p></div>
+<dl><dt>The motion</dt><dd>A haul of 0.66 m at 3 m/s (0.22 s) by the line hand with the rod hand unchanged, started too early; the well-timed haul ends at the rod-straight position, 0.04 s after the stop.</dd><dt>The line</dt><dd>A haul finished 0.18 s before the stop loses the well-timed haul's fly speed, lifts the tip path into a dome and opens the loop by two-thirds, with either line model; the model fails to reproduce the tail reliably (the far end of the fly leg hangs below the rod leg on 3 of 15 strokes, 5 with the running line).</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Haul mistimed: drawing, scrolls sideways"><img src="svg/haul-timing.svg" alt="Haul mistimed: hand path, rod, tip path and line for the well-timed cast and the fault" width="1280" loading="lazy"></div>
+
+<p class="more"><a href="./videos.html#haul-timing">Watch this fault</a></p>
+</article>
+<article class="fault" id="shoot-early">
+<div class="head"><h3>Shoot released too early</h3><span class="chip reproduced">Reproduced</span><span class="chip other">Low confidence</span><p class="num">Fly lands <b>14.37 → 5.95 m out</b>, mean of 15 strokes (change -10 to -5.29)</p></div>
+<dl><dt>The motion</dt><dd>The line hand lets go for 0.3 s before the forward stop instead of just after it.</dd><dt>The line</dt><dd>Letting go 0.1 s before the stop dumps 3 to 4 m of line through the tip while the rod is still driving it, counterflex nearly doubles, and the cast collapses on all fifteen strokes with either line model.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Shoot released too early: drawing, scrolls sideways"><img src="svg/shoot-early.svg" alt="Shoot released too early: hand path, rod, tip path and line for the well-timed cast and the fault" width="1280" loading="lazy"></div>
+
+<p class="more"><a href="./videos.html#shoot-early">Watch this fault</a></p>
+</article>
+<article class="fault" id="shoot-late">
+<div class="head"><h3>Shoot released too late</h3><span class="chip reproduced">Reproduced</span><span class="chip other">Low confidence</span><p class="num">Line shot <b>0.78 → 0.08 m</b>, mean of 15 strokes (change -0.75 to -0.66)</p></div>
+<dl><dt>The motion</dt><dd>The line hand lets go for 0.3 s well after the forward stop instead of just after it.</dd><dt>The line</dt><dd>Letting go 0.35 s after the stop shoots almost nothing: 8 cm against 78 cm with the shipped line hand, 12 cm against 1.5 m with the running-line model.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Shoot released too late: drawing, scrolls sideways"><img src="svg/shoot-late.svg" alt="Shoot released too late: hand path, rod, tip path and line for the well-timed cast and the fault" width="1280" loading="lazy"></div>
+
+<p class="more"><a href="./videos.html#shoot-late">Watch this fault</a></p>
+</article>
+  </div>
+  <section id="open"><h2 class="group">Open problems</h2><p class="note">Faults the model fails to reproduce as casters and instructors describe them, with what it does instead.</p><div class="faults">
+<article class="fault" id="early-power">
+<div class="head"><h3>Power applied too early</h3><span class="chip not-reproduced">Not reproduced</span><p class="num">Tip-path dip in the power stroke <b>7.46 → 5.18 cm</b>, mean of 15 strokes (change -5.3 to 0.7)</p></div>
+<dl><dt>The motion</dt><dd>Same stops, hand path and stroke time as the standard cast, but the rod's rotation peaks early in the stroke instead of 76% of the way through it.</dd><dt>The line</dt><dd>The model fails to reproduce the tailing loop: the tip path in the power stroke domes instead of dipping (dip 7 to 5 cm), the fly leg never crosses the rod leg, and what it gives instead is a loop twice as tall with more counterflex and a line that lands a metre short.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Power applied too early: drawing, scrolls sideways"><img src="svg/early-power.svg" alt="Power applied too early: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Power applied too early: strobe figure, scrolls sideways"><img src="svg/early-power-strobe.svg" alt="Power applied too early: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#early-power">Watch this fault</a></p>
+</article>
+<article class="fault" id="back-cast-low">
+<div class="head"><h3>Back cast aimed low</h3><span class="chip not-reproduced">Not reproduced</span><p class="num">Back cast launched above level <b>13.06 → 10.04 °</b>, mean of 15 strokes (change -3.29 to -2.52)</p></div>
+<dl><dt>The motion</dt><dd>On the back cast the hand travels downward as it goes back instead of level and without its upward bow, so the back cast is aimed below level; the stops, the pause and the forward stroke are standard.</dd><dt>The line</dt><dd>The model fails to reproduce a back cast driven low: the fly leg still leaves 10 degrees above level against 13, the line behind is only 0.4 m lower and never touches the water, and the forward cast lands as far; in the model the rod's rotation sets the back cast's direction far more than the hand path does.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast aimed low: drawing, scrolls sideways"><img src="svg/back-cast-low.svg" alt="Back cast aimed low: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Back cast aimed low: strobe figure, scrolls sideways"><img src="svg/back-cast-low-strobe.svg" alt="Back cast aimed low: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#back-cast-low">Watch this fault</a></p>
+</article>
+<article class="fault" id="fixed-arc-more-line">
+<div class="head"><h3>Fixed casting arc, more line carried</h3><span class="chip not-reproduced">Not reproduced</span><p class="num">Loop height <b>92.15 → 47.31 cm</b>, mean of 15 strokes (change -58.5 to -31.1)</p></div>
+<dl><dt>The motion</dt><dd>The 9 m stroke exactly (56 degree casting arc, 57 cm stroke length, 0.38 s), cast with more or less line out; only the pause follows the line.</dd><dt>The line</dt><dd>The loop does tighten as line is added (113 cm tall with 6 m out, 90 with 9, 47 with 12), but the model fails to reproduce the tailing loop that should follow: at 12 and 13.5 m the fly leg never crosses the rod leg and the tip path dips no deeper; instead the back cast is not unrolled when the power comes on and the line fails to turn over.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Fixed casting arc, more line carried: drawing, scrolls sideways"><img src="svg/fixed-arc-more-line.svg" alt="Fixed casting arc, more line carried: hand path, rod, tip path and line for the standard cast and the fault" width="1280" loading="lazy"></div>
+<div class="fig" tabindex="0" role="group" aria-label="Fixed casting arc, more line carried: strobe figure, scrolls sideways"><img src="svg/fixed-arc-more-line-strobe.svg" alt="Fixed casting arc, more line carried: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="./videos.html#fixed-arc-more-line">Watch this fault</a></p>
+</article>
+<article class="fault" id="haul-late-hard">
+<div class="head"><h3>Haul too hard, too late</h3><span class="chip not-reproduced">Not reproduced</span><span class="chip other">Low confidence</span><p class="num">Fly lands <b>12.57 → 13.41 m out</b>, mean of 15 strokes (change 0.55 to 1.04)</p></div>
+<dl><dt>The motion</dt><dd>A harder haul, 0.66 m at 6 m/s (0.11 s), started at or after the forward stop, against the well-timed 3 m/s haul.</dd><dt>The line</dt><dd>The model fails to reproduce a loop pulled open by a late haul: with either line model the cast is the unhauled standard cast again, its loop no taller than that cast's and the fly landing 0.8 m farther than with the well-timed haul, which in this model costs distance.</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="Haul too hard, too late: drawing, scrolls sideways"><img src="svg/haul-late-hard.svg" alt="Haul too hard, too late: hand path, rod, tip path and line for the well-timed cast and the fault" width="1280" loading="lazy"></div>
+
+<p class="more"><a href="./videos.html#haul-late-hard">Watch this fault</a></p>
+</article>
+  </div></section>
+</main>
+<footer>
+  <a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Cast it yourself</a><a href="../essay/">Read the essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
+</footer>
 </body>
 </html>

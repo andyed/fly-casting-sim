@@ -12,18 +12,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 277128,
+      "bytes": 275440,
       "crf": 29,
-      "framesSha256": "740003999e066c03a03c3790a87be6105de0ea5fd370e8bcca3893b72196df91",
+      "framesSha256": "d869c561a91d1ebf3c2849bcb73e54599dfdb93cbc3b72413e92e553e401ddc0",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.57,
-        "maxPanPxPerFrame": 14.385,
-        "maxZoomPctPerFrame": 1.325,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 1.331,
         "scaleMin": 49.9,
-        "scaleMax": 61.8
+        "scaleMax": 61.6
       }
     },
     "creep": {
@@ -38,16 +38,16 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 266298,
+      "bytes": 265677,
       "crf": 29,
-      "framesSha256": "cea3516b01b11b512a7560fa999c1f1b81e04d1587658db37292db1200f4e00f",
+      "framesSha256": "6b615a6ebca24cd567dd851172b0b95e5f7f78051214f4f4099e919de498dbf5",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.57,
-        "maxPanPxPerFrame": 14.377,
-        "maxZoomPctPerFrame": 0.992,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.389,
+        "maxZoomPctPerFrame": 1.012,
         "scaleMin": 48.4,
         "scaleMax": 61.2
       }
@@ -64,16 +64,16 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 269552,
+      "bytes": 267538,
       "crf": 29,
-      "framesSha256": "21def1a0007fb368366318763726097497a5c971c6696d18a0379f29984f32a9",
+      "framesSha256": "37c1316c461dd7088f4e1fc63474302bf695507256713ee45aadd88468d0ec77",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.57,
-        "maxPanPxPerFrame": 14.347,
-        "maxZoomPctPerFrame": 1.063,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.345,
+        "maxZoomPctPerFrame": 1.072,
         "scaleMin": 47.3,
         "scaleMax": 61.3
       }
@@ -90,18 +90,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 270335,
+      "bytes": 273862,
       "crf": 29,
-      "framesSha256": "28194a4bd69211d42d7eaf9792bc64314224e9b256b8105cb763dfa963b9d3ab",
+      "framesSha256": "fa9a83cfb2c5b82498a5bbebe842a714653b12af777a1c316ed0c56c3f22e71f",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.49,
-        "maxPanPxPerFrame": 14.696,
-        "maxZoomPctPerFrame": 1.129,
+        "strokeTipPathMarginPx": 39.5,
+        "maxPanPxPerFrame": 14.589,
+        "maxZoomPctPerFrame": 1.154,
         "scaleMin": 46.9,
-        "scaleMax": 59.5
+        "scaleMax": 59.8
       }
     },
     "underpower": {
@@ -116,18 +116,18 @@
       "seconds": 11.03,
       "speed": 0.4817,
       "posterSeconds": 5.73,
-      "bytes": 274355,
+      "bytes": 279961,
       "crf": 29,
-      "framesSha256": "2beec2045209f5aa1b61140dcf73efb42f722d5a4a0d58a87bb3657289e0a5ba",
+      "framesSha256": "163e830da3fec546497cb6a47dad26531373525bb3922b7c9504672f1ef63e56",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.56,
-        "maxPanPxPerFrame": 13.431,
-        "maxZoomPctPerFrame": 1.332,
+        "strokeTipPathMarginPx": 39.6,
+        "maxPanPxPerFrame": 13.435,
+        "maxZoomPctPerFrame": 1.355,
         "scaleMin": 44.6,
-        "scaleMax": 61.3
+        "scaleMax": 61.5
       }
     },
     "wide-arc": {
@@ -142,18 +142,18 @@
       "seconds": 11.03,
       "speed": 0.4717,
       "posterSeconds": 5.63,
-      "bytes": 266131,
+      "bytes": 268982,
       "crf": 29,
-      "framesSha256": "691fe110aed4776fa219179f497d216483c6cd9c0d14cef7ed7ecc71d97b8e83",
+      "framesSha256": "823473d9d474d14ddbf974abaa84aa1d2bb33610a9fd30d937237dbdbc59947b",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.58,
-        "maxPanPxPerFrame": 14.563,
-        "maxZoomPctPerFrame": 1.211,
+        "strokeTipPathMarginPx": 39.59,
+        "maxPanPxPerFrame": 14.561,
+        "maxZoomPctPerFrame": 1.168,
         "scaleMin": 47.5,
-        "scaleMax": 61.3
+        "scaleMax": 61.2
       }
     },
     "narrow-arc": {
@@ -168,18 +168,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 274132,
+      "bytes": 276122,
       "crf": 29,
-      "framesSha256": "1194b516cd1e8ba03fcdc914b4f3a971d68eaf9857c99396f8c13a2c8b43afb9",
+      "framesSha256": "6b60ef1353c50ca8d59f261ca2e8c2e2a86b92d1c3ac4d2b57f4fd70fd0082a0",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.5,
-        "maxPanPxPerFrame": 14.252,
-        "maxZoomPctPerFrame": 1.086,
+        "strokeTipPathMarginPx": 39.51,
+        "maxPanPxPerFrame": 14.299,
+        "maxZoomPctPerFrame": 1.106,
         "scaleMin": 47.1,
-        "scaleMax": 61.1
+        "scaleMax": 61.2
       }
     },
     "no-stop": {
@@ -194,16 +194,16 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 268907,
+      "bytes": 273400,
       "crf": 29,
-      "framesSha256": "2f853922d7124cb471aa80c48b5c318d041414cdf1653be9a3e48f4cf03de201",
+      "framesSha256": "a6b3b4131d31d64b6f91af27f3a0dbd7971e553108d9899261274e63743ec07f",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.57,
-        "maxPanPxPerFrame": 14.385,
-        "maxZoomPctPerFrame": 1.309,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 1.305,
         "scaleMin": 49.9,
         "scaleMax": 61.7
       }
@@ -220,18 +220,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 271064,
+      "bytes": 274124,
       "crf": 29,
-      "framesSha256": "47debed487ca7316466c920d0fbe7310d942e2c004151671ef414d26116e592a",
+      "framesSha256": "5f9ec5d355d07fac1f90a5adc52b72b389759bd04ff10b6a5cd87dd7cea099a4",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.57,
-        "maxPanPxPerFrame": 14.385,
-        "maxZoomPctPerFrame": 1.249,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 1.263,
         "scaleMin": 49.9,
-        "scaleMax": 61.5
+        "scaleMax": 61.4
       }
     },
     "pause-short": {
@@ -246,18 +246,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 253564,
+      "bytes": 250957,
       "crf": 29,
-      "framesSha256": "90489092168c3bdeba432cdbd7ee5f90cebf9d23a038ec56a71160622fe93832",
+      "framesSha256": "f5724252a7540ce5f6c6d43f6b9cf89d16148c99fe4f8bcbf416bc85a3c91954",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
         "strokeTipPathMarginPx": 39.04,
-        "maxPanPxPerFrame": 13.633,
-        "maxZoomPctPerFrame": 1.568,
-        "scaleMin": 39.7,
-        "scaleMax": 60.5
+        "maxPanPxPerFrame": 13.838,
+        "maxZoomPctPerFrame": 1.578,
+        "scaleMin": 39.6,
+        "scaleMax": 60.2
       }
     },
     "pause-quarter-short": {
@@ -272,18 +272,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 262985,
+      "bytes": 261400,
       "crf": 29,
-      "framesSha256": "bc723632c6ab7198b5621fc70773d4a72831ab7a00da004e6ee5b57288af9c0d",
+      "framesSha256": "699ba76806567dbafee8b138a553262a0ea25de1164e7cefb72a12d107cf780e",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 38.99,
-        "maxPanPxPerFrame": 13.664,
-        "maxZoomPctPerFrame": 1.357,
+        "strokeTipPathMarginPx": 39.06,
+        "maxPanPxPerFrame": 13.769,
+        "maxZoomPctPerFrame": 1.38,
         "scaleMin": 44,
-        "scaleMax": 60.1
+        "scaleMax": 59.9
       }
     },
     "pause-long": {
@@ -298,17 +298,17 @@
       "seconds": 11.03,
       "speed": 0.5133,
       "posterSeconds": 6,
-      "bytes": 265554,
+      "bytes": 267179,
       "crf": 29,
-      "framesSha256": "80d4a3ca6cb95f64b8e87e43ceb580355fd8f5e0be473a6b0a04d30ea840f2a8",
+      "framesSha256": "01f135326a661092467a0b6609a6ba7d7036bac29aadf049a20d9b81bad12ed5",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.46,
-        "maxPanPxPerFrame": 13.863,
-        "maxZoomPctPerFrame": 2.039,
-        "scaleMin": 38.2,
+        "strokeTipPathMarginPx": 39.43,
+        "maxPanPxPerFrame": 13.919,
+        "maxZoomPctPerFrame": 2.047,
+        "scaleMin": 38.1,
         "scaleMax": 59.4
       }
     },
@@ -324,16 +324,16 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 273818,
+      "bytes": 274253,
       "crf": 29,
-      "framesSha256": "b93d5aa5821a3264226a4bc46d708c692bac0da8fee850c56fad20b25db07f77",
+      "framesSha256": "2f785cd2053b3a6e88f87f36ddc9e154d35c3f3e2c5431863d22198bc53da2e0",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.52,
-        "maxPanPxPerFrame": 14.459,
-        "maxZoomPctPerFrame": 1.278,
+        "strokeTipPathMarginPx": 39.58,
+        "maxPanPxPerFrame": 14.511,
+        "maxZoomPctPerFrame": 1.274,
         "scaleMin": 49.7,
         "scaleMax": 61.2
       }
@@ -350,17 +350,17 @@
       "seconds": 11.03,
       "speed": 0.4817,
       "posterSeconds": 5.73,
-      "bytes": 267779,
+      "bytes": 268119,
       "crf": 29,
-      "framesSha256": "5b68ccacfa57ec55ae94725165ff23f437b9af950986050faf341ea9dfc64ee1",
+      "framesSha256": "0f7a6313eeea08f36915b8d22e1b0174b8bf0a21e8fe1e500e6df834a55ae060",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
         "strokeTipPathMarginPx": 36.36,
-        "maxPanPxPerFrame": 10.758,
-        "maxZoomPctPerFrame": 2.202,
-        "scaleMin": 36.3,
+        "maxPanPxPerFrame": 10.793,
+        "maxZoomPctPerFrame": 2.342,
+        "scaleMin": 36.1,
         "scaleMax": 59.4
       }
     },
@@ -376,17 +376,17 @@
       "seconds": 11.03,
       "speed": 0.5267,
       "posterSeconds": 6.07,
-      "bytes": 264935,
+      "bytes": 262867,
       "crf": 29,
-      "framesSha256": "35319b22bc9c7213f58f32ba412ede1e25aed0fcef3b42b89f6a4c90407fa7c3",
+      "framesSha256": "27a1db0fc4e8544d5aa6f558ee4919499077de1dcc258bede309527def912d49",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
         "strokeTipPathMarginPx": 38.64,
-        "maxPanPxPerFrame": 14.538,
-        "maxZoomPctPerFrame": 1.718,
-        "scaleMin": 39.1,
+        "maxPanPxPerFrame": 14.558,
+        "maxZoomPctPerFrame": 1.74,
+        "scaleMin": 39,
         "scaleMax": 60.1
       }
     },
@@ -402,18 +402,18 @@
       "seconds": 11.03,
       "speed": 0.4733,
       "posterSeconds": 5.63,
-      "bytes": 253486,
+      "bytes": 253281,
       "crf": 29,
-      "framesSha256": "bd582ff4d958012d21f81c168b1e08bf5c03f54d319acb16b7d447011a6817cb",
+      "framesSha256": "71133ab0314074a1dba3165cb3da9971579233b19e1b55103910dfcba6060e4e",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.45,
-        "maxPanPxPerFrame": 14.289,
-        "maxZoomPctPerFrame": 2.459,
-        "scaleMin": 30.7,
-        "scaleMax": 59.6
+        "strokeTipPathMarginPx": 39.48,
+        "maxPanPxPerFrame": 14.302,
+        "maxZoomPctPerFrame": 2.489,
+        "scaleMin": 31.1,
+        "scaleMax": 59.5
       }
     },
     "short-pause-short-stroke": {
@@ -428,18 +428,18 @@
       "seconds": 11.03,
       "speed": 0.4733,
       "posterSeconds": 5.43,
-      "bytes": 262774,
+      "bytes": 262569,
       "crf": 29,
-      "framesSha256": "e890af4c33de2f9c9435c52cf67021c0c042be9132ed8d325757359be79ce5e9",
+      "framesSha256": "90d01705eac2a4c6e6cb5611920652679c75e31629c8bb9df822598a86c0517b",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.33,
-        "maxPanPxPerFrame": 14.6,
-        "maxZoomPctPerFrame": 1.478,
+        "strokeTipPathMarginPx": 39.31,
+        "maxPanPxPerFrame": 14.749,
+        "maxZoomPctPerFrame": 1.501,
         "scaleMin": 42.8,
-        "scaleMax": 61.1
+        "scaleMax": 60.6
       }
     },
     "pickup-high": {
@@ -454,17 +454,17 @@
       "seconds": 11.03,
       "speed": 0.6167,
       "posterSeconds": 6.67,
-      "bytes": 287207,
+      "bytes": 289970,
       "crf": 27,
-      "framesSha256": "26fdd96c30976549df48abe864436d78cb7fbbdc43b6773f93729ddd37525466",
+      "framesSha256": "c23b109614b613646b0077ceae37fdeefd5debcb903b16f559634b7d099826d3",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.51,
-        "maxPanPxPerFrame": 14.022,
-        "maxZoomPctPerFrame": 1.457,
-        "scaleMin": 41,
+        "strokeTipPathMarginPx": 39.45,
+        "maxPanPxPerFrame": 13.972,
+        "maxZoomPctPerFrame": 1.493,
+        "scaleMin": 40.8,
         "scaleMax": 59.4
       }
     },
@@ -480,23 +480,23 @@
       "seconds": 11.03,
       "speed": 0.4883,
       "posterSeconds": 5.8,
-      "bytes": 275895,
+      "bytes": 280138,
       "crf": 29,
-      "framesSha256": "2341953ef4ec044dc437d9f0405c54011da903b98ad47b3ac2497e514b2a00c5",
+      "framesSha256": "0236fdc6d0962de584f97e6418336ad985bba51618b9698993bb75aaa47de5fc",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 39.3,
-        "maxPanPxPerFrame": 13.703,
-        "maxZoomPctPerFrame": 1.355,
+        "strokeTipPathMarginPx": 37.72,
+        "maxPanPxPerFrame": 13.721,
+        "maxZoomPctPerFrame": 1.391,
         "scaleMin": 42.7,
-        "scaleMax": 58
+        "scaleMax": 58.2
       }
     },
     "haul-timing": {
       "id": "haul-timing",
-      "title": "Haul mistimed",
+      "title": "Haul too early",
       "file": "haul-timing.mp4",
       "poster": "haul-timing.jpg",
       "width": 720,
@@ -506,18 +506,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 271148,
+      "bytes": 273827,
       "crf": 29,
-      "framesSha256": "b2f7404d9801bfd7185cb72f2c5e519ad34224fd9bb9cf687fae2e9f29c5717f",
+      "framesSha256": "6903f7d758d2119e6352c69dbc2889198610192938594c8c88bedf81ee85dd20",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 40.32,
-        "maxPanPxPerFrame": 15.044,
-        "maxZoomPctPerFrame": 1.205,
+        "strokeTipPathMarginPx": 37.03,
+        "maxPanPxPerFrame": 14.446,
+        "maxZoomPctPerFrame": 1.298,
         "scaleMin": 49.9,
-        "scaleMax": 60.3
+        "scaleMax": 59.7
       }
     },
     "haul-late-hard": {
@@ -532,18 +532,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 268409,
+      "bytes": 274847,
       "crf": 29,
-      "framesSha256": "e7ee84fec34afd00d24ec506acc48fdf198a3f0d990299d8b7413740b9b5fe52",
+      "framesSha256": "ad93f950eb43eb973f6849ec820e24c782b2925cd08452019586652396e22ede",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 40.64,
-        "maxPanPxPerFrame": 14.467,
-        "maxZoomPctPerFrame": 1.087,
-        "scaleMin": 49.9,
-        "scaleMax": 60
+        "strokeTipPathMarginPx": 37.22,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 1.307,
+        "scaleMin": 49.7,
+        "scaleMax": 59.7
       }
     },
     "shoot-early": {
@@ -558,18 +558,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 268189,
+      "bytes": 276751,
       "crf": 29,
-      "framesSha256": "403a567e230a2f79012ded210a7da8b17cb620dea213369ae63bdabee5bc7c12",
+      "framesSha256": "d6b8200c57c5f6af6874695a3d5d771732c5e4f0c50297fb5229f9603b40829b",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 37.78,
-        "maxPanPxPerFrame": 14.385,
-        "maxZoomPctPerFrame": 0.932,
+        "strokeTipPathMarginPx": 38.48,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 0.925,
         "scaleMin": 49.9,
-        "scaleMax": 61.1
+        "scaleMax": 60.9
       }
     },
     "shoot-late": {
@@ -584,18 +584,18 @@
       "seconds": 11.03,
       "speed": 0.4633,
       "posterSeconds": 5.57,
-      "bytes": 272635,
+      "bytes": 275581,
       "crf": 29,
-      "framesSha256": "87fcfe42623906ca8123265eb627af9e0330a39b7147f929e001b423b3c2a6b2",
+      "framesSha256": "d959037006654c693d4fb50995d61fc4aaee1489f9920d80ace18126ea6dae73",
       "verifiedTwice": true,
       "camera": {
         "flyMarginPx": 16,
         "drawnMarginPx": 16,
-        "strokeTipPathMarginPx": 37.78,
-        "maxPanPxPerFrame": 14.385,
-        "maxZoomPctPerFrame": 1.379,
+        "strokeTipPathMarginPx": 38.48,
+        "maxPanPxPerFrame": 14.443,
+        "maxZoomPctPerFrame": 1.396,
         "scaleMin": 49.9,
-        "scaleMax": 61.4
+        "scaleMax": 61
       }
     }
   }

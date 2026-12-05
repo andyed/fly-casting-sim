@@ -304,3 +304,14 @@ metre and diameters, leader, line stretch. Line hand and water: loose line lifte
 the water's hold on the line, haul speed and length. The caster: travel, arc, stops, stroke
 time, pause, rotation delay, hand-path bow. The sim already takes ?line=, ?rod= and ?slow=.
 """
+
+[item.controls-page]
+title = "A page of user control instructions for the sim"
+kind = "docs"
+asked = "Andy, 2026-12-04: “can you also write user control instructions?”, then “instructions should be a page in our repo, we'll integrate later”"
+spec = "controls/index.html"
+relates = ["sim-page"]
+done_when = [
+  { id = "page", text = "controls/index.html covers the demo, casting by keys and by drag, the line hand, the readouts, the touchdown mark and the address options, written from the live code." },
+  { id = "integrated", text = "The sim links to it." },
+]

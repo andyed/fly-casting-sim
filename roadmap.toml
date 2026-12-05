@@ -202,10 +202,16 @@ preset is narrow in power. A back cast that takes this long to unroll points at 
 Decision, Andy, 2026-12-04, asked whether the clean reference becomes the standard cast: “Yes,
 adopt it”. The demo, the essay's figures and the fault clips move to it; the old scripted cast
 stays available for comparison.
+2026-12-04, after the fault rerun measured the adopted cast: the fly touches the water behind
+the caster on 6 of 15 strokes and the back cast sinks about 0.95 m during the pause. Andy:
+“Touchinf water on the backstroke is a major flaw”. The search scored tailing, tip path, loop
+and layout and nothing about back-cast height. A new search with back-cast clearance as a
+constraint is under way on feat/back-cast-height; the essay and fault clips wait on it.
 """
 done_when = [
   { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },
   { id = "bounds", text = "The clean stroke's timing set beside published measurements, with any that fall outside stated." },
+  { id = "back-cast", text = "The back cast stays clear of the water on all fifteen strokes, with the clearance and its sink during the pause reported." },
   { id = "adopted", text = "Andy decides whether it replaces the standard cast; if so the essay's figures are rerun and its numbers rechecked." },
 ]
 

@@ -25,8 +25,8 @@
 //
 // Nothing here writes to the rig.
 import { drawScene, lineColor } from './scene.js?v=afd0df5e1e';
-import { makeMoments, MOMENTS } from './moments.js?v=d0cd31acbe';
-import { findLoop } from './rodline.js?v=9e03e9d9f5';
+import { makeMoments, MOMENTS } from './moments.js?v=d9cc7bc0cf';
+import { findLoop } from './rodline.js?v=81abe73c75';
 
 const RING = 180; // sim steps of history: 3 s
 const STEP = 1 / 60;

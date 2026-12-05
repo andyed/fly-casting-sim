@@ -127,7 +127,7 @@ test('standard cast is deterministic: two runs from scratch give the same landin
 });
 
 test('line length: which version plays where, presets at their own lengths, interpolation between', () => {
-  assert.deepEqual(STANDARD_LENGTHS, [6, 7.5, 9, 10.5]);
+  assert.deepEqual(STANDARD_LENGTHS, [6, 6.75, 7.5, 9, 10.5]);
   assert.deepEqual(STANDARD_PLAN.map((r) => [r.below, r.id]), [[FALLBACK_BELOW, 'cast-0-scripted'], [10.500001, 'cast-3-level'], [Infinity, 'cast-2-high-back']]);
   for (const [L, id] of [[3, 'cast-0-scripted'], [5.25, 'cast-3-level'], [6, 'cast-3-level'], [9, 'cast-3-level'], [10.5, 'cast-3-level'], [10.6, 'cast-2-high-back'], [12, 'cast-2-high-back'], [18, 'cast-2-high-back']]) {
     assert.equal(standardVersion(L), id, `${L} m`);
@@ -154,10 +154,10 @@ test('line length: which version plays where, presets at their own lengths, inte
 
 // The back cast stays up wherever the standard cast is a searched stroke.
 // Worst of the fifteen strokes (scripts/backcast-search.mjs --check), lowest
-// point behind the caster before the forward stop and after it: 5.25 m 2.41
-// and 1.71 m, 6 m 2.64 and 1.75, 6.75 m 2.52 and 1.49, 7.5 m 2.33 and 1.25,
-// 8.25 m 2.28 and 1.18, 9 m 1.94 and 1.07, 9.75 m 2.42 and 1.04, 10.5 m 2.86
-// and 1.03, 11.25 m 3.48 and 1.17, 12 m 2.82 and 1.00.
+// point behind the caster before the forward stop and after it: 5.25 m 2.01
+// and 1.79 m, 6 m 2.59 and 1.69, 6.75 m 2.00 and 1.37, 7.5 m 1.98 and 1.35,
+// 8.25 m 2.02 and 1.24, 9 m 1.95 and 1.05, 9.75 m 2.42 and 1.05, 10.5 m 2.85
+// and 1.02, 11.25 m 3.49 and 1.12, 12 m 2.79 and 0.94.
 test('standard cast keeps its back cast at least 0.9 m up, before and after the forward stop, from 5.25 to 12 m', () => {
   for (const L of [5.25, 6, 6.75, 7.5, 8.25, 9.75, 10.5, 11.25, 12]) {
     for (const [power, pauseAdd] of [[1, 0], [0.85, 0.08], [1.15, -0.08]]) {
@@ -170,9 +170,8 @@ test('standard cast keeps its back cast at least 0.9 m up, before and after the 
   }
 });
 
-// Forward loop at the other lengths, plain stroke. Measured over the fifteen
-// strokes: tail at most 14 cm (8.25 m, interpolated), layout 0.85 or better,
-// with the leader down to 0.65 on one stroke at 8.25 m.
+// Forward loop at the other lengths, plain stroke. Over the fifteen strokes
+// the tail reaches 17 cm (7.5 and 8.25 m) on the strokes farthest from plain.
 test('standard cast lays out and turns the leader over from 6 to 12 m, with at most a small tail', () => {
   for (const L of [6, 6.75, 7.5, 8.25, 9.75, 10.5, 11.25, 12]) {
     const m = runCaster(standardOptions(L));
@@ -180,6 +179,27 @@ test('standard cast lays out and turns the leader over from 6 to 12 m, with at m
     assert.ok(m.layout >= 0.86 && m.flyDown === 1, `${L} m: laid out ${m.layout.toFixed(2)}`);
     assert.ok(m.leaderLayout >= 0.8, `${L} m: leader ${m.leaderLayout.toFixed(2)}`);
     assert.ok(m.tipDipCm < 14 && m.loopCm < 120, `${L} m: tip dip ${m.tipDipCm.toFixed(1)} cm, loop ${m.loopCm.toFixed(0)} cm`);
+  }
+});
+
+// Off the plain stroke: the worst of the fifteen strokes at every length the
+// level cast has a preset for, and at 8.25 m, which is interpolated. Measured
+// leader turnover and layout, worst of fifteen: 6 m 0.93 and 0.85, 6.75 m 0.94
+// and 0.88, 7.5 m 1.00 and 0.91, 8.25 m 1.00 and 0.93, 9 m 1.00 and 0.94,
+// 10.5 m 0.87 and 0.92. At 6 m the line and leader are too short to lay out
+// 0.88 straight on any stroke (0.85 to 0.87).
+test('standard cast, all fifteen strokes at every preset length: the leader turns over and the line lays out', () => {
+  for (const L of [...STANDARD_LENGTHS, 8.25]) {
+    let leader = Infinity;
+    let layout = Infinity;
+    for (const [power, pauseAdd] of FAMILY15) {
+      const m = runCaster(standardOptions(L, { power, pauseAdd }));
+      assert.equal(m.flyDown, 1, `${L} m, power x${power}, pause ${pauseAdd}: the fly lands`);
+      leader = Math.min(leader, m.leaderLayout);
+      layout = Math.min(layout, m.layout);
+    }
+    assert.ok(leader >= 0.85, `${L} m: leader ${leader.toFixed(2)} turned over on the worst stroke`);
+    assert.ok(layout >= (L < 6.75 ? 0.84 : 0.88), `${L} m: laid out ${layout.toFixed(2)} on the worst stroke`);
   }
 });
 

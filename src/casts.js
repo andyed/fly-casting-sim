@@ -15,8 +15,8 @@
 // scripts/casts.mjs draws every entry at every length it covers and writes
 // its measures to casts/; tests/casts.test.js fails when this file, those
 // files and the code drift apart.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=5255481533';
-import { presetOptions, oldCast } from './standard.js?v=fca36fae61';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=204a844475';
+import { presetOptions, oldCast } from './standard.js?v=fa8e84b5db';
 
 export const CASTS = [
   {

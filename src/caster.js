@@ -196,10 +196,16 @@ export const REFERENCE_HIGH_BACK = {
 // two casts up to 20 degrees out of line (--launchMax=25 --oppositeMax=20) to
 // have its back cast 0.93 or more unrolled when the power comes on. At 12 m no
 // level cast was found that is both turned over at power-on and free of a
-// tail, so there is no preset. Figures and measures: casts/.
+// tail, so there is no preset. The 6.75 and 7.5 m strokes were searched with
+// the running line threaded through the guides (the default line hand), each
+// refined on the fifteen strokes from the mean of the strokes either side
+// (--level --clear=1 --rounds15=6 --start=@mean.json), so that every length
+// from 6.75 to 9 m turns its leader over on all fifteen; 8.25 m is
+// interpolated. Figures and measures: casts/.
 export const REFERENCE_LEVEL = {
   6: { lineOut: 6, scaling: 'none', pause: 0.57, power: 0.669, backPower: 1.083, back: 116.924, fwd: 55, travel: 0.456, backTravel: 0.434, travelPeak: 0.467, rotationPeak: 0.807, rotationDelay: 0.043, backRotationDelay: 0.232, drift: 0, driftTravel: 0.014, backPath: 166.977, backBow: 0.3, fwdPath: -56.843, handBow: 0.247, lift: 29.481, followDelay: 0.016 },
-  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.849, power: 0.876, backPower: 1.46, back: 109.982, fwd: 56.556, travel: 0.142, backTravel: 0.179, travelPeak: 0.489, rotationPeak: 0.742, rotationDelay: 0.055, backRotationDelay: 0.06, drift: 0.604, driftTravel: 0.111, backPath: 165.56, backBow: 0.249, fwdPath: -20.961, handBow: 0.259, lift: 29.267, followDelay: 0 },
+  6.75: { lineOut: 6.75, scaling: 'none', pause: 0.803, power: 0.661, backPower: 1.187, back: 110.485, fwd: 55.092, travel: 0.451, backTravel: 0.449, travelPeak: 0.474, rotationPeak: 0.811, rotationDelay: 0, backRotationDelay: 0.179, drift: 1.37, driftTravel: 0.06, backPath: 178.203, backBow: 0.263, fwdPath: -35.076, handBow: 0.285, lift: 31.486, followDelay: 0.027 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.882, power: 0.651, backPower: 1.262, back: 109.543, fwd: 55.104, travel: 0.471, backTravel: 0.496, travelPeak: 0.482, rotationPeak: 0.784, rotationDelay: 0.04, backRotationDelay: 0.223, drift: 1.07, driftTravel: 0.05, backPath: 168.193, backBow: 0.252, fwdPath: -23.749, handBow: 0.25, lift: 30.502, followDelay: 0 },
   9: { lineOut: 9, scaling: 'none', pause: 0.932, power: 0.701, backPower: 1.519, back: 110.732, fwd: 55, travel: 0.493, backTravel: 0.5, travelPeak: 0.599, rotationPeak: 0.762, rotationDelay: 0, backRotationDelay: 0.192, drift: 0, driftTravel: 0.082, backPath: 178.763, backBow: 0.116, fwdPath: -3.216, handBow: 0.231, lift: 29.918, followDelay: 0.001 },
   10.5: { lineOut: 10.5, scaling: 'none', pause: 1.061, power: 0.935, backPower: 1.097, back: 108.12, fwd: 56.015, travel: 0.618, backTravel: 0.509, travelPeak: 0.6, rotationPeak: 0.741, rotationDelay: 0.068, backRotationDelay: 0.252, drift: 7.249, driftTravel: 0.006, backPath: 156.069, backBow: 0.257, fwdPath: 8.197, handBow: 0.171, lift: 23.426, followDelay: 0.004 },
 };

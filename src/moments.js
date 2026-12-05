@@ -40,7 +40,7 @@
 // A rod that never loads (the tip never trails the butt's line by LOAD) has
 // no rod-straight, so no bend, rod-straight or counterflex is reported; a line
 // that never makes a loop reports no loop moments. Nothing is guessed.
-import { findLoop } from './rodline.js?v=9e03e9d9f5';
+import { findLoop } from './rodline.js?v=81abe73c75';
 
 export const MOMENTS = {
   backStart: { label: 'Back cast starts', frame: 'rod' },

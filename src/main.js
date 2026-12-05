@@ -21,12 +21,12 @@
 // (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=f05f61ecdf';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
-import { standardCast, standardStart } from './standard.js?v=fca36fae61';
-import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
+import { standardCast, standardStart } from './standard.js?v=fa8e84b5db';
+import { castById, buildCast, castStart } from './casts.js?v=64806873f2';
 import { makePanel } from './panel.js?v=57fa226697';
-import { makeFilmstrip } from './filmstrip.js?v=302e342d44';
+import { makeFilmstrip } from './filmstrip.js?v=76efb7a379';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;

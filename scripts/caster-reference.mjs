@@ -1,6 +1,10 @@
 // Search the caster's motion for a clean reference cast at one line length.
 // The rod, line, drag and solver are not touched: only casterCast options.
 //   node scripts/caster-reference.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1200] [--rounds=14]
+//   node scripts/caster-reference.mjs --line=7.5 --start=@stroke.json [--sigma=0.06]
+// With --start (the fifteen motion parameters as JSON) there is no random
+// stage: the search refines about that stroke. The 7.5 and 10.5 m presets were
+// found this way, starting from the mean of the presets either side.
 // Seeded and deterministic. Thousands of casts: run it on a machine with cores.
 //
 // Clean, as scored here (per cast, in rough centimetres, lower is better):
@@ -11,6 +15,7 @@
 //   0.92 straight with the leader turned over, and no more power than needed.
 // A stroke's score is taken over the 3 x 3 family (power x0.85..1.15, pause
 // +-0.08 s): the mean plus half the gap to the worst member.
+import { readFileSync } from 'node:fs';
 import { makePool, FAMILY, withFamily, stats, defaultJobs } from './caster-pool.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
@@ -19,6 +24,8 @@ const SEED = Number(arg('seed', 1));
 const SAMPLES = Number(arg('samples', 1200));
 const ROUNDS = Number(arg('rounds', 14));
 const KIDS = Number(arg('kids', 32));
+const START = arg('start', null);
+const SIGMA = Number(arg('sigma', START ? 0.06 : 0.16));
 
 // The motion parameters searched, with their ranges.
 const DIMS = {
@@ -104,12 +111,19 @@ const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 
 // Stage 1: random strokes, one cast each.
 const first = [];
+if (START) {
+  // --start=@file.json reads the stroke from a file (quoting JSON for a shell is error-prone).
+  const p = JSON.parse(START.startsWith('@') ? readFileSync(START.slice(1), 'utf8') : START);
+  for (const k of NAMES) if (!Number.isFinite(p[k])) throw new Error(`--start is missing ${k}`);
+  first.push(Object.fromEntries(NAMES.map((k) => [k, clamp(p[k], DIMS[k])])));
+}
+const N1 = START ? 1 : SAMPLES;
 // The caster's defaults as one starting point.
 first.push({ pause: 0.7 + 0.09 * (L - 9), power: 0.7, backPower: 1, back: 116, fwd: 56, travel: 0.3 * (L / 9), travelPeak: 0.5, rotationPeak: 0.8, rotationDelay: 0.2, drift: 8, driftTravel: 0.05, backPath: 160, fwdPath: -20, handBow: 0, followDelay: 0.1 });
-while (first.length < SAMPLES) first.push(sample());
+while (first.length < N1) first.push(sample());
 const one = await pool.all(first.map((p) => ({ ...FIXED, ...p })));
 const ranked = first.map((p, i) => ({ p, c: cost(one[i]) + 8 * p.power })).sort((a, b) => a.c - b.c);
-log(`stage 1: ${SAMPLES} strokes, best single-cast cost ${ranked[0].c.toFixed(1)}, median ${ranked[SAMPLES >> 1].c.toFixed(1)}`);
+log(`stage 1: ${N1} strokes, best single-cast cost ${ranked[0].c.toFixed(1)}, median ${ranked[N1 >> 1].c.toFixed(1)}`);
 
 // Stage 2 and 3: the family.
 const evaluated = [];
@@ -123,7 +137,7 @@ const evalFamily = async (list) => {
 };
 await evalFamily([first[0], ...ranked.slice(0, 40).map((r) => r.p).filter((p) => p !== first[0])]);
 log(`stage 2: best family score ${evaluated[0].score.toFixed(1)}`);
-let sigma = 0.16;
+let sigma = SIGMA;
 for (let round = 0; round < ROUNDS; round++) {
   const elites = evaluated.slice(0, 4);
   const kids = [];
@@ -142,7 +156,7 @@ const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: round(e.p), stats:
 const pts = evaluated.map((e) => { const s = stats(e.fam, ['tailEarlyCm', 'flyX', 'layout', 'backUnrollAtPower', 'tipDipWholeCm', 'loopCm']); return { e, tail: s.tailEarlyCm.max, flyX: s.flyX.mean, layout: s.layout.mean, back: s.backUnrollAtPower.mean, dip: s.tipDipWholeCm.mean, loop: s.loopCm.mean }; });
 const front = pts.filter((a) => !pts.some((b) => b !== a && b.tail <= a.tail && b.flyX >= a.flyX && (b.tail < a.tail || b.flyX > a.flyX))).sort((a, b) => a.tail - b.tail);
 console.log(JSON.stringify({
-  line: L, seed: SEED, casts: SAMPLES + evaluated.length * FAMILY.length, strokes: evaluated.length,
+  line: L, seed: SEED, casts: N1 + evaluated.length * FAMILY.length, strokes: evaluated.length,
   best: brief(evaluated[0]),
   next: evaluated.slice(1, 5).map(brief),
   pareto: front.map((f) => ({ tailMax: Number(f.tail.toFixed(1)), flyX: Number(f.flyX.toFixed(2)), layout: Number(f.layout.toFixed(2)), back: Number(f.back.toFixed(2)), dipWhole: Number(f.dip.toFixed(1)), loop: Number(f.loop.toFixed(0)), power: Number(f.e.p.power.toFixed(2)), pause: Number(f.e.p.pause.toFixed(2)) })),

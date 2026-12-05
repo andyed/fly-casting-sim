@@ -127,7 +127,7 @@ export const CASTER_DEFAULTS = {
 };
 
 // Reference casts: the cleanest stroke the search in scripts/caster-reference.mjs
-// found at each length of line, with the rod, line, drag and solver as shipped.
+// found at each of five lengths of line, with the rod, line, drag and solver as shipped.
 // Clean means, over the 3 x 3 family (power x0.85 to x1.15, pause +-0.08 s):
 // the back cast turned over before the power comes on, the fly leg never
 // below the rod leg, the tip path's dip a few centimetres, a loop under about
@@ -136,9 +136,18 @@ export const CASTER_DEFAULTS = {
 // casterCast(t0, hand, REFERENCE[9]).
 // They wait longer than measured casters do (see the study's report): the
 // pause is what the sim needs, not what a caster uses.
+// The 7.5 and 10.5 m strokes were refined from the mean of the presets either
+// side (caster-reference.mjs --start), because that mean itself is not clean:
+// the 6, 9 and 12 m strokes are separate optima, and half way between two of
+// them the line lays out 0.8 straight. src/standard.js interpolates between
+// neighbouring presets for the lengths in between. These two keep the search's
+// three decimals: rounded to two, the 7.5 m stroke's weak, early member lays
+// out 0.74.
 export const REFERENCE = {
   6: { lineOut: 6, scaling: 'none', pause: 1.02, power: 0.68, backPower: 0.88, back: 107, fwd: 50, travel: 0.53, travelPeak: 0.63, rotationPeak: 0.84, rotationDelay: 0, drift: 1, driftTravel: 0.07, backPath: 177, fwdPath: -20, handBow: 0.19, followDelay: 0.24 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 1.14, power: 0.608, backPower: 1.207, back: 108.504, fwd: 55.397, travel: 0.499, travelPeak: 0.591, rotationPeak: 0.822, rotationDelay: 0.007, drift: 5.035, driftTravel: 0.053, backPath: 172.481, fwdPath: -29.793, handBow: 0.226, followDelay: 0.082 },
   9: { lineOut: 9, scaling: 'none', pause: 1.17, power: 0.32, backPower: 1.58, back: 114, fwd: 61, travel: 0.52, travelPeak: 0.56, rotationPeak: 0.85, rotationDelay: 0.17, drift: 8, driftTravel: 0.05, backPath: 149, fwdPath: -14, handBow: 0.17, followDelay: 0.02 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.269, power: 0.399, backPower: 1.673, back: 118.324, fwd: 61.097, travel: 0.371, travelPeak: 0.506, rotationPeak: 0.826, rotationDelay: 0.178, drift: 11.899, driftTravel: 0.055, backPath: 149.63, fwdPath: -9.843, handBow: 0.186, followDelay: 0.045 },
   12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
 };
 

@@ -85,6 +85,10 @@ export const CASTER_DEFAULTS = {
   // --- the hand's travel -----------------------------------------------------
   travel: 0.3, // m of hand travel in each stroke, at refLine
   backPath: 160, // deg, direction the hand travels on the back cast (back and 20° up)
+  // m. The forward hand path bows this far above the straight line between
+  // its ends at mid-travel: the hand rises through the stroke and comes back
+  // down, to offset the tip dropping as the rod bends.
+  handBow: 0,
   fwdPath: null, // deg; default is straight back along backPath (the 180° rule)
   // --- timing inside a stroke (fractions of the stroke's time) ---------------
   travelPeak: 0.5, // where the hand's speed peaks
@@ -93,6 +97,9 @@ export const CASTER_DEFAULTS = {
   backRotationDelay: 0, // the back cast runs on from the lift: rotation is already under way
   dur: 0.32, // s, the reference stroke's time at power 1
   power: 0.7, // as in overheadCast: stroke time goes as 1/sqrt(power)
+  backPower: 1, // the back cast's power as a multiple of `power`
+  backTime: null, // s; set to fix the back stroke's time outright
+  fwdTime: null, // s; set to fix the forward stroke's time outright
   // --- pause, drift, follow-through -----------------------------------------
   pause: null, // s; default pauseRef + pausePerMetre x (lineOut - refLine)
   pauseRef: 0.7, // s at refLine: overheadCast's pause at 9 m
@@ -117,6 +124,22 @@ export const CASTER_DEFAULTS = {
   maxArc: 150, // deg
   minArc: 30,
   limits: HUMAN_LIMITS, // null or false turns them off
+};
+
+// Reference casts: the cleanest stroke the search in scripts/caster-reference.mjs
+// found at each length of line, with the rod, line, drag and solver as shipped.
+// Clean means, over the 3 x 3 family (power x0.85 to x1.15, pause +-0.08 s):
+// the back cast turned over before the power comes on, the fly leg never
+// below the rod leg, the tip path's dip a few centimetres, a loop under about
+// a metre, and the line laid out at least 0.9 straight. tests/caster.test.js
+// guards the measures. Each is a full set of casterCast options:
+// casterCast(t0, hand, REFERENCE[9]).
+// They wait longer than measured casters do (see the study's report): the
+// pause is what the sim needs, not what a caster uses.
+export const REFERENCE = {
+  6: { lineOut: 6, scaling: 'none', pause: 1.02, power: 0.68, backPower: 0.88, back: 107, fwd: 50, travel: 0.53, travelPeak: 0.63, rotationPeak: 0.84, rotationDelay: 0, drift: 1, driftTravel: 0.07, backPath: 177, fwdPath: -20, handBow: 0.19, followDelay: 0.24 },
+  9: { lineOut: 9, scaling: 'none', pause: 1.17, power: 0.32, backPower: 1.58, back: 114, fwd: 61, travel: 0.52, travelPeak: 0.56, rotationPeak: 0.85, rotationDelay: 0.17, drift: 8, driftTravel: 0.05, backPath: 149, fwdPath: -14, handBow: 0.17, followDelay: 0.02 },
+  12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
 };
 
 // Travel and arc for a length of line.
@@ -177,7 +200,19 @@ function channel(ph, ch, u) {
 
 function poseIn(ph, t) {
   const u = clamp((t - ph.t0) / ph.T, 0, 1);
-  return { a: channel(ph, 'a', u), x: channel(ph, 'x', u), y: channel(ph, 'y', u) };
+  const p = { a: channel(ph, 'a', u), x: channel(ph, 'x', u), y: channel(ph, 'y', u) };
+  if (ph.bow) {
+    // Off the straight hand path, to the left of its direction (up, for a
+    // forward stroke), by a half sine of the hand's progress: no offset and no
+    // extra velocity at either end.
+    const off = ph.bow * Math.sin(Math.PI * strokeProgress(u, ph.trav.peak));
+    const dx = ph.to.x - ph.from.x;
+    const dy = ph.to.y - ph.from.y;
+    const d = Math.hypot(dx, dy) || 1;
+    p.x -= (off * dy) / d;
+    p.y += (off * dx) / d;
+  }
+  return p;
 }
 
 // Velocity a move hands to the next one.
@@ -280,8 +315,8 @@ export function casterCast(t0, hand, opts = {}) {
   let t = t0;
   let v = { a: 0, x: 0, y: 0 };
   let at0 = start;
-  const move = (name, to, T, trav, rot) => {
-    const ph = { name, t0: t, T, from: at0, to, v0: v, trav, rot };
+  const move = (name, to, T, trav, rot, bow = 0) => {
+    const ph = { name, t0: t, T, from: at0, to, v0: v, trav, rot, bow };
     stretch[name] = fitToLimits(ph, lim);
     peaks[name] = kinematics(ph);
     phases.push(ph);
@@ -304,7 +339,7 @@ export function casterCast(t0, hand, opts = {}) {
   move(
     'back',
     backStop,
-    strokeTime(lifted, backStop),
+    o.backTime ?? strokeTime(lifted, backStop) / Math.sqrt(o.backPower),
     { kind: 'stop', peak: o.travelPeak, delay: 0 },
     { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay },
   );
@@ -315,9 +350,10 @@ export function casterCast(t0, hand, opts = {}) {
   move(
     'forward',
     fwdStop,
-    strokeTime(drifted, fwdStop),
+    o.fwdTime ?? strokeTime(drifted, fwdStop),
     { kind: 'stop', peak: o.travelPeak, delay: 0 },
     { kind: 'stop', peak: o.rotationPeak, delay: o.rotationDelay },
+    o.handBow,
   );
   const tFwdStop = t;
   hold(o.followDelay);

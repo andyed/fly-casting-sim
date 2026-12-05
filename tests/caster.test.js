@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRig, layOut, step, speed, lineOutOf } from '../src/rodline.js';
-import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN } from '../src/caster.js';
+import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN, REFERENCE } from '../src/caster.js';
+import { runCaster } from '../src/caster-run.js';
 
 const HAND = { x: 0, y: 1.3 };
 const deg = (r) => (r * 180) / Math.PI;
@@ -183,4 +184,29 @@ test('the caster casts: 9 m goes back, turns over and lays out, with no slack at
   const reach = r.x[fly()] - r.x[r.tip];
   assert.ok(r.y[fly()] < 0.05, `fly height ${r.y[fly()].toFixed(2)}`);
   assert.ok(reach > 0.8 * (9 + 2.7), `laid out ${reach.toFixed(1)} m past the tip`);
+});
+
+// The reference casts stay clean. Bounds are looser than the measured spread
+// over the full 3 x 3 family (scripts/caster-reference.mjs --check), which at
+// 9 m is: tail 0 cm, loop 82 to 103 cm, dip in the power stroke 1 to 7 cm,
+// layout 0.90 to 0.94.
+function assertClean(m, label, { loop = 115 } = {}) {
+  assert.ok(m.backUnrollAtPower >= 0.95, `${label}: back cast ${m.backUnrollAtPower.toFixed(2)} unrolled when the power comes on`);
+  assert.ok(m.tailEarlyCm < 5, `${label}: fly leg ${m.tailEarlyCm.toFixed(1)} cm below the rod leg`);
+  assert.ok(m.tipDipCm < 9, `${label}: tip path dips ${m.tipDipCm.toFixed(1)} cm in the power stroke`);
+  assert.ok(m.loopCm < loop, `${label}: loop ${m.loopCm.toFixed(0)} cm`);
+  assert.ok(m.layout >= 0.88 && m.flyDown === 1, `${label}: laid out ${m.layout.toFixed(2)}`);
+  assert.ok(m.leaderLayout >= 0.75, `${label}: leader ${m.leaderLayout.toFixed(2)} turned over`);
+}
+
+test('reference cast at 9 m is clean, and stays clean with less power and a shorter pause, more and longer', () => {
+  const ref = REFERENCE[9];
+  assertClean(runCaster(ref), '9 m');
+  assertClean(runCaster({ ...ref, power: ref.power * 0.85, pauseAdd: -0.08 }), '9 m, weak and early');
+  assertClean(runCaster({ ...ref, power: ref.power * 1.15, pauseAdd: 0.08 }), '9 m, strong and late');
+});
+
+test('reference casts at 6 m and 12 m are clean', () => {
+  assertClean(runCaster(REFERENCE[6]), '6 m', { loop: 100 });
+  assertClean(runCaster(REFERENCE[12]), '12 m', { loop: 100 });
 });

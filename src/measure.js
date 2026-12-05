@@ -108,13 +108,24 @@ export function loopGeometry(r) {
   // (negative when it has crossed below). Rod leg height is the highest rod
   // leg segment over that x.
   let minGap = Infinity;
+  let gapNode = -1;
   for (let j = front + 2; j < n; j++) {
     if (x[j] < x[tip] + 0.2 || x[j] > fx - 0.3 || y[j] < 0.2) continue;
     let top = -Infinity;
     for (let k = tip; k < front - 1; k++) {
       if ((x[k] - x[j]) * (x[k + 1] - x[j]) <= 0 && x[k] !== x[k + 1]) top = Math.max(top, y[k] + ((y[k + 1] - y[k]) * (x[j] - x[k])) / (x[k + 1] - x[k]));
     }
-    if (top > 0.2) minGap = Math.min(minGap, y[j] - top);
+    if (top > 0.2 && y[j] - top < minGap) { minGap = y[j] - top; gapNode = j; }
+  }
+  // Shape of a crossing: how far the fly leg climbs again between its lowest
+  // crossing point and the fly. A leg that dips below the rod leg and comes
+  // back up is the tailing-loop shape; one whose far end simply hangs below
+  // has no rise.
+  let gapRise = null;
+  if (gapNode > 0) {
+    let hi = y[gapNode];
+    for (let k = gapNode + 1; k < n; k++) hi = Math.max(hi, y[k]);
+    gapRise = hi - y[gapNode];
   }
   // A hollow in the fly leg (the dip a tailing loop carries), and waves in
   // the rod leg.
@@ -126,7 +137,7 @@ export function loopGeometry(r) {
 
   const xs = [], ys = [];
   for (let k = tip; k <= front - 2; k++) { xs.push(x[k]); ys.push(y[k]); }
-  return { front, frontX: fx, frontY: y[front], progress: s / total, height, minGap: Number.isFinite(minGap) ? minGap : null, flyLegDip: hollowDepth(fly).depth, rodLegWave: waveAmplitude(xs, ys) };
+  return { front, frontX: fx, frontY: y[front], progress: s / total, height, minGap: Number.isFinite(minGap) ? minGap : null, gapRise, flyLegDip: hollowDepth(fly).depth, rodLegWave: waveAmplitude(xs, ys) };
 }
 
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };
@@ -319,11 +330,11 @@ export function runCast(spec = {}, { lineHand = [], record = false, rig = {} } =
   // Loop height over the middle of its travel; tailing and waves at their worst.
   const mid = loops.filter((l) => l.dt > 0 && l.progress > 0.25 && l.progress < 0.75 && l.height != null);
   const travel = loops.filter((l) => l.dt > 0);
-  let tail = 0, tailAt = null, tailFrames = 0, dip = 0, wave = 0;
+  let tail = 0, tailAt = null, tailFrames = 0, dip = 0, wave = 0, tailRise = null, tailProgress = null;
   for (const l of travel) {
     if (l.minGap != null && l.minGap < 0) {
       tailFrames++;
-      if (-l.minGap > tail) { tail = -l.minGap; tailAt = l.dt; }
+      if (-l.minGap > tail) { tail = -l.minGap; tailAt = l.dt; tailRise = l.gapRise; tailProgress = l.progress; }
     }
     if (l.progress < 0.9) dip = Math.max(dip, l.flyLegDip);
     if (l.dt > 0.03 && l.dt < 0.5 && l.rodLegWave != null) wave = Math.max(wave, l.rodLegWave);
@@ -363,6 +374,11 @@ export function runCast(spec = {}, { lineHand = [], record = false, rig = {} } =
     line: {
       loopHeightCm: cm(median(mid.map((l) => l.height))), loopFrames: mid.length,
       tailCm: cm(tail), tailAtS: r2(tailAt, 2), tailFrames,
+      // At the deepest crossing: how far the fly leg rises again beyond it, and
+      // which shape that is ('dip': below the rod leg and back up by 15 cm or
+      // more, the tailing-loop shape; 'end': the far end of the fly leg is the
+      // low point; null: no crossing), and how far the loop had travelled.
+      tailRiseCm: cm(tailRise), tailShape: tail > 0.02 ? (tailRise >= 0.15 ? 'dip' : 'end') : null, tailAtProgress: r2(tailProgress),
       flyLegDipCm: cm(dip), rodLegWaveCm: cm(wave),
       rodLegTensionN: tensAfterN ? r2(tensAfter / tensAfterN, 3) : null,
       straight: r2((x[n - 1] - x[tip]) / (out + r.o.leader)),

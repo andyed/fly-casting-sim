@@ -10,8 +10,11 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { FAULTS, FAMILY, CLEAN, withStroke } from '../src/faults.js';
-import { standardOptions } from '../src/standard.js';
+import { standardVersion } from '../src/standard.js';
 import { runCast, flat } from '../src/measure.js';
+import { castScript } from '../src/faults.js';
+import { runBuilt } from '../src/caster-run.js';
+import { strobeSvg } from './strobe.mjs';
 
 const RUNNING = { runningLine: true }; // the opt-in running-line model (rodline.js)
 const fault = (id) => FAULTS.find((f) => f.id === id);
@@ -28,7 +31,31 @@ function runJob(j) {
   if (j.std != null) spec = { lineOut: j.std };
   if (j.st != null) spec = withStroke(spec, FAMILY[j.st]);
   const lineHand = !f ? [] : j.ref ? f.refLineHand ?? [] : f.windows(j.level);
-  return strip(runCast(spec, { lineHand, rig: j.rl ? RUNNING : {} }));
+  const res = strip(runCast(spec, { lineHand, rig: j.rl ? RUNNING : {} }));
+  Object.assign(res.back, backMeasures(spec, lineHand.length > 0));
+  return res;
+}
+
+// The caster runner's back-cast measures (src/caster-run.js, the ones the
+// record in casts/ uses), for the same stroke. That runner has no line hand,
+// so for a haul or a shoot only the measures taken before the forward stop
+// are kept.
+const r3 = (v) => (Number.isFinite(v) ? Number(v.toFixed(3)) : null);
+function builtRun(spec, record = false) {
+  const L = spec.lineOut ?? 9;
+  return runBuilt((t0, hand) => castScript(t0, hand, { ...spec, lineOut: L }), { lineOut: L, record });
+}
+function backMeasures(spec, hasLineHand) {
+  const b = builtRun(spec);
+  return {
+    clear: r3(b.backClear), // m: lowest point behind the caster, back stop to forward stop
+    clearAfterStop: hasLineHand ? null : r3(b.backClearAfterStop), // m: the same after the forward stop
+    sink: r3(b.backSink), // m the line behind sinks from its apex until the power comes on
+    launchDeg: r3(b.backFlyLegDeg), // back cast's fly leg, degrees above level
+    fwdLaunchDeg: hasLineHand ? null : r3(b.fwdFlyLegDeg), // forward cast's fly leg (minus is down)
+    offLineDeg: hasLineHand ? null : r3(b.oppositeDeg), // off a straight line through the caster (180 degree rule)
+    leadS: r3(b.strokeLeadsTurnover), // s the forward stroke starts before the back cast straightens (minus: after)
+  };
 }
 
 if (!isMainThread) {
@@ -76,7 +103,11 @@ const KEYS = [
   'back.reach', 'back.unrollAtFwdStart', 'back.unrollAtPower', 'back.turnoverBeforePower', 'back.peakFly',
   'back.lowInPause', 'back.lowEarlyInPause', 'back.lowAtFwdStart', 'back.dropInPause', 'back.lowAfterFwdStart', 'back.flyLowBehind', 'back.flyLowBehindX', 'back.flyLowBehindDt',
   'back.lowestBehind', 'back.groundBehindM',
+  'back.clear', 'back.clearAfterStop', 'back.sink', 'back.launchDeg', 'back.fwdLaunchDeg', 'back.offLineDeg', 'back.leadS',
+  'line.tailRiseCm',
 ];
+// How many strokes cross, and in which shape (src/measure.js tailShape).
+const shapes = (runs) => ({ dip: runs.filter((r) => r['line.tailShape'] === 'dip').length, end: runs.filter((r) => r['line.tailShape'] === 'end').length, none: runs.filter((r) => r['line.tailShape'] == null).length });
 
 // Fault against reference, paired stroke by stroke. A metric that is null on
 // either side of a pair (no loop to measure, say) drops that pair; n says how
@@ -96,6 +127,23 @@ function versus(runs, ref) {
     };
   }
   return o;
+}
+
+// The standard cast's record, written by scripts/casts.mjs.
+function standardBlock(cleanFam) {
+  const id = standardVersion(9);
+  const rec = JSON.parse(readFileSync(new URL(`../casts/${id}/9m.json`, import.meta.url), 'utf8'));
+  const m = rec.measures;
+  const after = m.backClearAfterStop, lead = m.strokeLeadsTurnover;
+  const f2 = (v) => v.toFixed(2);
+  return {
+    id, name: rec.name, record: `casts/${id}/9m.json`, strokes: cleanFam.length,
+    lowestBehindAfterStopM: { plain: after.plain, min: after.min, max: after.max },
+    forwardStrokeLeadsStraighteningS: { plain: lead.plain, min: lead.min, max: lead.max, measured: lead.published?.about ?? null, source: lead.published?.source ?? null },
+    tipPathDipCm: cleanFam.map((c) => c['tip.dipCm']),
+    rodLegWaveCm: cleanFam.map((c) => c['line.rodLegWaveCm']),
+    note: `The standard cast (${id}) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is ${f2(after.plain)} m above the water (${f2(after.min)} to ${f2(after.max)} m over fifteen strokes), and its forward stroke starts ${f2(lead.plain)} s before the back cast straightens, where a measured cast leads by about ${lead.published?.about ?? 'more'} s.`,
+  };
 }
 
 // ---- run everything ----------------------------------------------------------
@@ -135,21 +183,8 @@ if (drawOnly) {
     // The same cast run first and last must give the same numbers: nothing carries over.
     cleanRepeatIdentical: JSON.stringify(R.get('clean')) === JSON.stringify(R.get('clean2')),
     cleanFamily: versus(cleanFam, cleanFam),
-    // What an instructor would fault in the standard cast itself, over the family.
-    standardCast: {
-      strokes: cleanFam.length,
-      // The fly behind the caster after the forward stroke starts: how low, and on how many strokes it reaches the water.
-      flyLowBehindM: cleanFam.map((c) => c['back.flyLowBehind']),
-      flyTouchesWaterBehind: cleanFam.filter((c) => c['back.flyLowBehind'] <= 0.01).length,
-      flyWithin20cmOfWaterBehind: cleanFam.filter((c) => c['back.flyLowBehind'] <= 0.2).length,
-      // The back cast's lowest point 0.3 s after the back stop and when the forward stroke starts.
-      lowEarlyInPauseM: cleanFam.map((c) => c['back.lowEarlyInPause']),
-      lowAtFwdStartM: cleanFam.map((c) => c['back.lowAtFwdStart']),
-      dropInPauseM: cleanFam.map((c) => c['back.dropInPause']),
-      // Seconds the back cast has been turned over when the forward power comes on.
-      turnoverBeforePowerS: cleanFam.map((c) => c['back.turnoverBeforePower']),
-      rodLegWaveCm: cleanFam.map((c) => c['line.rodLegWaveCm']),
-    },
+    // The standard cast's own flaws, from its record in casts/ (scripts/casts.mjs) and from this run's family.
+    standardCast: standardBlock(cleanFam),
     faults: {},
   };
   for (const f of FAULTS) {
@@ -160,11 +195,13 @@ if (drawOnly) {
       shown: R.get(`${f.id}@${f.show}`),
       levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levels[i]) })),
       family: versus(get(p.fam), get(p.ref)),
+      crossing: { fault: shapes(get(p.fam)), reference: shapes(get(p.ref)) },
     });
     if (hasHand(f)) {
       d.referenceVsHold = versus(get(p.ref), cleanFam); // the well-timed line hand against no line hand at all
       d.runningLine = {
         family: versus(get(p.famRl), get(p.refRl)),
+        crossing: { fault: shapes(get(p.famRl)), reference: shapes(get(p.refRl)) },
         levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levelsRl[i]) })),
       };
     }
@@ -195,7 +232,7 @@ const drawn = FAULTS.map((f) => {
 // or larger at natural size. Colour carries the line's time order only, and
 // each colour is named in the legend in black text.
 const INK = '#111111';
-const TIMES = [0.15, 0.4, 0.7, 1.0, 1.3]; // s after the forward stop
+const TIMES = [0.1, 0.3, 0.5, 0.75, 1.0]; // s after the forward stop
 const COLS = ['#1b4f9c', '#0b7a75', '#6a3fb0', '#a85a00', '#a8123e'];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const text = (x, y, s, { size = 14, bold = false, anchor = 'start' } = {}) =>
@@ -299,7 +336,7 @@ function rotChart(ref, shown, x0, y0, w, h, refName) {
 // after the stop.
 function linePanel(res, x0, y0, w, title, extra, clipId) {
   const { rec } = res;
-  const vx0 = -16.2, vx1 = 17.4, vy1 = 8.0;
+  const vx0 = -16.2, vx1 = 17.4, vy1 = 9.6;
   const sc = w / (vx1 - vx0);
   const h = vy1 * sc + 26;
   const X = (x) => x0 + (x - vx0) * sc;
@@ -309,7 +346,7 @@ function linePanel(res, x0, y0, w, title, extra, clipId) {
   for (let x = -14; x <= 16; x += 2) {
     s += `<line x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Y(0).toFixed(1)}" y2="${(Y(0) + 5).toFixed(1)}" stroke="${INK}"/>` + text(X(x), Y(0) + 20, String(x), { anchor: 'middle' });
   }
-  for (const yv of [2, 4, 6]) {
+  for (const yv of [2, 4, 6, 8]) {
     s += `<line x1="${x0}" x2="${x0 + 6}" y1="${Y(yv).toFixed(1)}" y2="${Y(yv).toFixed(1)}" stroke="${INK}"/>` + text(x0 + 10, Y(yv) + 5, `${yv} m up`);
   }
   const draw = (t, col, dash, wLine) => {
@@ -373,44 +410,127 @@ function figure({ f, shown, refRec, refIsClean }) {
 }
 
 for (const d of drawn) writeFileSync(new URL(`svg/${d.f.id}.svg`, OUT), figure(d));
+// The fault cast again as a strobe figure (scripts/strobe.mjs, the design the
+// record in casts/ uses): the back cast and the forward cast, twelve instants
+// each. That runner has no line hand, so haul and shoot faults go without.
+const strobed = new Set();
+for (const f of FAULTS) {
+  if (hasHand(f)) continue;
+  const spec = f.spec(f.show);
+  const L = spec.lineOut ?? 9;
+  writeFileSync(new URL(`svg/${f.id}-strobe.svg`, OUT), strobeSvg(builtRun(spec, true), { title: `${f.title}: the fault cast`, stamp: `Shown: ${f.param} = ${f.show}${f.unit ?? ''}`, L }));
+  strobed.add(f.id);
+}
+writeFileSync(new URL('svg/standard-strobe.svg', OUT), strobeSvg(builtRun({}, true), { title: 'The standard cast', stamp: `${standardVersion(9)}, the cast every fault here departs from`, L: 9 }));
 
 // ---- the page ----------------------------------------------------------------
+// The site's dark palette (faults/videos.html, essay/): every text colour is
+// at least 8:1 on the surface under it.
 const VERDICT = { reproduced: 'Reproduced', 'reproduced-differently': 'Reproduced, for a different reason', 'not-reproduced': 'Not reproduced' };
-const items = FAULTS.map((f) => {
-  const k = f.key ? keyLine(f) : '';
-  return `<section id="${f.id}">
-<h2>${esc(f.title)}</h2>
-<p class="verdict">${VERDICT[f.verdict]}${f.confidence === 'low' ? ' (low confidence)' : ''}${k ? `: ${esc(k)}` : ''}</p>
-<p>${esc(f.motion)} ${esc(f.pattern)}</p>
-<img src="svg/${f.id}.svg" alt="${esc(f.title)}: hand path, rod, tip path and line for the reference cast and the fault" width="1280">
-</section>`;
-});
 function keyLine(f) {
   const v = J.faults[f.id].family[f.key.metric];
   if (!v || !v.n) return '';
-  return `${f.key.label} ${v.ref} to ${v.fault} ${f.key.unit} (mean of ${v.n} strokes; change ${v.diffMin} to ${v.diffMax})`;
+  return `<p class="num">${esc(f.key.label[0].toUpperCase() + f.key.label.slice(1))} <b>${v.ref} → ${v.fault} ${esc(f.key.unit)}</b>, mean of ${v.n} strokes (change ${v.diffMin} to ${v.diffMax})</p>`;
 }
+const card = (f) => `<article class="fault" id="${f.id}">
+<div class="head"><h3>${esc(f.title)}</h3><span class="chip ${f.verdict}">${VERDICT[f.verdict]}</span>${f.confidence === 'low' ? '<span class="chip other">Low confidence</span>' : ''}${f.key ? keyLine(f) : ''}</div>
+<dl><dt>The motion</dt><dd>${esc(f.motion)}</dd><dt>The line</dt><dd>${esc(f.pattern)}</dd></dl>
+<div class="fig" tabindex="0" role="group" aria-label="${esc(f.title)}: drawing, scrolls sideways"><img src="svg/${f.id}.svg" alt="${esc(f.title)}: hand path, rod, tip path and line for the ${hasHand(f) ? 'well-timed' : 'standard'} cast and the fault" width="1280" loading="lazy"></div>
+${strobed.has(f.id) ? `<div class="fig" tabindex="0" role="group" aria-label="${esc(f.title)}: strobe figure, scrolls sideways"><img src="svg/${f.id}-strobe.svg" alt="${esc(f.title)}: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>` : ''}
+<p class="more"><a href="./videos.html#${f.id}">Watch this fault</a></p>
+</article>`;
+const shownFaults = FAULTS.filter((f) => f.verdict !== 'not-reproduced');
+const openFaults = FAULTS.filter((f) => f.verdict === 'not-reproduced');
 const page = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Casting faults in the sim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casting faults drawn · Fly casting sim</title>
+<meta name="description" content="Common fly-casting faults run through a simulated rod and line: what the caster does, what the line does, and which faults the model fails to reproduce.">
+<meta name="theme-color" content="#0B0B0E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
 <style>
-  body { margin: 0 auto; padding: 16px; max-width: 1280px; background: #ffffff; color: #111111; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
-  h1 { font-size: 26px; margin: 8px 0 4px; }
-  h2 { font-size: 21px; margin: 36px 0 2px; }
-  p { margin: 4px 0 10px; max-width: 78ch; }
-  .verdict { font-weight: 700; }
-  img { display: block; width: 100%; height: auto; border: 1px solid #444444; }
-  nav a { color: #0b3d91; margin-right: 12px; white-space: nowrap; }
+  :root {
+    color-scheme: dark;
+    --bg: #0B0B0E; --raise: #121216; --ink: #EDEDF2; --ink-2: #B9BCC8; --rule: #2C2C35;
+    --link: #e8ae62; --tea: #e8ae62; --willow: #a6dc7e; --lily: #efe9dc;
+    --font-display: "Figtree", ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 18px/1.6 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+    -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible, .fig:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .masthead, main, footer { max-width: 1312px; margin-inline: auto; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 0 20px; padding-block: 12px 0; flex-wrap: wrap; }
+  .brand { font: 800 24px/1 var(--font-display); color: var(--ink); text-decoration: none; letter-spacing: -0.02em; min-height: 44px; display: inline-flex; align-items: center; }
+  .masthead nav, .jump { font-size: 16px; display: flex; gap: 0 22px; flex-wrap: wrap; }
+  .masthead nav a, footer a, .jump a { min-height: 44px; display: inline-flex; align-items: center; }
+  header.title { padding-block: 40px 8px; }
+  .kicker { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+  h1 { font: 800 clamp(40px, 8vw, 72px)/1 var(--font-display); letter-spacing: -0.03em; margin: 0 0 26px; text-wrap: balance; }
+  .note { max-width: 44em; margin: 0 0 14px; font-size: 16px; color: var(--ink-2); }
+  h2.group { font: 700 clamp(28px, 4.4vw, 38px)/1.1 var(--font-display); letter-spacing: -0.018em; margin: 56px 0 4px; padding-top: 28px; border-top: 1px solid var(--rule); }
+  .faults { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; margin-top: 32px; }
+  .fault { min-width: 0; }
+  .fault h3 { font: 700 26px/1.15 var(--font-display); letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+  .fault .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 6px; }
+  .chip { font: 600 16px/1 var(--font-body); padding: 7px 11px; border: 1.5px solid currentColor; border-radius: 999px; }
+  .chip.reproduced { color: var(--willow); }
+  .chip.reproduced-differently { color: var(--tea); }
+  .chip.not-reproduced { color: var(--lily); border-style: dashed; }
+  .chip.other { color: var(--ink-2); }
+  .fault dl { margin: 0 0 16px; font-size: 17px; line-height: 1.5; max-width: 46em; }
+  .fault dt { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 4px; }
+  .fault dd { margin: 0; text-wrap: pretty; }
+  .fault .num { flex: 1 1 100%; margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .fault .num b { color: var(--ink); font-weight: 700; }
+  .fig { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: #ffffff; max-width: 100%; margin-top: 12px; }
+  .fig img { display: block; max-width: none; height: auto; }
+  .fault .more { margin: 6px 0 0; font-size: 16px; }
+  .fault .more a { min-height: 44px; display: inline-flex; align-items: center; }
+  footer { margin-top: 56px; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; display: flex; flex-wrap: wrap; gap: 0 22px; }
 </style>
 </head>
 <body>
-<h1>Casting faults in the sim</h1>
-<p><a href="videos.html" style="display:inline-block;padding:12px 0;color:#0b3d91">The same faults on video</a></p>
-<nav>${FAULTS.map((f) => `<a href="#${f.id}">${esc(f.title)}</a>`).join(' ')}</nav>
-${items.join('\n')}
+<div class="masthead">
+  <a class="brand" href="../">casting model</a>
+  <nav aria-label="Site"><a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Try the cast</a><a href="../essay/">Essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+</div>
+<main id="main">
+  <header class="title">
+    <p class="kicker">Casting model · Drawings</p>
+    <h1>Casting faults</h1>
+    <p class="note">${esc(J.standardCast.note)}</p>
+    <p class="note">Where a crossing is reported, the page says whether the fly leg dips below the rod leg and climbs again (the tailing-loop shape) or its far end simply hangs below; the model’s measures separate those two shapes and nothing finer.</p>
+    <nav class="jump" aria-label="Faults">${FAULTS.map((f) => `<a href="#${f.id}">${esc(f.title)}</a>`).join('')}</nav>
+  </header>
+  <div class="faults">
+<article class="fault" id="standard">
+<div class="head"><h3>The standard cast</h3></div>
+<div class="fig" tabindex="0" role="group" aria-label="The standard cast: strobe figure, scrolls sideways"><img src="svg/standard-strobe.svg" alt="The standard cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>
+<p class="more"><a href="../casts/">Every cast version and its measures</a></p>
+</article>
+${shownFaults.map(card).join('\n')}
+  </div>
+  ${openFaults.length ? `<section id="open"><h2 class="group">Open problems</h2><p class="note">Faults the model fails to reproduce as casters and instructors describe them, with what it does instead.</p><div class="faults">
+${openFaults.map(card).join('\n')}
+  </div></section>` : ''}
+</main>
+<footer>
+  <a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Cast it yourself</a><a href="../essay/">Read the essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
+</footer>
 </body>
 </html>
 `;
@@ -418,14 +538,14 @@ writeFileSync(new URL('index.html', OUT), page);
 
 // A brief table on stdout.
 const g = (v) => (v && v.n ? `${v.ref}>${v.fault} [${v.diffMin},${v.diffMax}] ${v.up}/${v.n}` : 'n/a');
-const COLS_OUT = [['dip', 'tip.dipCm'], ['dome', 'tip.domeCm'], ['aim', 'tip.aimDeg'], ['load', 'rod.loadCm'], ['cf', 'rod.counterflexCm'], ['loopH', 'line.loopHeightCm'], ['tail', 'line.tailCm'], ['flyDip', 'line.flyLegDipCm'], ['wave', 'line.rodLegWaveCm'], ['legT', 'line.rodLegTensionN'], ['straight', 'line.straight'], ['flyX', 'line.flyX'], ['pkFly', 'line.peakFly'], ['shot', 'line.shot'], ['reach', 'back.reach'], ['unroll', 'back.unrollAtPower'], ['lowPause', 'back.lowInPause'], ['lowBehind', 'back.lowestBehind'], ['gnd', 'back.groundBehindM']];
-const row = (id, fam) => `${id.padEnd(24)} ${COLS_OUT.map(([n, k]) => `${n} ${g(fam[k])}`).join(' | ')}`;
+const COLS_OUT = [['dip', 'tip.dipCm'], ['dome', 'tip.domeCm'], ['aim', 'tip.aimDeg'], ['load', 'rod.loadCm'], ['cf', 'rod.counterflexCm'], ['loopH', 'line.loopHeightCm'], ['tail', 'line.tailCm'], ['flyDip', 'line.flyLegDipCm'], ['wave', 'line.rodLegWaveCm'], ['legT', 'line.rodLegTensionN'], ['straight', 'line.straight'], ['flyX', 'line.flyX'], ['pkFly', 'line.peakFly'], ['shot', 'line.shot'], ['reach', 'back.reach'], ['unroll', 'back.unrollAtPower'], ['clear', 'back.clear'], ['clearAfter', 'back.clearAfterStop'], ['sink', 'back.sink'], ['launch', 'back.launchDeg'], ['fwdLaunch', 'back.fwdLaunchDeg'], ['lead', 'back.leadS'], ['gnd', 'back.groundBehindM'], ['rise', 'line.tailRiseCm']];
+const row = (id, fam, cr) => `${id.padEnd(24)} ${COLS_OUT.map(([n, k]) => `${n} ${g(fam[k])}`).join(' | ')}${cr ? ` | crossing dip/end/none ${cr.fault.dip}/${cr.fault.end}/${cr.fault.none} (ref ${cr.reference.dip}/${cr.reference.end}/${cr.reference.none})` : ''}`;
 console.log(`clean repeat identical: ${J.cleanRepeatIdentical}`);
-console.log('standard cast:', JSON.stringify(J.standardCast));
-console.log('standard cast family:', ['line.tailCm', 'tip.dipCm', 'line.straight', 'line.loopHeightCm', 'back.unrollAtPower', 'back.lowEarlyInPause', 'back.lowAtFwdStart', 'back.dropInPause', 'back.flyLowBehind', 'back.flyLowBehindX', 'back.flyLowBehindDt', 'back.lowAfterFwdStart'].map((k) => `${k} ${J.cleanFamily[k].ref} [${J.cleanFamily[k].refMin},${J.cleanFamily[k].refMax}]`).join(' | '));
+console.log('standard cast:', J.standardCast.note);
+console.log('standard cast family:', ['line.tailCm', 'tip.dipCm', 'line.straight', 'line.loopHeightCm', 'back.unrollAtPower', 'back.clear', 'back.clearAfterStop', 'back.sink', 'back.launchDeg', 'back.fwdLaunchDeg', 'back.leadS', 'rod.counterflexCm', 'line.rodLegWaveCm'].map((k) => `${k} ${J.cleanFamily[k].ref} [${J.cleanFamily[k].refMin},${J.cleanFamily[k].refMax}]`).join(' | '));
 for (const [id, d] of Object.entries(J.faults)) {
-  console.log(row(id, d.family));
-  if (d.runningLine) console.log(row(`${id} (running line)`, d.runningLine.family));
+  console.log(row(id, d.family, d.crossing));
+  if (d.runningLine) console.log(row(`${id} (running line)`, d.runningLine.family, d.runningLine.crossing));
   if (d.referenceVsHold) console.log(row(`${id} ref vs hold`, d.referenceVsHold));
 }
 }

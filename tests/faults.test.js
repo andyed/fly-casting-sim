@@ -5,11 +5,11 @@
 // retuned model that loses a fault fails here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeRig, step, layOut, lineOutOf } from '../src/rodline.js';
-import { casterCast, REFERENCE } from '../src/caster.js';
-import { standardCast } from '../src/standard.js';
-import { overheadCast } from '../src/stroke.js';
-import { castScript, prepare, FAULTS, CLEAN, REFERENCE_CAST } from '../src/faults.js';
+import { standardCast, standardVersion } from '../src/standard.js';
+import { buildCast, STANDARD_ID } from '../src/casts.js';
+import { castScript, prepare, FAULTS, CLEAN, REFERENCE_CAST, STANDARD } from '../src/faults.js';
 import { runCast, hollowDepth, FRAME, SETTLE_FRAMES } from '../src/measure.js';
 
 const fault = (id) => FAULTS.find((f) => f.id === id);
@@ -22,8 +22,10 @@ const bare = (res) => { const { settled, rec, ...rest } = res; return JSON.strin
 // One standard cast shared by the comparisons below.
 const clean = runCast();
 
-test('castScript with no options is the standard cast, to the bit; old: true is overheadCast', () => {
+test('castScript with no options is the standard cast, to the bit; cast: <id> is that registered version', () => {
   const hand = { x: 0, y: 1.3 };
+  assert.equal(STANDARD, STANDARD_ID);
+  assert.equal(STANDARD, standardVersion(9));
   for (const o of [{}, { power: 0.85, pauseAdd: -0.08 }, { power: 1.15, pauseAdd: 0.08 }]) {
     const a = standardCast(1.55, hand, { lineOut: 9, ...o });
     const b = castScript(1.55, hand, o);
@@ -32,10 +34,27 @@ test('castScript with no options is the standard cast, to the bit; old: true is 
     assert.deepEqual(a.start, b.start);
     for (let t = 1.4; t < a.end + 0.2; t += 0.0037) assert.deepEqual(a.at(t), b.at(t));
   }
-  const old = overheadCast(1.55, { ...hand, a: 0.26 }, { lineOut: 9 });
-  const viaSpec = castScript(1.55, hand, { old: true });
-  assert.equal(old.keys[4].t, viaSpec.stops.fwd);
-  for (let t = 1.4; t < old.end + 0.2; t += 0.0037) assert.deepEqual(old.at(t), viaSpec.at(t));
+  for (const id of ['cast-0-scripted', 'cast-1-clean-loop', 'cast-2-high-back']) {
+    const a = buildCast(id, 1.55, hand, { lineOut: 9 });
+    const b = castScript(1.55, hand, { cast: id });
+    assert.equal(a.stops.fwd, b.stops.fwd);
+    assert.equal(b.kind, id);
+    for (let t = 1.4; t < a.end + 0.2; t += 0.0037) assert.deepEqual(a.at(t), b.at(t));
+  }
+});
+
+test('a fault that changes the forward stroke leaves the back cast and the pause standard', () => {
+  const hand = { x: 0, y: 1.3 };
+  const std = castScript(1.55, hand, {});
+  for (const id of ['early-power', 'creep-punch', 'narrow-arc', 'wide-arc', 'overpower', 'underpower', 'no-stop', 'flat-hand-path']) {
+    const f = fault(id);
+    const c = castScript(1.55, hand, f.spec(f.show));
+    assert.ok(Math.abs(c.stops.back - std.stops.back) < 1e-9, `${id}: back stop moved`);
+    for (let t = 1.5; t <= std.stops.back; t += 0.0041) {
+      const p = c.at(t), q = std.at(t);
+      assert.ok(Math.abs(p.a - q.a) < 1e-9 && Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9, `${id}: back cast differs at ${t}`);
+    }
+  }
 });
 
 test('hollowDepth: zero for a dome, the depth for a dip', () => {
@@ -49,29 +68,27 @@ test('hollowDepth: zero for a dome, the depth for a dip', () => {
   assert.ok(Math.abs(hollowDepth(dip).depth - 0.1) < 1e-9);
 });
 
-test('the reference is the standard cast, clean by the gallery\'s measures, and nothing carries over between casts', () => {
+test('the reference is the standard cast, its measures agree with its record in casts/, and nothing carries over between casts', () => {
   // The same cast driven directly, as tests/standard.test.js does.
   const r = makeRig({ lineOut: 9 });
-  const start = casterCast(0, r.o.hand, REFERENCE[9]).start;
+  const start = standardCast(0, r.o.hand, { lineOut: 9 }).start;
   r.hand = { ...start };
   layOut(r);
   for (let f = 0; f < SETTLE_FRAMES; f++) step(r, FRAME, () => start);
-  const c = standardCast(r.time + 0.05, r.o.hand, { lineOut: lineOutOf(r) });
   const t0 = r.time + 0.05;
+  const c = standardCast(t0, r.o.hand, { lineOut: lineOutOf(r) });
   while (r.time < c.end + 1.5 || (r.y[r.n - 1] >= 0.05 && r.time < c.end + 4.5)) step(r, FRAME, (t) => (t < t0 ? start : c.at(t)));
   assert.equal(Number(r.x[r.n - 1].toFixed(2)), clean.line.flyX);
 
-  assert.equal(clean.stroke.kind, 'standard');
-  assert.equal(clean.stroke.pauseS, 1.17);
-  assert.equal(clean.stroke.arcDeg, 61);
-  assert.equal(clean.stroke.handTravelCm, 57);
-  assert.equal(clean.stroke.handBowCm, 17);
-  assert.equal(clean.line.tailCm, 0, 'the fly leg never drops below the rod leg');
-  assert.ok(clean.tip.dipCm < 9, `tip path dips ${clean.tip.dipCm} cm in the power stroke`);
-  assert.ok(clean.line.straight >= 0.9, `laid out ${clean.line.straight}`);
-  assert.ok(clean.back.unrollAtPower >= 0.95, `back cast ${clean.back.unrollAtPower} unrolled when the power comes on`);
-  assert.ok(Math.abs(clean.line.flyX - 13.78) < 0.1, `fly lands ${clean.line.flyX} m out`);
-  assert.equal(clean.line.out, 9);
+  const rec = JSON.parse(readFileSync(new URL(`../casts/${STANDARD}/9m.json`, import.meta.url), 'utf8')).measures;
+  const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} here, ${b} in the record`);
+  assert.equal(clean.stroke.kind, STANDARD);
+  near(clean.line.flyX, rec.flyX.plain, 0.01, 'fly lands');
+  near(clean.tip.dipCm, rec.tipDipCm.plain, 0.2, 'tip-path dip');
+  near(clean.line.loopHeightCm, rec.loopCm.plain, 0.2, 'loop height');
+  near(clean.line.tailCm, rec.tailEarlyCm.plain, 0.1, 'tail');
+  near(clean.back.lowAfterFwdStart, rec.backClearAfterStop.plain, 0.01, 'lowest line behind after the stop');
+  assert.ok(clean.line.straight >= 0.9 && clean.back.unrollAtPower >= 0.95);
 
   // A fault that shoots line, then the standard cast again.
   const between = shown('shoot-early');
@@ -82,19 +99,17 @@ test('the reference is the standard cast, clean by the gallery\'s measures, and 
   assert.deepEqual(between.settled, clean.settled);
 });
 
-test('the standard cast\'s own flaws: the back cast sinks while it waits and the fly swings low behind', () => {
-  assert.ok(clean.back.dropInPause > 0.5, `back cast sinks ${clean.back.dropInPause} m during the pause`);
-  assert.ok(clean.back.turnoverBeforePower > 0.3, `power comes ${clean.back.turnoverBeforePower} s after the back cast turns over`);
-  assert.ok(clean.back.flyLowBehind < 0.3 && clean.back.flyLowBehindX < -3, `fly ${clean.back.flyLowBehind} m up, ${clean.back.flyLowBehindX} m out`);
-});
-
 test('exports: CLEAN and FAULTS carry the fields a renderer needs, and build() drives a rig', () => {
   assert.equal(REFERENCE_CAST, CLEAN);
   for (const f of [CLEAN, ...FAULTS]) {
     assert.match(f.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
-    for (const k of ['title', 'motion', 'pattern']) assert.ok(typeof f[k] === 'string' && f[k].length > 10, `${f.id}.${k}`);
+    assert.ok(typeof f.title === 'string' && f.title.length > 3, f.id);
+    for (const k of ['motion', 'pattern']) assert.ok(typeof f[k] === 'string' && f[k].length > 10, `${f.id}.${k}`);
     assert.ok(['reproduced', 'reproduced-differently', 'not-reproduced'].includes(f.verdict), f.id);
     assert.ok(['normal', 'low'].includes(f.confidence), f.id);
+    // The wording rule: the reference is the standard cast, never a "clean" one.
+    assert.ok(!/\bclean\b/i.test(f.motion.replace(/cast-1-clean-loop/g, '') + f.pattern), `${f.id}: says "clean"`);
+    if (f.verdict === 'not-reproduced') assert.match(f.pattern, /model fails to reproduce/, f.id);
     const rig = makeRig(f.rigOptions);
     f.prepare(rig);
     const b = f.build(rig);
@@ -118,99 +133,92 @@ test('exports: CLEAN and FAULTS carry the fields a renderer needs, and build() d
   assert.ok(Math.abs(drive(b, CLEAN.build(b)) - clean.line.flyX) < 0.05);
 });
 
-test('the old scripted cast, against the standard: back loop not unrolled, a 94 cm tail', () => {
+// The faults marked reproduced, one cast each at the level the gallery shows.
+test('the scripted cast, against the standard: a tailing-shaped crossing of about 94 cm', () => {
   const f = shown('old-scripted-cast');
-  assert.equal(f.stroke.kind, 'old');
-  assert.ok(f.back.unrollAtFwdStart < 0.8, `back cast ${f.back.unrollAtFwdStart} unrolled at the start of the stroke`);
-  assert.ok(Math.abs(f.line.tailCm - 94.4) < 3, `tail ${f.line.tailCm} cm`);
-  assert.ok(Math.abs(f.line.flyX - 13.05) < 0.05, `fly lands ${f.line.flyX} m out`);
+  assert.equal(f.stroke.kind, 'cast-0-scripted');
+  assert.ok(f.back.unrollAtPower < 0.9, `back cast ${f.back.unrollAtPower} unrolled when the power comes on`);
+  assert.ok(Math.abs(f.line.tailCm - 94.4) < 3 && f.line.tailShape === 'dip', `tail ${f.line.tailCm} cm, ${f.line.tailShape}`);
 });
 
-test('creep, punched creep and a narrow arc: hollow tip path and a tail', () => {
-  for (const [id, dip, tail] of [['creep', 5, 12], ['creep-punch', 5, 12], ['narrow-arc', 8, 30]]) {
+test('creep, punched creep and a narrow arc: the tip path dips and the fly leg crosses', () => {
+  for (const [id, dip, tail] of [['creep', 6, 5], ['creep-punch', 10, 5], ['narrow-arc', 10, 20]]) {
     const f = shown(id);
     assert.ok(f.tip.dipCm > clean.tip.dipCm + dip, `${id}: tip dip ${f.tip.dipCm} cm`);
     assert.ok(f.line.tailCm > tail, `${id}: tail ${f.line.tailCm} cm`);
-    assert.ok(f.line.flyX < clean.line.flyX - 1.5, `${id}: fly lands ${f.line.flyX} m out`);
   }
+  assert.equal(shown('creep').line.tailShape, 'dip');
 });
 
 test('wide arc and no crisp stop: domed tip path, tall loop', () => {
   const wide = shown('wide-arc');
-  assert.ok(wide.tip.domeCm > clean.tip.domeCm + 15, `dome ${wide.tip.domeCm} cm`);
-  assert.ok(wide.line.loopHeightCm > clean.line.loopHeightCm + 100, `loop ${wide.line.loopHeightCm} cm`);
+  assert.ok(wide.tip.domeCm > clean.tip.domeCm + 8, `dome ${wide.tip.domeCm} cm`);
+  assert.ok(wide.line.loopHeightCm > clean.line.loopHeightCm + 80, `loop ${wide.line.loopHeightCm} cm`);
   const soft = shown('no-stop');
-  assert.ok(soft.line.loopHeightCm > clean.line.loopHeightCm + 40, `loop ${soft.line.loopHeightCm} cm`);
+  assert.ok(soft.line.loopHeightCm > clean.line.loopHeightCm + 25, `loop ${soft.line.loopHeightCm} cm`);
 });
 
-test('pause: too short tails (the old rule\'s 0.70 s too), too long drops the line behind', () => {
-  for (const id of ['pause-short', 'pause-old-rule']) {
-    const f = shown(id);
-    assert.ok(f.back.unrollAtFwdStart < 0.8, `${id}: back cast ${f.back.unrollAtFwdStart} unrolled`);
-    assert.ok(f.line.tailCm > 12, `${id}: tail ${f.line.tailCm} cm`);
-  }
-  const long = shown('pause-long');
-  assert.ok(long.back.lowInPause < clean.back.lowInPause - 1, `line fell to ${long.back.lowInPause} m`);
-  assert.ok(long.back.groundBehindM > 0.8, `${long.back.groundBehindM} m of line on the water behind`);
+test('timing: too soon cracks the fly and crosses, the scripted pause crosses, too late drops the back cast', () => {
+  const soon = shown('pause-short');
+  assert.ok(soon.back.unrollAtPower < 0.8 && soon.line.peakFly > clean.line.peakFly + 10, `fly peak ${soon.line.peakFly} m/s`);
+  assert.ok(soon.line.tailCm > 4, `tail ${soon.line.tailCm} cm`);
+  assert.ok(shown('pause-old-rule').line.tailCm > 4);
+  const late = shown('pause-long');
+  assert.ok(late.back.lowInPause < clean.back.lowInPause - 1, `line fell to ${late.back.lowInPause} m`);
+  assert.ok(late.back.lowAfterFwdStart < 0.2, `line ${late.back.lowAfterFwdStart} m up as the fly leg comes through`);
 });
 
-test('back stop too far back: the line hits the water behind', () => {
-  const f = shown('back-too-far');
+test('back cast: stop too far back puts it on the water; cast-1 lets it fall; cast-2 keeps it high', () => {
   assert.equal(clean.back.groundBehindM, 0);
-  assert.ok(f.back.lowInPause < 0.05 && f.back.groundBehindM > 1.5, `${f.back.groundBehindM} m of line on the water behind`);
-  assert.ok(f.line.flyX < clean.line.flyX - 0.6);
+  const far = shown('back-too-far');
+  assert.ok(far.back.lowInPause < 0.05 && far.back.groundBehindM > 1, `${far.back.groundBehindM} m of line on the water behind`);
+  const falls = shown('back-cast-falls');
+  assert.ok(falls.back.lowAfterFwdStart < 0.5 && falls.back.dropInPause > 0.5, `line ${falls.back.lowAfterFwdStart} m up after the stop`);
+  assert.equal(falls.line.tailCm, 0);
+  const high = shown('back-cast-high');
+  assert.ok(high.back.lowestBehind > clean.back.lowestBehind + 0.5, `lowest behind ${high.back.lowestBehind} m`);
 });
 
 test('pickup with the tip high: a short back cast, not unrolled when the power comes on', () => {
   const f = shown('pickup-high');
-  assert.ok(f.back.reach > clean.back.reach + 2, `back cast ${f.back.reach} vs ${clean.back.reach} m`);
-  assert.ok(f.back.unrollAtPower < 0.85, `back cast ${f.back.unrollAtPower} unrolled when the power comes on`);
+  assert.ok(f.back.reach > clean.back.reach + 3, `back cast ${f.back.reach} vs ${clean.back.reach} m`);
+  assert.ok(f.back.unrollAtPower < 0.7, `back cast ${f.back.unrollAtPower} unrolled when the power comes on`);
+  assert.ok(f.line.flyX < clean.line.flyX - 1);
 });
 
 test('underpowered: at 0.45 of the standard power the cast lands short', () => {
   const f = shown('underpower');
-  assert.ok(f.line.flyX < clean.line.flyX - 2, `fly lands ${f.line.flyX} m out`);
-  assert.ok(f.line.straight < 0.7, `laid out ${f.line.straight}`);
+  assert.ok(f.line.flyX < clean.line.flyX - 2 && f.line.straight < 0.75, `fly lands ${f.line.flyX} m out, ${f.line.straight} straight`);
 });
 
-test('fixed stroke, more line: the loop shrinks, and with enough line it tails', () => {
-  const f = fault('fixed-arc-more-line');
-  const at = (L) => runCast(f.spec(L));
-  const short = at(6), long = at(12), longest = at(13.5);
-  assert.ok(short.line.loopHeightCm > clean.line.loopHeightCm + 20, `6 m: loop ${short.line.loopHeightCm} cm`);
-  assert.ok(long.line.loopHeightCm < clean.line.loopHeightCm - 30, `12 m: loop ${long.line.loopHeightCm} cm`);
-  assert.ok(longest.line.tailCm > 25, `13.5 m: tail ${longest.line.tailCm} cm`);
-});
-
-test('line hand (low confidence): early haul tails, early shoot collapses, late shoot shoots nothing', () => {
-  const f = fault('haul-timing');
-  const timed = runCast({}, { lineHand: f.refLineHand });
-  const early = shown('haul-timing');
-  assert.equal(timed.line.tailCm, 0);
-  assert.ok(early.line.tailCm > 2, `tail ${early.line.tailCm} cm`);
-  assert.ok(early.tip.domeCm > timed.tip.domeCm + 6, `tip dome ${early.tip.domeCm} vs ${timed.tip.domeCm} cm`);
-  assert.ok(early.line.peakFly < timed.line.peakFly - 1.5);
+test('line hand (low confidence): early shoot collapses, late shoot shoots little, with both line models', () => {
   const s = fault('shoot-early');
   for (const rig of [{}, { runningLine: true }]) {
     const good = runCast({}, { lineHand: s.refLineHand, rig });
     const tooEarly = shown('shoot-early', rig);
     const tooLate = shown('shoot-late', rig);
-    assert.ok(tooEarly.line.shot > 2 && tooEarly.line.flyX < good.line.flyX - 5, `shot ${tooEarly.line.shot} m, fly ${tooEarly.line.flyX} m`);
-    assert.ok(tooLate.line.shot < 0.5 * good.line.shot, `shot ${tooLate.line.shot} vs ${good.line.shot} m`);
+    assert.ok(tooEarly.line.shot > 2 && tooEarly.line.flyX < good.line.flyX - 4, `shot ${tooEarly.line.shot} m, fly ${tooEarly.line.flyX} m`);
+    assert.ok(tooLate.line.shot < 0.4 * good.line.shot, `shot ${tooLate.line.shot} vs ${good.line.shot} m`);
   }
 });
 
-// Faults the model does not show as instructors describe them. If one of these
-// starts failing, the model has changed: rerun scripts/faults.mjs and revisit
-// the verdict in src/faults.js.
-test('not reproduced as described: overpowering adds no counterflex, early power and a flat hand path do not tail', () => {
+// Faults the model fails to reproduce as casters describe them. If one of
+// these starts failing, the model has changed: rerun scripts/faults.mjs and
+// revisit the verdict in src/faults.js.
+test('open problems: early power, overpowering, a low back cast and a fixed arc with more line', () => {
+  const early = shown('early-power');
+  assert.equal(fault('early-power').verdict, 'not-reproduced');
+  assert.ok(early.line.tailCm < 5 && early.tip.dipCm < clean.tip.dipCm, `tail ${early.line.tailCm} cm, tip dip ${early.tip.dipCm} cm`);
+  assert.ok(early.line.loopHeightCm > clean.line.loopHeightCm + 50);
   const over = shown('overpower');
   assert.equal(fault('overpower').verdict, 'reproduced-differently');
-  assert.ok(over.rod.counterflexCm < clean.rod.counterflexCm + 5, `counterflex ${over.rod.counterflexCm} vs ${clean.rod.counterflexCm} cm`);
-  assert.ok(over.tip.dipCm > clean.tip.dipCm + 8, `tip dip ${over.tip.dipCm} cm`);
-  assert.ok(over.line.loopHeightCm < clean.line.loopHeightCm - 15);
-  for (const id of ['early-power', 'flat-hand-path']) {
-    assert.equal(fault(id).verdict, 'not-reproduced');
-    assert.ok(shown(id).line.tailCm < 5, id);
-  }
+  assert.ok(over.rod.counterflexCm < clean.rod.counterflexCm + 3, `counterflex ${over.rod.counterflexCm} vs ${clean.rod.counterflexCm} cm`);
+  assert.ok(over.tip.dipCm > clean.tip.dipCm + 10, `tip dip ${over.tip.dipCm} cm`);
+  const low = shown('back-cast-low');
+  assert.equal(fault('back-cast-low').verdict, 'not-reproduced');
+  assert.ok(low.back.lowestBehind > 0.5 && low.back.groundBehindM === 0, `lowest behind ${low.back.lowestBehind} m`);
+  const f = fault('fixed-arc-more-line');
+  assert.equal(f.verdict, 'not-reproduced');
+  const long = runCast(f.spec(12));
+  assert.ok(long.line.loopHeightCm < clean.line.loopHeightCm - 20 && long.line.tailCm < 5, `12 m: loop ${long.line.loopHeightCm} cm, tail ${long.line.tailCm} cm`);
 });

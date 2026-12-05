@@ -253,7 +253,9 @@ asked = "Andy, 2026-12-04: “we'll get 240 fps vid from [his dad, the casting i
 relates = ["warp-haul", "fault-gallery", "rod-damping"]
 notes = """
 A GoPro was bought for this. The shot list (camera settings, two framings, thirteen casts) is
-written and published privately; a copy is at notes/gopro-shot-list.html, not yet committed.
+a page in the repo at shot-list/index.html (Andy, 2026-12-04: “Make it a page in git not
+artifact”). The clamped-rod ring-down and a wide 30 ft back cast were moved up after the
+convergence study tied rod damping and air drag to the slow cast.
 The web clips catalogued in notes/casting-video-candidates.md are a survey only.
 """
 done_when = [

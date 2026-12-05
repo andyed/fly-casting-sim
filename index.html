@@ -19,17 +19,39 @@
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream);
       font-family: "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+    /* Readout: four speeds as bars on one 0-40 m/s scale, so they compare at a
+       glance, each with a tick that holds its peak (a stroke's speeds are over
+       in a tenth of a second; the peak is the number worth reading). Rows run
+       in causal order: the rod tip drives the loop, the loop feeds the fly leg. */
     #read { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; background: var(--bg); border-radius: 8px;
-      padding: 8px 10px; font-size: 15px; font-weight: 600; color: var(--muted); line-height: 1.5;
-      font-variant-numeric: tabular-nums; pointer-events: none; }
-    #read b { color: var(--cream); font-weight: 700; display: inline-block; min-width: 4.2em; text-align: right; }
+      padding: 6px 10px; font-size: 16px; font-weight: 600; color: var(--muted); line-height: 22px;
+      font-variant-numeric: tabular-nums; pointer-events: none;
+      display: grid; grid-template-columns: auto 128px 2.6em; column-gap: 8px; align-items: center; }
+    #read .hd { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+    #read .hd b { color: var(--cream); }
+    #read .v { color: var(--cream); font-weight: 700; text-align: right; }
+    #read .trk { position: relative; height: 8px; background: #1d242c; border-radius: 4px; }
+    #read .ref { position: absolute; bottom: -6px; height: 3px; background: #4f7f8e; border-radius: 1px; }
+    #read .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
+    #read .pk { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--cream); }
+    canvas { cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
     /* Own band at the bottom (main.js measures its height). Line hand at the
        left, session controls at the right; on a narrow screen the line hand
        takes its own full-width row of thumb pads. */
     #controls { position: fixed; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex;
       flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .group { display: flex; gap: 6px; align-items: center; }
-    @media (max-width: 560px) { .line { flex: 1 1 100%; } .line button { flex: 1; justify-content: center; } .session { margin-left: auto; } }
+    /* Rod hand and line hand sit together at the left, as the caster's two
+       hands; the session controls at the right. On a narrow screen the two
+       hands take one full-width row of thumb pads. */
+    .hands { display: flex; gap: 14px; align-items: center; }
+    @media (max-width: 640px) {
+      .hands { flex: 1 1 100%; gap: 6px; }
+      .hands .group { flex: 1 1 auto; }
+      .hands button { flex: 1; justify-content: center; padding: 0 6px; }
+      .session { margin-left: auto; }
+    }
     button { font: inherit; font-size: 15px; font-weight: 700; color: var(--cream); background: var(--raised); border: none;
       border-radius: 7px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation;
       display: inline-flex; align-items: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -39,8 +61,7 @@
     kbd { font: 600 12px ui-monospace, "SF Mono", monospace; color: var(--muted); border: 1px solid #3a4450; border-radius: 4px;
       padding: 1px 5px; }
     button[aria-pressed="true"] kbd { color: var(--bg); border-color: var(--bg); }
-    .keys { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
-    @media (hover: none), (pointer: coarse) { kbd, .keys { display: none; } }
+    @media (hover: none), (pointer: coarse) { kbd { display: none; } }
     button[aria-pressed="true"] { background: var(--cream); color: var(--bg); }
     /* Footer row: last line of the control band, so main.js's band measurement
        already reserves its height. Accent on --bg is 11.6:1. */
@@ -53,13 +74,19 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="read"></div>
+  <div id="read" aria-live="off"></div>
   <div id="controls">
-    <div class="group line">
-      <button id="strip" title="Hold to strip line in">Strip <kbd>↑</kbd></button>
-      <button id="shoot" title="Hold to let go of the line">Shoot <kbd>Space</kbd></button>
+    <div class="hands">
+      <div class="group rod" role="group" aria-label="Rod hand">
+        <button id="back" title="One back-cast stroke">◀ Back <kbd>←</kbd></button>
+        <button id="forward" title="One forward-cast stroke">Fwd ▶ <kbd>→</kbd></button>
+        <button id="down" title="Drop the rod to the water">▼ Drop <kbd>↓</kbd></button>
+      </div>
+      <div class="group line" role="group" aria-label="Line hand">
+        <button id="strip" title="Hold to strip line in">Strip <kbd>↑</kbd></button>
+        <button id="shoot" title="Hold to let go of the line">Shoot <kbd>Space</kbd></button>
+      </div>
     </div>
-    <span class="keys" aria-label="Arrow keys cast"><kbd>←</kbd> back <kbd>→</kbd> forward <kbd>↓</kbd> down</span>
     <div class="group session">
       <button id="demo" title="Watch an overhead cast with a shoot">▶ Demo <kbd>D</kbd></button>
       <button id="slow" aria-pressed="false" title="Quarter speed">Slow-mo <kbd>S</kbd></button>

@@ -40,6 +40,9 @@ const btn = {
   shoot: document.getElementById('shoot'),
   slow: document.getElementById('slow'),
   reset: document.getElementById('reset'),
+  back: document.getElementById('back'),
+  forward: document.getElementById('forward'),
+  down: document.getElementById('down'),
 };
 
 let rig;
@@ -52,6 +55,10 @@ let scriptLine = null; // demo's line hand, (t) => mode, until someone takes ove
 let demoEnd = null; // sim time the demo's rod script ends, while it has the rod
 const held = { strip: false, shoot: false }; // the player's line hand
 let kymoCanvas;
+// How far out the strip draws, in metres from the tip: the furthest the fly
+// has been over the strip's history, so the strip is the line and not the
+// empty spool past it. Grows at once, shrinks only on reset.
+let stripReach = 0;
 const loopTrack = []; // recent { t, x } of the loop, for its speed
 const tipTrail = []; // recent { t, x, y } of the rod tip
 const TRAIL_S = 1.0;
@@ -121,10 +128,13 @@ function reset(pose = null) {
   kymoCanvas.height = KYMO_ROWS;
   kymo = kymoCanvas.getContext('2d').createImageData(cols, KYMO_ROWS);
   scriptLine = null;
-  for (let i = 3; i < kymo.data.length; i += 4) kymo.data[i] = 255;
+  // Rows not yet recorded are the page background, so an unfilled history
+  // reads as empty rather than as a black panel.
+  for (let i = 0; i < kymo.data.length; i += 4) kymo.data.set([10, 10, 15, 255], i);
   loopTrack.length = 0;
   tipTrail.length = 0;
   landings.length = 0;
+  stripReach = 0;
   flyUp = false;
 }
 
@@ -259,6 +269,7 @@ function pushKymo(loopNode) {
     if (past && !flyMarked) {
       data.set([240, 226, 160], c * 4); // the fly
       flyMarked = true;
+      stripReach = Math.max(stripReach, (c + 1) * BIN);
     }
   }
   if (loopCol >= 0) data.set([255, 255, 255], loopCol * 4);
@@ -415,6 +426,8 @@ function draw(loopNode) {
     ctx.stroke();
   }
 
+  drawArc(drag !== null || (stroker !== null && rig.time < strokeLit));
+
   // Rod-tip path over the last second, fading with age. Its shape is the
   // casting instructor's diagnostic: a straight path makes a tight loop, a
   // domed path a wide one, a dip a tailing loop.
@@ -447,34 +460,161 @@ function draw(loopNode) {
   }
 
   // Tension strip: x = position along the line from rod tip (left) to fly
-  // (right); time runs down, newest at top.
+  // (right); time runs down, newest at top. Only the line's own reach is
+  // drawn, so the strip's columns are as wide as the screen allows.
   const top = sideBottom;
-  const stripH = stripBottom - sideBottom;
-  ctx.imageSmoothingEnabled = false;
   const pad = 12;
-  ctx.drawImage(kymoCanvas, pad, top + 28, w - pad * 2, stripH - 32);
-  ctx.fillStyle = '#c2cbd0';
+  const imgTop = top + 30;
+  const imgBot = stripBottom - 26;
+  const reach = Math.min(kymo.width * BIN, Math.max(stripReach, lineOutOf(rig) + rig.o.leader) + 0.6);
+  const cols = Math.min(kymo.width, Math.ceil(reach / BIN));
+  ctx.imageSmoothingEnabled = false;
+  if (imgBot - imgTop > 8) ctx.drawImage(kymoCanvas, 0, 0, cols, KYMO_ROWS, pad, imgTop, w - pad * 2, imgBot - imgTop);
   ctx.font = '600 15px system-ui, sans-serif';
   ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#c2cbd0'; // 12:1 on --bg
+  // Title at the left, the colour key at the right: the line's colour is the
+  // quantity the whole picture is about, so it gets a labelled scale.
+  const secs = (KYMO_ROWS / 60).toFixed(0);
+  const narrow = w < 560;
+  const title = narrow ? `Tension · last ${secs} s ↓` : `Line tension, tip → fly · last ${secs} s, newest at top`;
   ctx.textAlign = 'left';
-  // Labels: full on a wide screen, shortened where they would collide.
-  const span = `${(kymo.width * BIN).toFixed(0)} m`;
-  const secs = `${(KYMO_ROWS / 60).toFixed(0)} s`;
-  let left = 'Line tension · rod tip';
-  let right = `${span} out · last ${secs}, newest on top`;
-  if (ctx.measureText(left).width + ctx.measureText(right).width + 24 > w - pad * 2) {
-    left = 'Tension · tip';
-    right = `${span} · ${secs}, newest on top`;
+  ctx.fillText(title, pad, top + 20);
+  const keyW = narrow ? 64 : 110;
+  const hiLbl = `${T_HI} N`;
+  const loLbl = `${T_LO} N`;
+  const hiW = ctx.measureText(hiLbl).width;
+  const loW = ctx.measureText(loLbl).width;
+  const keyX = w - pad - hiW - 8 - keyW;
+  if (keyX - loW - 8 > pad + ctx.measureText(title).width + 16) {
+    for (let px = 0; px < keyW; px++) {
+      const T = T_LO * Math.pow(T_HI / T_LO, px / (keyW - 1));
+      const [r, g, b] = rampColor(T);
+      ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+      ctx.fillRect(keyX + px, top + 9, 1, 12);
+    }
+    ctx.fillStyle = '#c2cbd0';
+    ctx.textAlign = 'right';
+    ctx.fillText(loLbl, keyX - 8, top + 20);
+    ctx.textAlign = 'left';
+    ctx.fillText(hiLbl, keyX + keyW + 8, top + 20);
   }
-  ctx.fillText(left, pad, top + 20);
-  ctx.textAlign = 'right';
-  ctx.fillText(right, w - pad, top + 20);
+  // Distance ticks under the strip, in metres out from the rod tip.
+  const pxPerM = (w - pad * 2) / (cols * BIN);
+  const stepM = pxPerM * 2 >= 44 ? 2 : pxPerM * 5 >= 44 ? 5 : 10;
+  ctx.strokeStyle = '#4b6470';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#c2cbd0';
+  ctx.textAlign = 'center';
+  const maxM = cols * BIN;
+  for (let m = 0; m <= maxM + 1e-6; m += stepM) {
+    const px = pad + m * pxPerM;
+    ctx.beginPath();
+    ctx.moveTo(px, imgBot);
+    ctx.lineTo(px, imgBot + 5);
+    ctx.stroke();
+    const last = m + stepM > maxM;
+    const lbl = m === 0 ? 'tip' : last ? `${m} m` : `${m}`;
+    ctx.textAlign = m === 0 ? 'left' : last && px > w - pad - 30 ? 'right' : 'center';
+    ctx.fillText(lbl, m === 0 ? pad : Math.min(px, w - pad), imgBot + 20);
+  }
+  ctx.textAlign = 'left';
+}
+
+// The casting arc: a caster's clock face around the grip, drawn from the rod
+// on the water (0°) to past the back stop. Its two marks are the stroke's
+// stops (forward at 62°, about 11 o'clock; back at 120°, 1 o'clock), and the
+// bead is where the rod butt points now. It is the drag's mapping made
+// visible: drag right and the bead runs forward round the arc. It brightens
+// while the rod is being driven by hand.
+const ARC_LO = 0;
+const ARC_HI = (140 * Math.PI) / 180;
+const STOPS = [62, 120].map((d) => (d * Math.PI) / 180);
+function drawArc(active) {
+  const cx = sx(pose.hx);
+  const cy = sy(pose.hy);
+  const R = Math.min(110, Math.max(30, view.s * 1.6)); // inside the rod's 2.7 m
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = active ? '#4f7f8e' : '#26343d';
+  ctx.lineWidth = active ? 3 : 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, -ARC_HI, -ARC_LO); // canvas y is down: rod angle a draws at -a
+  ctx.stroke();
+  ctx.strokeStyle = active ? '#9fb4bd' : '#4b6470';
+  ctx.lineWidth = 2;
+  for (const a of STOPS) {
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (R - 6), cy - Math.sin(a) * (R - 6));
+    ctx.lineTo(cx + Math.cos(a) * (R + 6), cy - Math.sin(a) * (R + 6));
+    ctx.stroke();
+  }
+  const a = Math.min(ARC_HI, Math.max(ARC_LO, rig.hand.a));
+  ctx.fillStyle = active ? '#e6e4d2' : '#7d8a92';
+  ctx.beginPath();
+  ctx.arc(cx + Math.cos(a) * R, cy - Math.sin(a) * R, active ? 6 : 4.5, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 // ---- loop -------------------------------------------------------------------
 
-function fmt(v, u) {
-  return `<b>${Number.isFinite(v) ? v.toFixed(1) : '–'}</b> ${u}`;
+// Readout: line out as a header, then four speeds as bars on one shared
+// 0-40 m/s scale with a peak-hold tick each. The number is the held peak:
+// a stroke's top speeds last a tenth of a second, too short to read live.
+// The rod tip's track carries the 22-26 m/s band of filmed casts
+// (docs/models.md), so a hand-made stroke can be judged against it.
+const V_MAX = 40;
+const HOLD_S = 4; // the peak holds long enough to read after the fly lands, then falls
+const FALL = 12; // m/s per second
+const READ_ROWS = [
+  ['tip', 'rod tip', [22, 26]],
+  ['loop', 'loop', null],
+  ['leg', 'fly leg', null],
+  ['fly', 'fly', null],
+];
+const meter = {};
+{
+  const hd = document.createElement('div');
+  hd.className = 'hd';
+  hd.innerHTML = '<span>line <b id="r-out"></b> m</span><span>peak m/s</span>';
+  read.append(hd);
+  for (const [k, label, ref] of READ_ROWS) {
+    const l = document.createElement('span');
+    l.textContent = label;
+    const trk = document.createElement('div');
+    trk.className = 'trk';
+    if (ref) {
+      const r = document.createElement('div');
+      r.className = 'ref';
+      r.style.left = `${(ref[0] / V_MAX) * 100}%`;
+      r.style.width = `${((ref[1] - ref[0]) / V_MAX) * 100}%`;
+      trk.append(r);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const pk = document.createElement('div');
+    pk.className = 'pk';
+    trk.append(bar, pk);
+    const v = document.createElement('span');
+    v.className = 'v';
+    read.append(l, trk, v);
+    meter[k] = { bar, pk, v, peak: 0, at: -Infinity, shown: '' };
+  }
+}
+const outEl = document.getElementById('r-out');
+const pct = (v) => `${(Math.min(V_MAX, Math.max(0, v)) / V_MAX) * 100}%`;
+function put(k, v, t) {
+  const m = meter[k];
+  const live = Number.isFinite(v) ? v : 0;
+  if (live >= m.peak) {
+    m.peak = live;
+    m.at = t;
+  } else if (t - m.at > HOLD_S) {
+    m.peak = Math.max(live, m.peak - FALL / 60);
+  }
+  m.bar.style.width = pct(live);
+  m.pk.style.left = pct(m.peak);
+  const txt = m.peak >= 0.05 ? m.peak.toFixed(1) : '–';
+  if (txt !== m.shown) m.v.textContent = m.shown = txt;
 }
 
 let last = performance.now();
@@ -523,12 +663,13 @@ function frame(now) {
     for (let i = loopNode; i < rig.n; i++) sum += speed(rig, i);
     legV = sum / (rig.n - loopNode);
   }
-  read.innerHTML =
-    `rod tip ${fmt(speed(rig, rig.tip), 'm/s')}<br>` +
-    `fly ${fmt(speed(rig, rig.n - 1), 'm/s')}<br>` +
-    `loop ${fmt(loopV, 'm/s')}<br>` +
-    `fly leg ${fmt(legV, 'm/s')}<br>` +
-    `line out <b>${lineOutOf(rig).toFixed(1)}</b> m`;
+  const simT = rig.time;
+  put('tip', speed(rig, rig.tip), simT);
+  put('loop', loopV, simT);
+  put('leg', legV, simT);
+  put('fly', speed(rig, rig.n - 1), simT);
+  const out = lineOutOf(rig).toFixed(1);
+  if (outEl.textContent !== out) outEl.textContent = out;
   fitWorld();
   draw(loopNode);
   requestAnimationFrame(frame);
@@ -539,7 +680,9 @@ function frame(now) {
 btn.demo.onclick = () => startDemo();
 
 let stroker = null;
+let strokeLit = 0; // sim time until which a keyed stroke lights the arc
 function stroke(kind) {
+  strokeLit = rig.time + 1.2;
   scriptLine = null;
   demoEnd = null;
   if (!stroker) {
@@ -550,6 +693,7 @@ function stroke(kind) {
   stroker.command(kind, rig.time);
 }
 btn.reset.onclick = () => reset();
+for (const kind of ['back', 'forward', 'down']) btn[kind].onclick = () => stroke(kind);
 btn.slow.onclick = () => {
   slow = !slow;
   btn.slow.setAttribute('aria-pressed', String(slow));
@@ -613,6 +757,7 @@ canvas.addEventListener('pointerdown', (e) => {
   sv.st.t = rig.time;
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
   drag = { id: e.pointerId, x0: e.clientX, a0: rig.hand.a, sv };
+  canvas.classList.add('dragging');
   scriptLine = null;
   demoEnd = null;
 });
@@ -622,7 +767,10 @@ canvas.addEventListener('pointermove', (e) => {
   drag.sv.setTarget(drag.a0 - (e.clientX - drag.x0) * gain);
 });
 const endDrag = (e) => {
-  if (drag && e.pointerId === drag.id) drag = null;
+  if (drag && e.pointerId === drag.id) {
+    drag = null;
+    canvas.classList.remove('dragging');
+  }
 };
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);

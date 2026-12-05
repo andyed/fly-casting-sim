@@ -589,11 +589,14 @@ function setHeld(rig) {
 // Advance dt seconds. `handAt(t)` returns { x, y, a } for absolute time t.
 //
 // The rod and the line are stepped separately each substep. A tapered blank
-// is far stiffer than a fly line, and one XPBD pass per step under-converges
-// a stiff chain (the rod comes out soft: its static sag depends on the step
-// count). So the rod gets `rodSubsteps` inner steps per line step, with the
-// line's pull at the tip as an external force; the line then sees the tip
-// as a moving anchor. The rod has 13 nodes, so this is cheap.
+// is far stiffer than a fly line, so the rod gets `rodSubsteps` inner steps
+// per line step, which it needs to stay stable and to resolve its own
+// dynamics, with the line's pull at the tip as an external force; the line
+// then sees the tip as a moving anchor. The rod's step also sets how stiff it
+// is: the damping term softens the static bend in proportion to `rodDamping`
+// times that step, so at the defaults the rod delivers 0.89 to 0.93 of its
+// written EI, and all of it at zero damping. The rod has 13 nodes, so this
+// is cheap.
 export function step(rig, dt, handAt) {
   const { o, tip, tension } = rig;
   const subs = o.substeps;

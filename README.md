@@ -43,7 +43,7 @@ Where the fly touches down, a tick on the water gives the distance from the cast
 
 One particle chain runs from the butt of the rod to the fly, stepped with XPBD and small steps.
 
-- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts the original computed rod. It takes 16 inner steps per line step, because a stiff chain under-converges otherwise.
+- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts the original computed rod. It takes 16 inner steps per line step; its damping term softens it by an amount that depends on that step count, so the stiffness fit holds at 16.
 - **Line**: a near-inextensible tapered chain with separate normal and tangential air drag, after Robson's lumped-mass line and Gatti-Bono and Perkins's tapered line. The first 30 ft weigh 140 grains, the AFTMA 5-weight standard.
 - **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out, against one 2 g lump of line and a guessed guide friction. Segments split and merge at the tip so the chain keeps its resolution. A running line threaded through the guides, a line hand that slows to rest, and a release as the rod passes straight are options, off by default.
 - **Hand**: kinematic. It is a grip with a position and an angle and no arm, and it does not yield to the rod.

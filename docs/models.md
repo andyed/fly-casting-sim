@@ -19,7 +19,7 @@ The page draws the loop as a wave. Tension carries it: a transverse disturbance 
 ## What the sim computes
 
 - **One particle chain**, butt to fly, stepped with XPBD (Macklin et al., "small steps"): distance constraints along the chain, angle constraints for bending, quadratic drag split into normal (C_n = 1.0) and tangential (C_t = 0.02) parts and applied semi-implicitly. Both coefficients are guesses.
-- **The rod gets its own inner steps.** A tapered blank is far stiffer than a fly line, and one constraint pass per step under-converges a stiff chain. Held level, the rod sags 13.4 cm with one inner step per line step, 5.4 cm with 16 and 5.1 cm with 64, so 16 is close to converged but the sag is still creeping down. The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
+- **The rod gets its own inner steps.** Held level, the rod sags 13.4 cm with one inner step per line step, 5.4 cm with 16 and 5.1 cm with 64, so the sag is still falling at 64. The cause is the damping term, whose softening of the static bend is proportional to the damping constant times the rod's time step; with damping at zero the rod's first mode is the same from 8 steps up (a convergence study, not yet in the repo). The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
 - **Rod damping is one constant**, `rodDamping` = 0.012 s, an XPBD bending damping proportional to stiffness. It is a guess and it is too high (see "What it gets wrong").
 - **The line hand moves line through the tip.** The first segment past the tip stretches or shrinks as line feeds, and splits in two past 1.5 normal lengths or merges with the next below 0.5, so the chain keeps its resolution. Each node carries its distance from the fly line's front end, so mass and diameter follow the real taper as line comes and goes. Line beyond the 9.1 m head is thin running line (0.35 g/m, 0.9 mm).
   - *Strip* pulls line in at 1.5 m/s (reached in 0.08 s), down to 1 m out; the leader knot doesn't pass the tip-top.
@@ -115,6 +115,8 @@ Ekander measured a 9 ft 5-weight (ELN 5.0) on a bench: held level by the handle,
 | Top section alone, 20.39 g | 85.3 mm | 13.9 mm | 84.9 mm |
 | First clamped mode | 3.17 Hz | 3.18 Hz | 3.22 Hz |
 
+The fitted rod's agreement with the bench is agreement on the quantities its stiffness was fitted to. It shows the fit converged and is not an independent test.
+
 The first-mode row is `scripts/rod-bench.mjs`'s own count: zero crossings over 2 s at 1/240 s steps after a 0.3 m/s flick. `scripts/figures.mjs` counts over 1 s at 1/120 s steps and gets 3.1 Hz for the fitted rod. The two are the same rod timed two ways.
 
 The original rod matched the first mode by coincidence: its tip is both too stiff (about 2.5 times, at the lightest load) and too heavy (about twice the mass in the top section). The fitted rod's tip angles read 4 to 6° shallow, probably because the model measures the angle across its last 21 cm segment. Section lengths aren't on Ekander's page; they are taken as 0.685 m, a four-piece 9 ft rod's.
@@ -123,33 +125,36 @@ The original rod matched the first mode by coincidence: its tip is both too stif
 
 ## Against published measurements
 
-The published values below come from our notes on each source, not from a fresh reading. Where a value was read from a graph or a table image, the row says so.
+Løvoll and Borger's Tables 1 and 2 were read in full in the reprint attached to the FFI Fly Casting Mechanics Team's 2025 paper, and are transcribed in `essay/lever.json` beside the model's values (`node scripts/lever.mjs`). The other published values come from our notes on each source. Where a value was read from a graph, the row says so.
 
 | Quantity | Standard cast, 9 m of line + 2.7 m leader | Published | Source |
 |---|---|---|---|
-| Rod-straight to full counterflex | 0.05 s | 0.048 to 0.060 s | Løvoll & Borger, four casts, about 10 m of line and leader (Table 1, read from the table image) |
-| Tip speed peak against rod-straight | within one 1/480 s sample | 0.01 to 0.02 s before | Løvoll & Borger (stated) |
+| Ideal rigid lever's peak speed, as a share of tip speed at rod-straight | 88% (82 to 94% over the fifteen strokes) | 83 to 89% | Løvoll & Borger, four casts, 10 m of line and leader (Table 2) |
+| Peak butt rotation to rod-straight | 0.13 s | 0.117 to 0.159 s | Løvoll & Borger (Table 1) |
+| Deepest bend (minimum chord) to rod-straight | 0.09 s | 0.072 to 0.093 s | Løvoll & Borger (Table 1) |
+| Rod-straight to full counterflex | 0.05 s | 0.048 to 0.060 s | Løvoll & Borger (Table 1) |
+| Tip speed at full counterflex | under 2 m/s | 5 to 7 m/s | Løvoll & Borger (Table 1) |
+| Tip speed peak against rod-straight | 0.003 s before | 0.01 to 0.02 s before | Løvoll & Borger (stated) |
 | Tip speed at rod-straight | 19.7 m/s | 22 to 26 m/s | Løvoll & Borger (Table 1) |
 | Peak butt rotation | 344 °/s | about 380 °/s at about 10 m (Løvoll & Borger, graph); 230 °/s at 7.6 m and 410 °/s at 12.2 m (Anderson, Perkins & Richards, stated); about 310 °/s at 12.5 m (Ekander's replay of a measured cast, graph) | as named |
 | Back stop to forward stop | 1.74 s | 1.10 s at 12.5 m (Ekander, stated); about 1.1 s at 7.6 m and about 1.3 s at 12.2 m (Anderson, Perkins & Richards, graph) | as named |
 | Forward stroke starts, against back-cast turnover | 0.12 s after | about 0.23 s before (Ekander's replay, graph) | as named |
-| Butt rebound after the stop | none (the grip is kinematic) | 30 to 40% of peak turning rate (graphs in Løvoll & Borger and Anderson, Perkins & Richards) | as named |
 | Loop height | 0.9 m (0.8 to 1.0 m over the fifteen strokes) | about 20 cm at 7.6 m, about 40 cm at 12.2 m, robot replay of an expert's strokes (Anderson, Perkins & Richards, stated) | as named |
 
-The stop-to-counterflex timing and the peak rotation agree with measurement. The cycle is too slow, the tip too slow at rod-straight and the loop too tall.
+The model agrees with the films on the lever's share of tip speed and on the timing of the stop: peak rotation, deepest bend and counterflex. It misses on speed. The tip is slow at rod-straight and at every earlier event, it has nearly stopped at full counterflex where filmed tips are still moving, the cycle is too slow and the loop too tall.
 
 ## What it gets wrong
 
 - **The standard cast is slow.** See the table above. Its pause is as long as the sim's back cast takes to unroll. The likeliest cause is the line's air drag, whose coefficients are guesses; this is to be checked against 240 fps video.
 - **The standard cast is narrow in power.** At 0.7 of its power the fly leg drops 8 cm below the rod leg; at 1.3 times the line lands 0.86 straight.
 - **The back cast runs low.** The fly comes within 10 cm of the water behind the caster, and touches it when the pause is 0.08 s longer.
-- **The hand does not yield.** It has no arm and no rebound at the stop. A hand that gives would need the grip's reaction force and moment from `src/rodline.js` (the note at the bottom of `src/caster.js`).
-- **Rod damping is too high.** With no line the rod's damping ratio is 0.12 to 0.13 and it is nearly still after three cycles. No measured damping ratio for a graphite fly rod was found; Ekander's bench timing counted 30 cycles, which implies about 0.02. The constant also softens the static bend, so the bench fit absorbed it, and lowering it means refitting the stiffness.
+- **The hand does not yield.** It has no arm and it does not give at the stop. A hand that gives would need the grip's reaction force and moment from `src/rodline.js` (the note at the bottom of `src/caster.js`).
+- **Rod damping is too high.** With no line the rod's damping ratio is 0.12 to 0.13 and it is nearly still after three cycles. Ekander's bench timing counted 30 cycles, which puts an upper bound on a real rod's damping, well below the model's, and gives no value. No measured decay rate for a graphite fly rod was found. The constant also softens the static bend, so the bench fit absorbed it, and lowering it means refitting the stiffness.
 - **Counterflex does not grow with power.** From 0.6 to 2 times the standard power the tip's deflection under load rises from 89 to 127 cm and counterflex falls from 58 to 43 cm. By rod-straight the line has taken most of the energy stored in the bend. On the earlier cast with no line on the rod, counterflex grew with power (70 to 114 cm).
 - **A haul loses distance at 9 m.** Stripping at 3 m/s through the last 0.22 s of the forward stroke raises peak fly speed from 28.0 to 31.5 m/s, and with the same shoot the fly lands 2.0 m shorter than without the haul (1 of 15 strokes farther). About 0.3 m is line pulled in and not shot back; the rest is a layout that falls from 0.93 to 0.78 straight. The cause is not established. On the earlier cast the loss was 1.3 m, the running-line model cut it to 0.6 m, and at 12 m of line, where that cast failed without a haul (0.35 straight), the haul gained 4.5 to 4.9 m on 15 of 15 strokes and left the line 0.62 to 0.70 straight. None of that has been rerun on the standard cast.
 - **Little line shoots.** Letting go 0.05 or 0.10 s after the forward stop, for 0.3 s, shoots 0.5 or 0.4 m and lands the fly 0.43 or 0.36 m farther on average (13 or 14 of 15 strokes). Letting go at the stop, about 0.04 s before the rod is straight, shoots 1.4 m and lands 1.12 m shorter (4 of 15 farther). Letting go 0.05 s before the stop lands 5.6 m short, and 0.1 s before collapses the cast (9.5 m short). From 0.2 s after, almost nothing shoots.
 - **Nothing lays out past about 12 m of line.** The 12 m stroke is reused beyond 12 m, and at 15 and 18 m the line does not lay out.
-- **The stiffest rod in the essay's sweep is under-resolved.** At four times the stiffness the rod sags held level as one about 3.2 times as stiff would.
+- **The rod is softer than its table.** The damping term softens the static bend in proportion to the damping constant times the rod's time step. As shipped the rod delivers 0.89 to 0.93 of the stiffness written in its table, and the essay's nominal 0.25, 0.5, 2 and 4 times rods deliver about 0.27, 0.53, 1.83 and 3.12 times the model rod's stiffness (a convergence study, not yet in the repo). The bench fit below holds only at 16 rod steps and this damping.
 - **Fault runs are out of date.** `src/faults.js` and `faults/` define seventeen casting faults as departures from the earlier cast. They are being redone as departures from the standard cast.
 
 ## Not modelled yet
@@ -167,7 +172,9 @@ The rear taper, wind, three dimensions (curve and reach casts, mends), the water
 - [Ekander, Perkins & Richards 2025, Sports Engineering](https://doi.org/10.1007/s12283-024-00482-4)
 - [Ekander, Verification fly rod](https://www.willmanco.se/verif_rod.htm): the bench measurements the rod is fitted to.
 - [Ekander, 50 ft overhead reference cast](http://www.willmanco.se/50ft_oh_ref.htm): a simulated stroke matched to a measured cast by B. Richards. Half cycle stated; the start of the next stroke and the peak rotation read from graphs.
-- [Løvoll & Borger, The Rod & The Cast](https://www.sexyloops.com/articles/rodcast.shtml): 500 fps video of four casts. Event times and tip speeds read from its Table 1; turning rates read from its graph.
+- [FFI Fly Casting Mechanics Team, "Is a Fly Rod Primarily a Spring or a Lever?", The Loop, Fall 2025](https://content.osgnetworks.tv/flyfisherman/content/photos/Loop-spring-lever.pdf), with reprints of Mosser & Buchman, "The Dynamics of a Flycast" (The Flyfisher, Fall 1980) and Løvoll & Borger. Read in full.
+- [Løvoll & Borger, The Rod & The Cast (2006)](https://www.sexyloops.com/articles/rodcast.shtml): 500 fps video of four casts. Tables 1 and 2 read in the FFI reprint; values from its figures read by eye.
+- [Field, "Rewriting Fly Rod Loading", Fly Fisherman, 2026](https://www.flyfisherman.com/editorial/rewriting-rod-loading-biblio/558310): what the bend is for, ranked.
 - [Anderson, Perkins & Richards 2006, Quantitative understanding of the fly casting stroke through measurements and robotic casting, Sports Engineering 9, 97–106](https://doi.org/10.1007/BF02844862): rate-gyro records of an expert's strokes. Peak rotation and loop size stated; cycle time and rebound read from graphs.
 - Kyte & Moran, "Fly Casting: Substance & Style", American Angler 2000 (FFF reprint 2008): rod-butt rotation of 78° on a 35 ft cast and 133° at about 90 ft, seven expert casters. `src/caster.js` offers this as one rule for scaling the arc with line length; the standard cast does not use it.
 - [Arden, Shooting line, Sexyloops](https://www.sexyloops.com/flycasting/tshootline.shtml): the instructors' release rule (at rod-straight, never during the stroke). Read in summary.

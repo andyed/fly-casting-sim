@@ -75,6 +75,9 @@ export function runCaster(opts = {}, { rig = {}, noGravity = false } = {}) {
   // 0.5 m behind the hand's rest position): its lowest point, and its mean
   // height, frame by frame from the back stop.
   let lowAfterStop = Infinity;
+  // Launch directions: the fly leg's mean velocity over the first half of each
+  // unroll, and the line from the rod tip to the loop's front half way through.
+  let bVx = 0, bVy = 0, fVx = 0, fVy = 0, backApexDeg = NaN, fwdApexDeg = NaN, tipYAtTurn = NaN, flyYFwdTurn = NaN, tipYFwdTurn = NaN;
   let lowToPower = Infinity, lowToStop = Infinity, highMean = -Infinity, meanAtPower = NaN, meanFirst = NaN, tApex = NaN, flyYAtTurn = NaN, tipYAtBackStop = NaN, wave = 0;
   const loops = [];
   const endT = c.end + 1.5; // as figures.mjs; then on until the fly is down
@@ -110,12 +113,24 @@ export function runCaster(opts = {}, { rig = {}, noGravity = false } = {}) {
     }
     if (before < tPower && r.time >= tPower) atPower = { unroll: backUnroll(r), flyVx: r.vx[n - 1], flySpeed: fv };
     // Back cast turnover: the first frame the fly is the farthest thing back.
-    if (Number.isNaN(tTurn) && r.time > c.stops.back && r.time < stop && backUnroll(r) >= 0.999) { tTurn = r.time; flyYAtTurn = y[n - 1]; }
+    if (Number.isNaN(tTurn) && r.time > c.stops.back && r.time < stop && backUnroll(r) >= 0.999) { tTurn = r.time; flyYAtTurn = y[n - 1]; tipYAtTurn = y[tip]; }
+    if (Number.isNaN(tTurn) && r.time > c.stops.back && r.time < stop) {
+      const u = backUnroll(r);
+      let front = tip;
+      for (let i = tip + 1; i < n; i++) if (x[i] < x[front]) front = i;
+      if (u > 0.05 && u <= 0.5) for (let i = front; i < n; i++) { bVx += r.vx[i]; bVy += r.vy[i]; }
+      if (u >= 0.5 && Number.isNaN(backApexDeg)) backApexDeg = Math.atan2(y[front] - y[tip], -(x[front] - x[tip])) * DEG;
+    }
     const dt = r.time - stop;
-    if (dt > 0 && y[n - 1] > 0.05) turnover = Math.max(turnover, Math.hypot(x[n - 1] - x[tip], y[n - 1] - y[tip]) / len);
+    if (dt > 0 && y[n - 1] > 0.05) {
+      const to = Math.hypot(x[n - 1] - x[tip], y[n - 1] - y[tip]) / len;
+      if (to > turnover) { turnover = to; flyYFwdTurn = y[n - 1]; tipYFwdTurn = y[tip]; }
+    }
     if (dt > 0 && dt < 1.5) {
       const g = loopGeometry(r);
       if (g) loops.push({ dt, ...g });
+      if (g && g.progress > 0.05 && g.progress <= 0.5) for (let i = g.front; i < n; i++) { fVx += r.vx[i]; fVy += r.vy[i]; }
+      if (g && g.progress >= 0.5 && Number.isNaN(fwdApexDeg)) fwdApexDeg = Math.atan2(y[g.front] - y[tip], x[g.front] - x[tip]) * DEG;
       if (g && dt > 0.03 && dt < 0.5 && g.rodLegWave != null) wave = Math.max(wave, g.rodLegWave);
     }
   }
@@ -198,6 +213,16 @@ export function runCaster(opts = {}, { rig = {}, noGravity = false } = {}) {
     backClearAfterStop: Number.isFinite(lowAfterStop) ? lowAfterStop : NaN,
     backLaunchDeg: backLaunch, backTipSpeed: bv, tipYAtBackStop, flyYAtTurnover: flyYAtTurn, backUnrollTime: tTurn - c.stops.back,
     rodLegWaveCm: wave * 100,
+    // Trajectory. Back cast: degrees above level, going back (0 is straight
+    // back, + rising). Forward cast: degrees above level, going forward (- is
+    // aimed down). `oppositeDeg` is their sum: 0 when the two casts are in line
+    // (the 180-degree rule), + when the pair is tilted open upward.
+    backFlyLegDeg: bVx || bVy ? Math.atan2(bVy, -bVx) * DEG : NaN, backApexDeg,
+    fwdFlyLegDeg: fVx || fVy ? Math.atan2(fVy, fVx) * DEG : NaN, fwdApexDeg,
+    oppositeDeg: (bVx || bVy) && (fVx || fVy) ? Math.atan2(bVy, -bVx) * DEG + Math.atan2(fVy, fVx) * DEG : NaN,
+    // Heights where each cast straightens: the fly at back-cast turnover against
+    // the rod tip then, and the fly when the forward cast is at its straightest.
+    backStraightenAboveTip: flyYAtTurn - tipYAtTurn, flyYAtFwdTurnover: flyYFwdTurn, tipYAtFwdTurnover: tipYFwdTurn,
     backStraight: back?.straight ?? NaN, backFlySpeed: back?.flySpeed ?? NaN, backFlyVx: back?.flyVx ?? NaN, backLowY: back?.lowY ?? NaN, backReach: minFlyX,
     tailCm: tail * 100, tailEarlyCm: tailEarly * 100, tailFrames, flyLegDipCm: flyLegDip * 100,
     loopCm: loop == null ? NaN : loop * 100, loopFrames: mid.length,

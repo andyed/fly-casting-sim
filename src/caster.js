@@ -183,6 +183,22 @@ export const REFERENCE = {
   12: { lineOut: 12, scaling: 'none', pause: 0.979, power: 0.396, backPower: 1.331, back: 119.289, fwd: 48.734, travel: 0.374, backTravel: 0.579, travelPeak: 0.629, rotationPeak: 0.847, rotationDelay: 0.08, backRotationDelay: 0.171, drift: 6.193, driftTravel: 0.058, backPath: 126.211, backBow: 0.286, fwdPath: 6.891, handBow: -0.017, lift: 21.366, followDelay: 0.042 },
 };
 
+// Level casts: the same search with the trajectory held to a standard overhead
+// cast (scripts/backcast-search.mjs --level --clear=1): back cast launched
+// between level and 20 degrees up, forward cast in line with it and aimed
+// level to slightly down, forward stop between 55 and 70 degrees, the back
+// cast straightening near rod-tip height, nothing behind the caster below 1 m.
+// REFERENCE above keeps its back cast up by throwing it skyward (a steeple
+// cast: 24 degrees up, the fly turning over 9 m high). These are NOT what
+// standardCast uses. Not every term is met: at 9 m the tip path dips 3 to 11 cm
+// and the margin over 1 m after the stop is 8 cm; at 10.5 m the power comes on
+// with the back cast 0.65 to 0.78 unrolled. Figures: scripts/cast-strobe.mjs.
+export const REFERENCE_LEVEL = {
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.849, power: 0.876, backPower: 1.46, back: 109.982, fwd: 56.556, travel: 0.142, backTravel: 0.179, travelPeak: 0.489, rotationPeak: 0.742, rotationDelay: 0.055, backRotationDelay: 0.06, drift: 0.604, driftTravel: 0.111, backPath: 165.56, backBow: 0.249, fwdPath: -20.961, handBow: 0.259, lift: 29.267, followDelay: 0 },
+  9: { lineOut: 9, scaling: 'none', pause: 0.932, power: 0.701, backPower: 1.519, back: 110.732, fwd: 55, travel: 0.493, backTravel: 0.5, travelPeak: 0.599, rotationPeak: 0.762, rotationDelay: 0, backRotationDelay: 0.192, drift: 0, driftTravel: 0.082, backPath: 178.763, backBow: 0.116, fwdPath: -3.216, handBow: 0.231, lift: 29.918, followDelay: 0.001 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 0.543, power: 0.32, backPower: 0.983, back: 124.981, fwd: 56.598, travel: 0.288, backTravel: 0.335, travelPeak: 0.584, rotationPeak: 0.868, rotationDelay: 0.001, backRotationDelay: 0.04, drift: 12.599, driftTravel: 0.101, backPath: 114.684, backBow: 0.01, fwdPath: -34.715, handBow: 0.148, lift: 22.247, followDelay: 0.036 },
+};
+
 // Travel and arc for a length of line.
 //   'travel': the instructor's rule. More line, the same arc and force, over
 //             a longer hand path: travel grows in proportion to the line.

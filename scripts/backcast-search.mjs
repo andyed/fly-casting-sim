@@ -2,7 +2,11 @@
 // its back cast up. The first search (scripts/caster-reference.mjs) scored
 // nothing about the back cast's height and bought a clean forward loop with a
 // back cast that falls; this one adds the back cast to the score.
-//   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clearAfter=1]
+//   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clear=2] [--clearAfter=1]
+//                                    [--level] [--rounds15=5] [--kids15=16]
+// --rounds15 adds rounds of refinement scored on all fifteen strokes; without
+// it the search refines on the 3 x 3 family and only its best six strokes are
+// run on the fifteen (that is how the first back-cast presets were found).
 //   node scripts/backcast-search.mjs --line=7.5 --start=@stroke.json [--sigma=0.1]
 //   node scripts/backcast-search.mjs --check [--lengths=6,9,12] [--all] [--v1] [--rig=@options.json]
 // --rig passes makeRig options to every cast, so the search and the check run
@@ -39,9 +43,17 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { makePool, FAMILY, FAMILY15, withFamily, stats, defaultJobs } from './caster-pool.mjs';
 
-export const CLEAR = 2.0; // m
+export let CLEAR = 2.0; // m; --clear sets it
+// --level: the trajectory terms as well (see levelCost), and the forward stop
+// held between 55 and 70 degrees (10:50 to 11:20 on the repo's clock, where
+// 11 o'clock is 60 and 12 is 90).
+let LEVEL = false;
 
 export const dimsFor = (L) => ({
+  ...BASE_DIMS(L),
+  ...(LEVEL ? { fwd: [55, 70] } : {}),
+});
+const BASE_DIMS = (L) => ({
   pause: [0.04 * L, 0.17 * L],
   power: [0.3, 1.2],
   backPower: [0.5, 1.8],
@@ -95,6 +107,24 @@ export function cost(m) {
   // Inside the human limits: a stroke the limits stretch no longer answers to
   // its own power, so the family would not be testing it.
   c += 200 * pos(m.stretch - 1.02);
+  if (LEVEL) c += levelCost(m);
+  return c;
+}
+// A standard overhead cast, not a steeple cast: the back cast launched between
+// level and 20 degrees up (by the fly leg's travel and by the line from the
+// tip to the loop's front), the forward cast in line with it to within 15
+// degrees and aimed level to 10 degrees down, the back cast straightening
+// within a metre of rod-tip height, the leader turning over between eye
+// height (1.6 m) and 4.5 m, and peak butt rotation under about 410 deg/s.
+export function levelCost(m) {
+  const band = (v, lo, hi, w, miss = 30) => (Number.isFinite(v) ? w * (pos(lo - v) + pos(v - hi)) : miss);
+  let c = 0;
+  c += band(m.backFlyLegDeg, 0, 20, 3) + band(m.backApexDeg, 0, 20, 3);
+  c += band(m.oppositeDeg, -15, 15, 3);
+  c += band(m.fwdFlyLegDeg, -10, 0, 3);
+  c += band(m.backStraightenAboveTip, -1, 1, 20);
+  c += band(m.flyYAtFwdTurnover, 1.6, 4.5, 20);
+  c += 0.2 * pos(m.rotPeak - 410);
   return c;
 }
 export const famScore = (rows, power) => {
@@ -104,12 +134,14 @@ export const famScore = (rows, power) => {
   return mean + 0.5 * (Math.max(...cs) - mean) + 150 * pos(-mg) + 4 * power;
 };
 
-export const KEYS = ['backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
+export const KEYS = ['backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg', 'oppositeDeg', 'backStraightenAboveTip', 'flyYAtFwdTurnover', 'backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
 const r3 = (v) => Number(v.toFixed(3));
 export const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
 
-export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clearAfter = CLEAR, log = () => {} }) {
+export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, log = () => {} }) {
+  CLEAR = clear;
   CLEAR_AFTER = clearAfter;
+  LEVEL = level;
   const DIMS = dimsFor(L);
   const NAMES = Object.keys(DIMS);
   const FIXED = { lineOut: L, scaling: 'none' };
@@ -154,11 +186,25 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
     log(`round ${round + 1}: sigma ${sigma.toFixed(3)}, best ${evaluated[0].score.toFixed(1)}`);
     sigma *= 0.84;
   }
-  // The best few over the fifteen strokes.
-  const top = evaluated.slice(0, finalists);
-  const rows = await pool.all(top.flatMap((e) => FAMILY15.map((f) => task(e.p, f))));
-  const final = top.map((e, i) => { const fam = rows.slice(i * 15, i * 15 + 15); return { p: e.p, score: famScore(fam, e.p.power), fam }; }).sort((a, b) => a.score - b.score);
+  // The best few over the fifteen strokes, then (rounds15 > 0) more rounds of
+  // refinement scored on all fifteen.
+  const final = [];
+  const eval15 = async (list) => {
+    const rows = await pool.all(list.flatMap((p) => FAMILY15.map((f) => task(p, f))));
+    list.forEach((p, i) => { const fam = rows.slice(i * 15, i * 15 + 15); final.push({ p, score: famScore(fam, p.power), fam }); });
+    final.sort((a, b) => a.score - b.score);
+  };
+  await eval15(evaluated.slice(0, finalists).map((e) => e.p));
   log(`fifteen strokes: best ${final[0].score.toFixed(1)}`);
+  sigma = Math.max(sigma, 0.03);
+  for (let round = 0; round < rounds15; round++) {
+    const elites = final.slice(0, 3);
+    const list = [];
+    for (let i = 0; i < kids15; i++) list.push(mutate(elites[i % elites.length].p, sigma));
+    await eval15(list);
+    log(`fifteen, round ${round + 1}: sigma ${sigma.toFixed(3)}, best ${final[0].score.toFixed(1)}`);
+    sigma *= 0.85;
+  }
 
   // Pareto front over every stroke that had the 3 x 3 family: worst clearance
   // (up), worst tail (down), mean loop (down), mean distance (up).
@@ -166,7 +212,19 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
     .filter((a) => a.layout >= 0.8); // casts that land in a heap are not on any front worth showing
   const dom = (b, a) => b.clear >= a.clear && b.tail <= a.tail && b.loop <= a.loop && b.flyX >= a.flyX && (b.clear > a.clear || b.tail < a.tail || b.loop < a.loop || b.flyX > a.flyX);
   const front = pts.filter((a) => !pts.some((b) => b !== a && dom(b, a))).sort((a, b) => b.clear - a.clear);
-  return { line: L, seed: SEED, rig: rig ?? null, casts: N1 + evaluated.length * FAMILY.length + top.length * 15, strokes: evaluated.length, best: brief(final[0]), next: final.slice(1, 3).map(brief), pareto: front.map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Number(v.toFixed(2))]))) };
+  // Back-cast angle against clearance, over the strokes whose forward cast is
+  // clean (worst tail under 5 cm, worst layout 0.88, back cast at least 0.9
+  // unrolled at power-on): for each band of launch angle, the best worst-case
+  // clearance found, before the stop and after it.
+  const all = [...evaluated, ...final].map((e) => { const st = stats(e.fam, ['backFlyLegDeg', 'backClear', 'backClearAfterStop', 'tailEarlyCm', 'layout', 'backUnrollAtPower', 'backStraightenAboveTip', 'fwdFlyLegDeg', 'halfCycle']); return { deg: st.backFlyLegDeg.mean, clear: st.backClear.min, after: st.backClearAfterStop.min, tail: st.tailEarlyCm.max, layout: st.layout.min, unroll: st.backUnrollAtPower.min, aboveTip: st.backStraightenAboveTip.mean, fwdDeg: st.fwdFlyLegDeg.mean, half: st.halfCycle.mean }; });
+  const curve = [];
+  for (let lo = -10; lo < 40; lo += 5) {
+    const inBand = all.filter((a) => a.deg >= lo && a.deg < lo + 5);
+    const clean = inBand.filter((a) => a.tail < 5 && a.layout >= 0.88 && a.unroll >= 0.9);
+    const best = clean.sort((a, b) => Math.min(b.clear, b.after) - Math.min(a.clear, a.after))[0];
+    curve.push({ band: `${lo} to ${lo + 5}`, strokes: inBand.length, clean: clean.length, best: best ? Object.fromEntries(Object.entries(best).map(([k, v]) => [k, Number(v.toFixed(2))])) : null });
+  }
+  return { line: L, seed: SEED, rig: rig ?? null, curve, casts: N1 + evaluated.length * FAMILY.length + final.length * 15, strokes: evaluated.length, best: brief(final[0]), next: final.slice(1, 3).map(brief), pareto: front.map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Number(v.toFixed(2))]))) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -199,7 +257,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const out = await search({
     L: Number(arg('line', 9)), pool, seed: Number(arg('seed', 1)), samples: Number(arg('samples', 1000)), rounds: Number(arg('rounds', 14)), kids: Number(arg('kids', 28)),
     start: json(arg('start', null)), sigma0: arg('sigma', null) ? Number(arg('sigma')) : undefined, rig: json(arg('rig', null)) ?? undefined,
-    clearAfter: Number(arg('clearAfter', CLEAR)),
+    clear: Number(arg('clear', 2)), clearAfter: Number(arg('clearAfter', arg('clear', 2))), level: process.argv.includes('--level'),
+    rounds15: Number(arg('rounds15', 0)), kids15: Number(arg('kids15', 16)),
     log: (s) => process.stderr.write(s + '\n'),
   });
   await pool.close();

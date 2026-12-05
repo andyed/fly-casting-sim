@@ -557,27 +557,64 @@ function drawArc(active) {
 
 // ---- loop -------------------------------------------------------------------
 
-// Readout rows, built once; each frame only writes the numbers.
+// Readout: line out as a header, then four speeds as bars on one shared
+// 0-40 m/s scale with a peak-hold tick each. The number is the held peak:
+// a stroke's top speeds last a tenth of a second, too short to read live.
+// The rod tip's track carries the 22-26 m/s band of filmed casts
+// (docs/models.md), so a hand-made stroke can be judged against it.
+const V_MAX = 40;
+const HOLD_S = 4; // the peak holds long enough to read after the fly lands, then falls
+const FALL = 12; // m/s per second
 const READ_ROWS = [
-  ['tip', 'rod tip', 'm/s'],
-  ['fly', 'fly', 'm/s'],
-  ['loop', 'loop', 'm/s'],
-  ['leg', 'fly leg', 'm/s'],
-  ['out', 'line out', 'm'],
+  ['tip', 'rod tip', [22, 26]],
+  ['loop', 'loop', null],
+  ['leg', 'fly leg', null],
+  ['fly', 'fly', null],
 ];
-const readVal = {};
-for (const [k, label, unit] of READ_ROWS) {
-  const l = document.createElement('span');
-  l.textContent = label;
-  const v = document.createElement('b');
-  const u = document.createElement('span');
-  u.textContent = unit;
-  read.append(l, v, u);
-  readVal[k] = v;
+const meter = {};
+{
+  const hd = document.createElement('div');
+  hd.className = 'hd';
+  hd.innerHTML = '<span>line <b id="r-out"></b> m</span><span>peak m/s</span>';
+  read.append(hd);
+  for (const [k, label, ref] of READ_ROWS) {
+    const l = document.createElement('span');
+    l.textContent = label;
+    const trk = document.createElement('div');
+    trk.className = 'trk';
+    if (ref) {
+      const r = document.createElement('div');
+      r.className = 'ref';
+      r.style.left = `${(ref[0] / V_MAX) * 100}%`;
+      r.style.width = `${((ref[1] - ref[0]) / V_MAX) * 100}%`;
+      trk.append(r);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const pk = document.createElement('div');
+    pk.className = 'pk';
+    trk.append(bar, pk);
+    const v = document.createElement('span');
+    v.className = 'v';
+    read.append(l, trk, v);
+    meter[k] = { bar, pk, v, peak: 0, at: -Infinity, shown: '' };
+  }
 }
-function put(k, v) {
-  const t = Number.isFinite(v) ? v.toFixed(1) : '–';
-  if (readVal[k].textContent !== t) readVal[k].textContent = t;
+const outEl = document.getElementById('r-out');
+const pct = (v) => `${(Math.min(V_MAX, Math.max(0, v)) / V_MAX) * 100}%`;
+function put(k, v, t) {
+  const m = meter[k];
+  const live = Number.isFinite(v) ? v : 0;
+  if (live >= m.peak) {
+    m.peak = live;
+    m.at = t;
+  } else if (t - m.at > HOLD_S) {
+    m.peak = Math.max(live, m.peak - FALL / 60);
+  }
+  m.bar.style.width = pct(live);
+  m.pk.style.left = pct(m.peak);
+  const txt = m.peak >= 0.05 ? m.peak.toFixed(1) : '–';
+  if (txt !== m.shown) m.v.textContent = m.shown = txt;
 }
 
 let last = performance.now();
@@ -626,11 +663,13 @@ function frame(now) {
     for (let i = loopNode; i < rig.n; i++) sum += speed(rig, i);
     legV = sum / (rig.n - loopNode);
   }
-  put('tip', speed(rig, rig.tip));
-  put('fly', speed(rig, rig.n - 1));
-  put('loop', loopV);
-  put('leg', legV);
-  put('out', lineOutOf(rig));
+  const simT = rig.time;
+  put('tip', speed(rig, rig.tip), simT);
+  put('loop', loopV, simT);
+  put('leg', legV, simT);
+  put('fly', speed(rig, rig.n - 1), simT);
+  const out = lineOutOf(rig).toFixed(1);
+  if (outEl.textContent !== out) outEl.textContent = out;
   fitWorld();
   draw(loopNode);
   requestAnimationFrame(frame);

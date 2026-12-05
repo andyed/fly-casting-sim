@@ -5,22 +5,27 @@
 // forward like a lever, through a wrist-speed servo. ← / → / ↓ make one full
 // back-cast, forward-cast or lowering stroke each, so the pause between
 // strokes is exact. The line hand: hold Strip (↑) to pull line in, hold Shoot
-// (Space) to let go so the line in flight pulls more out. Demo (D) plays an
-// overhead cast with a short shoot, from the freshly laid-out line every time.
+// (Space) to let go so the line in flight pulls more out. Demo (D) plays the
+// standard cast (src/standard.js) with a short shoot, from the freshly
+// laid-out line every time.
 //
 // The sim steps at a fixed 1/60 s. The picture is drawn between the last two
 // sim states, so it moves on every display frame at any playback speed.
 // ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
-// quarter speed.
+// quarter speed, ?cast=old makes Demo play the old keyframed overhead cast.
 
-import { makeRig, step, findLoop, speed, lineOutOf } from './rodline.js?v=eff39c3e08';
-import { overheadCast, makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=3a1ddc359d';
+import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
+import { standardCast, standardStart, oldCast } from './standard.js?v=f9070feab0';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
 const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
+// Demo's cast: the standard cast, or with ?cast=old the keyframed overheadCast
+// it replaced, kept for comparison.
+const demoCast = params.get('cast') === 'old' ? 'old' : 'standard';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -71,24 +76,32 @@ function copyRig(src) {
   return out;
 }
 
-// The line as laid out and given one second to drop onto the water. Stepped
-// once and copied from then on: Reset and Demo both start here, so every demo
-// casts the same line from the same hand position, and neither press stalls
-// the page for the 60 steps.
-let laidOut = null;
-function freshRig() {
-  if (!laidOut) {
-    laidOut = makeRig({ lineOut, rod: rodName });
-    const at = hold(laidOut.hand).at;
-    for (let i = 0; i < 60; i++) step(laidOut, 1 / 60, at);
+// The line as laid out and given time to drop onto the water. Stepped once
+// per starting pose and copied from then on, so every demo casts the same
+// line from the same hand position, and no press stalls the page for the
+// settling steps. Reset and the page start from the rod at rest (one second
+// of settling); the standard cast starts from its own pose, the rod tip at
+// the water, with the 90 settling frames its figures use.
+const laidOut = new Map();
+function freshRig(pose = null) {
+  const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
+  if (!laidOut.has(key)) {
+    const r = makeRig({ lineOut, rod: rodName });
+    if (pose) {
+      r.hand = { x: pose.x, y: pose.y, a: pose.a };
+      layOut(r);
+    }
+    const at = hold(r.hand).at;
+    for (let i = 0; i < (pose ? 90 : 60); i++) step(r, 1 / 60, at);
+    laidOut.set(key, r);
   }
-  return copyRig(laidOut);
+  return copyRig(laidOut.get(key));
 }
 
-function reset() {
+function reset(pose = null) {
   stroker = null;
   demoEnd = null;
-  rig = freshRig();
+  rig = freshRig(pose);
   ctrl = hold(rig.hand);
   prev.n = 0; // nothing to draw between yet
   const cols = Math.ceil((rig.o.lineMax + rig.o.leader) / BIN);
@@ -106,16 +119,27 @@ function reset() {
 // the last cast left things: a demo that inherited the line its predecessor
 // shot (9.0, 10.0, 10.6 m...) and the lowered hand was a different cast each
 // time. The manual controls still carry state over.
-function startScript(make) {
-  reset();
-  const t0 = rig.time + 0.05;
-  const s = make(t0, { ...rig.hand }, { lineOut: lineOutOf(rig) });
+function startDemo() {
+  let s;
+  if (demoCast === 'old') {
+    reset();
+    s = oldCast(rig.time + 0.05, { ...rig.hand }, { lineOut: lineOutOf(rig) });
+  } else {
+    // The standard cast picks the line up with the tip at the water (below
+    // its shortest preset it is the old cast, whose start is the rod at rest).
+    const start = standardStart(rig.o.hand, lineOut);
+    const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
+    reset(atRest ? null : start);
+    s = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
+  }
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
-  // again 0.3 s later: a short shoot that still turns the leader over.
-  const stop = s.keys[4].t;
+  // again 0.3 s later: a short shoot that still turns the leader over. The
+  // stop is the cast's own forward stop.
+  const stop = s.stops.fwd;
   scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
   demoEnd = s.end;
+  probe.demo = { kind: s.kind, stop, end: s.end };
 }
 
 // ---- drawing between sim states ----------------------------------------------
@@ -464,7 +488,7 @@ function frame(now) {
 
 // ---- input --------------------------------------------------------------------
 
-btn.demo.onclick = () => startScript(overheadCast);
+btn.demo.onclick = () => startDemo();
 
 let stroker = null;
 function stroke(kind) {
@@ -557,7 +581,7 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // Probe handle for headless checks: the rig, the positions drawn this frame,
 // and an optional onStep(rig) called after every sim step.
-const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, onStep: null };
+const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, onStep: null, demo: null };
 window.__cast = probe;
 
 addEventListener('resize', resize);

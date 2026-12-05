@@ -14,10 +14,15 @@ const hash = (p) => createHash('sha256').update(read(p)).digest('hex').slice(0, 
 
 // [file to edit, the module path it references (relative to the repo), how it's written there]
 const STEPS = [
+  // standard.js (the standard cast) is imported by both pages and imports the
+  // caster and the old stroke itself, so it is stamped before its importers.
+  ['src/standard.js', 'src/caster.js', './caster.js'],
+  ['src/standard.js', 'src/stroke.js', './stroke.js'],
   ['src/main.js', 'src/rodline.js', './rodline.js'],
   ['src/main.js', 'src/stroke.js', './stroke.js'],
+  ['src/main.js', 'src/standard.js', './standard.js'],
   ['essay/essay.js', 'src/rodline.js', '../src/rodline.js'],
-  ['essay/essay.js', 'src/stroke.js', '../src/stroke.js'],
+  ['essay/essay.js', 'src/standard.js', '../src/standard.js'],
   ['essay/essay.js', 'src/scene.js', '../src/scene.js'],
   ['index.html', 'src/main.js', './src/main.js'],
   ['essay/index.html', 'essay/essay.js', './essay.js'],

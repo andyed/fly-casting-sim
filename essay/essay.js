@@ -3,11 +3,12 @@
 // written by scripts/figures.mjs from the same model, where every
 // comparison runs over fifteen strokes.
 
-import { makeRig, step, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=eff39c3e08';
-import { overheadCast } from '../src/stroke.js?v=b9c8dfa768';
+import { makeRig, step, layOut, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=3a1ddc359d';
+import { standardCast, standardStart } from '../src/standard.js?v=f9070feab0';
 import { drawScene, fitView, rampColor, T_LO, T_HI } from '../src/scene.js?v=afd0df5e1e';
 
-const WORLD = { x0: -11.5, x1: 16.5, y1: 6.8 };
+// x0: the standard cast's back cast reaches 12.9 m behind the caster.
+const WORLD = { x0: -13.5, x1: 16.5, y1: 6.8 };
 const BIN = 0.15; // m of line per strip row
 const STRIP_BINS = 84; // 12.6 m of line
 const STRIP_FRAMES = 240; // 4 s
@@ -56,7 +57,11 @@ class CastFigure {
 
   reset() {
     this.rig = makeRig(this.cfg.rig());
-    this.hand0 = { ...this.rig.hand };
+    // The standard cast picks up with the tip at the water: lay the line out
+    // from its start pose, as scripts/figures.mjs does.
+    this.hand0 = standardStart(this.rig.o.hand, lineOutOf(this.rig));
+    this.rig.hand = { ...this.hand0 };
+    layOut(this.rig);
     const hold = () => this.hand0;
     // 90 frames, as scripts/figures.mjs, so readouts match the prose.
     for (let f = 0; f < 90; f++) step(this.rig, 1 / 60, hold);
@@ -77,8 +82,10 @@ class CastFigure {
     this.played = true;
     this.reset();
     const t0 = this.rig.time + 0.05;
-    const c = overheadCast(t0, { ...this.hand0 }, { lineOut: lineOutOf(this.rig) });
-    this.cast = { t0, stop: c.keys[4].t, end: c.end + 1.3 };
+    const c = standardCast(t0, this.rig.o.hand, { lineOut: lineOutOf(this.rig) });
+    // Runs as long as scripts/figures.mjs does (the line is still creeping at
+    // 1.3 s), so the readouts match figures.json.
+    this.cast = { t0, stop: c.stops.fwd, end: c.end + 1.5 };
     this.at = (t) => (t < t0 ? this.hand0 : c.at(t));
     this.running = true;
     if (this.out) this.out.innerHTML = '&nbsp;';

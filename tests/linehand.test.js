@@ -32,11 +32,14 @@ function castWith(opts, setup, frame, each) {
   return { r, stop, out, past: r.x[r.n - 1] - r.x[r.tip], straight: (r.x[r.n - 1] - r.x[r.tip]) / (out + r.o.leader) };
 }
 
-test('defaults: the new options are off and the published base cast comes out the same', () => {
+// The line-hand options were built and measured on the old overhead cast; its
+// published numbers are essay/figures-old-cast.json (figures.mjs --cast=old)
+// now that essay/figures.json holds the standard cast's.
+test('defaults: the new options are off and the old cast\'s published base cast comes out the same', () => {
   assert.equal(DEFAULTS.stripStop, 0);
   assert.equal(DEFAULTS.releaseCarry, false);
   assert.equal(DEFAULTS.runningLine, false);
-  const shipped = JSON.parse(readFileSync(new URL('../essay/figures.json', import.meta.url), 'utf8')).base;
+  const shipped = JSON.parse(readFileSync(new URL('../essay/figures-old-cast.json', import.meta.url), 'utf8')).base;
   const c = castWith({});
   assert.equal(c.r.gFx, null);
   assert.equal(Number(c.past.toFixed(2)), shipped.past);

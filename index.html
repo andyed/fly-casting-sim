@@ -44,7 +44,7 @@
     button[aria-pressed="true"] { background: var(--cream); color: var(--bg); }
     /* Footer row: last line of the control band, so main.js's band measurement
        already reserves its height. Accent on --bg is 11.6:1. */
-    #foot { flex: 1 1 100%; display: flex; justify-content: flex-end; gap: 18px; font-size: 15px; font-weight: 600; }
+    #foot { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 18px; font-size: 15px; font-weight: 600; }
     #foot a { color: var(--accent); text-decoration: none; padding: 6px 0; }
     /* Thumb-sized on touch screens. */
     @media (hover: none), (pointer: coarse) { #foot a { padding: 0; min-height: 44px; display: inline-flex; align-items: center; } }
@@ -65,9 +65,14 @@
       <button id="slow" aria-pressed="false" title="Quarter speed">Slow-mo <kbd>S</kbd></button>
       <button id="reset" aria-label="Reset the line" title="Lay the line back out">↺ <kbd>R</kbd></button>
     </div>
-    <nav id="foot" aria-label="About">
-      <a href="./essay/">Essay: The Loop Is a Wave</a>
-      <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
+    <nav id="foot" aria-label="Pages">
+      <a href="./essay/">Essay</a>
+      <a href="./controls/">Controls</a>
+      <a href="./faults/videos.html">Faults</a>
+      <a href="./casts/">Casts</a>
+      <a href="./reference/">Reference</a>
+      <a href="./changelog/">What’s new</a>
+      <a href="https://github.com/andyed/fly-casting-sim">GitHub</a>
     </nav>
   </div>
   <script type="module" src="./src/main.js?v=e5d2ded32c"></script>

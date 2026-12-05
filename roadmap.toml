@@ -282,13 +282,16 @@ kind = "docs"
 asked = "Andy, 2026-12-04: “try to do a math for [Ekander] document, right? And this just goes in the Git repo, right? This is just like, hey, if you want to talk physics and geekiness, like here's the best we got describing what's actually in the code.”"
 relates = ["essay-revision"]
 notes = """
-Andy said “Not yet” to drafting it on 2026-12-04. Beside docs/models.md: state, constraints
+Andy said “Not yet” to drafting it on 2026-12-04, then later the same day: “ok, can we get a
+technical reference HTML page with links into source code -- imagine ekander and sexy loops
+site as audience”. So it is an HTML page at reference/index.html, not docs/math.md, with every
+equation linked to the lines that implement it at a pinned commit. Beside docs/models.md: state, constraints
 and compliances, drag, the hand as a boundary condition, the shoot rule, each tied to its line
 in src/rodline.js, with the published model's notation beside ours, numbers a modeller can
 check, failures stated, and one specific question at the end.
 """
 done_when = [
-  { id = "written", text = "docs/math.md states each equation with the code line that implements it." },
+  { id = "written", text = "reference/index.html states each equation with a link to the code lines that implement it, pinned to a commit and checked by a script." },
 ]
 
 [item.power-sim]

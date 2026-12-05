@@ -299,6 +299,7 @@ const page = `<!doctype html>
 </head>
 <body>
 <h1>Casting faults in the sim</h1>
+<p><a href="videos.html" style="display:inline-block;padding:12px 0;color:#0b3d91">The same faults on video</a></p>
 <nav>${FAULTS.map((f) => `<a href="#${f.id}">${esc(f.title)}</a>`).join(' ')}</nav>
 ${items.join('\n')}
 </body>

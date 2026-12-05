@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Casting fault clip</title>
+<style>
+  /* The renderer page: scripts/render-clips.mjs reads frames off this canvas.
+     Opened by hand it previews the clip in a loop. */
+  html, body { margin: 0; background: #0B0B0E; color: #EDEDF2; font: 600 16px/1.4 -apple-system, system-ui, sans-serif; }
+  canvas { display: block; width: min(100vw, 100vh); height: auto; margin: 0 auto; }
+  p { margin: 12px 16px; }
+</style>
+</head>
+<body>
+<canvas id="clip" width="960" height="960"></canvas>
+<p id="status" role="status"></p>
+<script type="module">
+  import { boot } from './clip.js';
+  boot(document.getElementById('clip'), document.getElementById('status'));
+</script>
+</body>
+</html>

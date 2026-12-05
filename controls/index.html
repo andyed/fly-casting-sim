@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controls · Fly casting sim</title>
+<meta name="description" content="How to run the fly casting sim: the demo, casting by keys or by drag, the line hand, what the screen shows, and the address options.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+/* The sim's own palette. Every text pair is at least 8:1 on --bg and on --raised. */
+:root { color-scheme: dark; --bg: #0a0a0f; --raised: #171b22; --rule: #3a4450; --cream: #e6e4d2; --muted: #c2cbd0; --accent: #7fd3e3; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; background: var(--bg); color: var(--cream);
+  font: 500 17px/1.5 "Figtree", "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  padding: max(28px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+main { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 30px; }
+h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 12px; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+section { display: flex; flex-direction: column; }
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 12px 16px; margin: 0; align-items: baseline; }
+.keys dt { display: flex; gap: 6px; flex-wrap: wrap; }
+.keys dd { margin: 0; min-width: 0; }
+kbd, code {
+  font: 600 0.9rem/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--cream);
+  background: var(--raised); border: 1px solid var(--rule); border-radius: 5px; padding: 2px 8px; white-space: nowrap;
+}
+.note { color: var(--muted); margin-top: 12px; }
+ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
+ol li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 6px; counter-increment: s; }
+ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+.legend { display: grid; grid-template-columns: 44px 1fr; gap: 12px 14px; align-items: center; }
+.legend > span:nth-child(even) { min-width: 0; }
+.sw { height: 4px; border-radius: 2px; }
+.ring { width: 18px; height: 18px; border: 2px solid var(--cream); border-radius: 50%; justify-self: center; }
+.tick { width: 2px; height: 24px; background: var(--cream); justify-self: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Casting sim controls</h1>
+    <nav aria-label="Site"><a href="../">Open the sim</a><a href="../essay/">Essay: The Loop Is a Wave</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+  </header>
+
+  <section>
+    <h2>Watch a cast</h2>
+    <dl class="keys">
+      <dt><kbd>D</kbd></dt><dd><b>Demo.</b> One overhead cast with 9 m of line and a short shoot. It always starts from the same laid-out line.</dd>
+      <dt><kbd>S</kbd></dt><dd><b>Slow-mo.</b> Quarter speed, on or off. It can be switched during a cast.</dd>
+      <dt><kbd>R</kbd></dt><dd><b>Reset.</b> Lays the line back out on the water and clears the landing marks.</dd>
+    </dl>
+    <p class="note">On a phone, the same three are buttons along the bottom.</p>
+  </section>
+
+  <section>
+    <h2>Cast it yourself: keys</h2>
+    <dl class="keys">
+      <dt><kbd>←</kbd></dt><dd>Back cast. The rod swings to a stop at 1 o'clock.</dd>
+      <dt><kbd>→</kbd></dt><dd>Forward cast. The rod swings to a stop at 11 o'clock.</dd>
+      <dt><kbd>↓</kbd></dt><dd>Lower the rod to the water.</dd>
+    </dl>
+    <ol style="margin-top:16px">
+      <li><span>Press <kbd>←</kbd> and watch the line go back.</span></li>
+      <li><span>Wait for it to straighten behind. The pause is yours to time.</span></li>
+      <li><span>Press <kbd>→</kbd>.</span></li>
+      <li><span>Press <kbd>↓</kbd> to follow the line down, or <kbd>←</kbd> again to false cast.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Cast it yourself: drag</h2>
+    <p>Press anywhere on the picture and drag. Left swings the rod back and right swings it forward, measured from where the drag began. A third of the screen's width covers the whole arc, from low on the water to the back stop.</p>
+    <p class="note">The rod follows at the speed a wrist can manage, so a quick flick becomes a stroke. Let go and the rod stays where it is.</p>
+  </section>
+
+  <section>
+    <h2>The line hand</h2>
+    <dl class="keys">
+      <dt><kbd>↑</kbd> hold</dt><dd><b>Strip.</b> Pulls line in through the rod tip for as long as it is held.</dd>
+      <dt><kbd>Space</kbd> hold</dt><dd><b>Shoot.</b> Lets go of the line. The line's own pull takes more out through the tip until the key is released.</dd>
+    </dl>
+    <ol style="margin-top:16px">
+      <li><span><b>To shoot line:</b> hold <kbd>Space</kbd> just after the forward stop and release it before the loop finishes unrolling.</span></li>
+      <li><span><b>To haul:</b> hold <kbd>↑</kbd> through the last part of the forward stroke, then switch to <kbd>Space</kbd> as the rod stops.</span></li>
+    </ol>
+    <p class="note">Using either key takes the line hand back from the demo.</p>
+  </section>
+
+  <section>
+    <h2>Reading the screen</h2>
+    <div class="legend">
+      <span class="sw" style="background:linear-gradient(90deg,#1d3a4a,#7fd3e3,#f2e6a8)"></span><span><b>Line colour</b> is tension, from slack (dark) to taut (pale).</span>
+      <span class="sw" style="background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)"></span><span><b>Dotted trail</b> is the path of the rod tip over the last second.</span>
+      <span class="ring"></span><span><b>Ring</b> marks the front of the loop.</span>
+      <span class="tick"></span><span><b>Tick on the water</b> marks where the fly touched down, with its distance from the caster's feet in metres. The three landings before it stay as shorter ticks.</span>
+    </div>
+    <p class="note">A landing counts once the fly has been at least 15 cm clear of the water, so a fly dragged along the surface on the pickup is not marked. A fly that ticks the water behind the caster is, and reads as metres behind.</p>
+    <dl class="keys" style="margin-top:18px">
+      <dt>rod tip</dt><dd>Speed of the rod tip.</dd>
+      <dt>fly</dt><dd>Speed of the fly.</dd>
+      <dt>loop</dt><dd>Speed the loop travels at.</dd>
+      <dt>fly leg</dt><dd>Speed of the top leg of the loop.</dd>
+      <dt>line out</dt><dd>Fly line past the rod tip.</dd>
+    </dl>
+    <p class="note">The band under the scene is the line's tension over time. Left is the rod tip and right is the fly. The newest moment is the top row and it scrolls down. A loop shows as a slanted streak moving from left to right.</p>
+  </section>
+
+  <section>
+    <h2>Options in the address</h2>
+    <dl class="keys">
+      <dt><code>?line=12</code></dt><dd>Line out in metres, 3 to 18. From 6 to 12 the demo is a clean cast. Past 12 it does not lay out.</dd>
+      <dt><code>?slow=1</code></dt><dd>Starts in slow motion.</dd>
+      <dt><code>?cast=old</code></dt><dd>Demo plays the earlier scripted cast, which tails.</dd>
+      <dt><code>?rod=tube</code></dt><dd>The first, computed rod in place of the one fitted to a measured 9 ft 5-weight.</dd>
+    </dl>
+    <p class="note">Join them with <code>&amp;</code>, for example <code>?line=12&amp;slow=1</code>.</p>
+  </section>
+</main>
+</body>
+</html>

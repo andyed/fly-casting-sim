@@ -5,19 +5,27 @@
 // forward like a lever, through a wrist-speed servo. ← / → / ↓ make one full
 // back-cast, forward-cast or lowering stroke each, so the pause between
 // strokes is exact. The line hand: hold Strip (↑) to pull line in, hold Shoot
-// (Space) to let go so the line in flight pulls more out. Demo (D) plays an
-// overhead cast with a short shoot.
+// (Space) to let go so the line in flight pulls more out. Demo (D) plays the
+// standard cast (src/standard.js) with a short shoot, from the freshly
+// laid-out line every time.
+//
+// The sim steps at a fixed 1/60 s. The picture is drawn between the last two
+// sim states, so it moves on every display frame at any playback speed.
 // ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
-// quarter speed.
+// quarter speed, ?cast=old makes Demo play the old keyframed overhead cast.
 
-import { makeRig, step, findLoop, speed, lineOutOf } from './rodline.js?v=eff39c3e08';
-import { overheadCast, makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=3a1ddc359d';
+import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
+import { standardCast, standardStart, oldCast } from './standard.js?v=f9070feab0';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
 const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
+// Demo's cast: the standard cast, or with ?cast=old the keyframed overheadCast
+// it replaced, kept for comparison.
+const demoCast = params.get('cast') === 'old' ? 'old' : 'standard';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -37,6 +45,7 @@ const KYMO_ROWS = 360; // frames of history in the strip
 let kymo; // ImageData: columns = 0.15 m of line out from the tip, rows = frames
 const BIN = 0.15; // m of line per strip column
 let scriptLine = null; // demo's line hand, (t) => mode, until someone takes over
+let demoEnd = null; // sim time the demo's rod script ends, while it has the rod
 const held = { strip: false, shoot: false }; // the player's line hand
 let kymoCanvas;
 const loopTrack = []; // recent { t, x } of the loop, for its speed
@@ -55,12 +64,46 @@ function hold(h) {
   return { at: () => p };
 }
 
-function reset() {
+// A rig is typed arrays, two small records (hand, tipForce) and scalars; `o`
+// is read-only options and can be shared.
+function copyRig(src) {
+  const out = {};
+  for (const [k, v] of Object.entries(src)) {
+    if (ArrayBuffer.isView(v)) out[k] = v.slice();
+    else if (k !== 'o' && v && typeof v === 'object') out[k] = { ...v };
+    else out[k] = v;
+  }
+  return out;
+}
+
+// The line as laid out and given time to drop onto the water. Stepped once
+// per starting pose and copied from then on, so every demo casts the same
+// line from the same hand position, and no press stalls the page for the
+// settling steps. Reset and the page start from the rod at rest (one second
+// of settling); the standard cast starts from its own pose, the rod tip at
+// the water, with the 90 settling frames its figures use.
+const laidOut = new Map();
+function freshRig(pose = null) {
+  const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
+  if (!laidOut.has(key)) {
+    const r = makeRig({ lineOut, rod: rodName });
+    if (pose) {
+      r.hand = { x: pose.x, y: pose.y, a: pose.a };
+      layOut(r);
+    }
+    const at = hold(r.hand).at;
+    for (let i = 0; i < (pose ? 90 : 60); i++) step(r, 1 / 60, at);
+    laidOut.set(key, r);
+  }
+  return copyRig(laidOut.get(key));
+}
+
+function reset(pose = null) {
   stroker = null;
-  rig = makeRig({ lineOut, rod: rodName });
+  demoEnd = null;
+  rig = freshRig(pose);
   ctrl = hold(rig.hand);
-  // Let the line settle onto the water before showing it.
-  for (let i = 0; i < 60; i++) step(rig, 1 / 60, ctrl.at);
+  prev.n = 0; // nothing to draw between yet
   const cols = Math.ceil((rig.o.lineMax + rig.o.leader) / BIN);
   kymoCanvas = document.createElement('canvas');
   kymoCanvas.width = cols;
@@ -72,15 +115,79 @@ function reset() {
   tipTrail.length = 0;
 }
 
-function startScript(make) {
-  stroker = null;
-  const t0 = rig.time + 0.05;
-  const s = make(t0, { ...rig.hand }, { lineOut: lineOutOf(rig) });
+// Start a scripted cast. It begins from the laid-out line, not from wherever
+// the last cast left things: a demo that inherited the line its predecessor
+// shot (9.0, 10.0, 10.6 m...) and the lowered hand was a different cast each
+// time. The manual controls still carry state over.
+function startDemo() {
+  let s;
+  if (demoCast === 'old') {
+    reset();
+    s = oldCast(rig.time + 0.05, { ...rig.hand }, { lineOut: lineOutOf(rig) });
+  } else {
+    // The standard cast picks the line up with the tip at the water (below
+    // its shortest preset it is the old cast, whose start is the rod at rest).
+    const start = standardStart(rig.o.hand, lineOut);
+    const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
+    reset(atRest ? null : start);
+    s = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
+  }
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
-  // again 0.3 s later: a short shoot that still turns the leader over.
-  const stop = s.keys[4].t;
+  // again 0.3 s later: a short shoot that still turns the leader over. The
+  // stop is the cast's own forward stop.
+  const stop = s.stops.fwd;
   scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
+  demoEnd = s.end;
+  probe.demo = { kind: s.kind, stop, end: s.end };
+}
+
+// ---- drawing between sim states ----------------------------------------------
+
+// The state before the latest sim step, and the positions actually drawn: a
+// blend of that state and the current one by how far the display has run past
+// the last step. Drawing only whole steps showed 15 pictures a second at
+// quarter speed.
+const prev = { n: 0, x: null, y: null, hx: 0, hy: 0 };
+const pose = { x: null, y: null, hx: 0, hy: 0, t: 0 };
+
+function keepPrev() {
+  if (!prev.x || prev.x.length !== rig.cap) {
+    prev.x = new Float64Array(rig.cap);
+    prev.y = new Float64Array(rig.cap);
+  }
+  prev.x.set(rig.x.subarray(0, rig.n));
+  prev.y.set(rig.y.subarray(0, rig.n));
+  prev.n = rig.n;
+  prev.hx = rig.hand.x;
+  prev.hy = rig.hand.y;
+}
+
+// u = 0 draws the previous state, 1 the current one.
+function blendPose(u, dt) {
+  const { n, tip, x, y, cap } = rig;
+  if (!pose.x || pose.x.length !== cap) {
+    pose.x = new Float64Array(cap);
+    pose.y = new Float64Array(cap);
+  }
+  const a = prev.n > 0 && Number.isFinite(u) ? Math.min(1, Math.max(0, u)) : 1;
+  // Strip and shoot add or remove the node next to the tip, so line nodes are
+  // matched counting back from the fly; a node with no earlier self is drawn
+  // where it is now.
+  const shift = n - prev.n;
+  for (let i = 0; i < n; i++) {
+    const j = i <= tip ? i : i - shift;
+    if (a < 1 && (i <= tip || j > tip)) {
+      pose.x[i] = prev.x[j] + (x[i] - prev.x[j]) * a;
+      pose.y[i] = prev.y[j] + (y[i] - prev.y[j]) * a;
+    } else {
+      pose.x[i] = x[i];
+      pose.y[i] = y[i];
+    }
+  }
+  pose.hx = a < 1 ? prev.hx + (rig.hand.x - prev.hx) * a : rig.hand.x;
+  pose.hy = a < 1 ? prev.hy + (rig.hand.y - prev.hy) * a : rig.hand.y;
+  pose.t = rig.time - (1 - a) * dt;
 }
 
 // Tension → colour. Log scale, dark teal to cream; the ramp's luminance rises
@@ -204,7 +311,8 @@ const sy = (y) => view.oy - y * view.s;
 
 function draw(loopNode) {
   const { w, h, sideBottom, stripBottom, dpr } = view;
-  const { x, y, tip, n, segDia, tension } = rig;
+  const { tip, n, segDia, tension } = rig;
+  const { x, y } = pose;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#0a0a0f';
   ctx.fillRect(0, 0, w, h);
@@ -220,8 +328,8 @@ function draw(loopNode) {
   ctx.stroke();
 
   // Caster: forearm from elbow to hand, and a standing figure.
-  const hx = rig.hand.x;
-  const hy = rig.hand.y;
+  const hx = pose.hx;
+  const hy = pose.hy;
   ctx.strokeStyle = '#5b6570';
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(3, view.s * 0.12);
@@ -263,10 +371,15 @@ function draw(loopNode) {
   // Rod-tip path over the last second, fading with age. Its shape is the
   // casting instructor's diagnostic: a straight path makes a tight loop, a
   // domed path a wide one, a dip a tailing loop.
-  for (let k = 1; k < tipTrail.length; k++) {
+  // The trail holds whole sim steps; its newest point is ahead of the drawn
+  // rod, so the path ends at the drawn tip instead.
+  const nowTip = { t: pose.t, x: x[tip], y: y[tip] };
+  let ends = tipTrail.length;
+  while (ends > 0 && tipTrail[ends - 1].t >= pose.t) ends--;
+  for (let k = 1; k <= ends; k++) {
     const p0 = tipTrail[k - 1];
-    const p1 = tipTrail[k];
-    const age = rig.time - p1.t;
+    const p1 = k < ends ? tipTrail[k] : nowTip;
+    const age = pose.t - p1.t;
     const u = Math.max(0, 1 - age / TRAIL_S);
     ctx.strokeStyle = `rgba(230,228,210,${(0.7 * u).toFixed(3)})`; // rod colour: it is the rod's path
     ctx.lineWidth = 2;
@@ -325,12 +438,19 @@ function frame(now) {
   let steps = 0;
   frame.acc = (frame.acc || 0) + dtReal * (slow ? 0.25 : 1);
   while (frame.acc >= dt && steps < 3) {
+    keepPrev();
     rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
     step(rig, dt, ctrl.at);
+    if (probe.onStep) probe.onStep(rig);
     frame.acc -= dt;
     steps++;
   }
   if (steps === 3) frame.acc = 0;
+  // Dropped frames: the sim is behind the clock, so draw its newest state.
+  blendPose(steps === 3 ? 1 : frame.acc / dt, dt);
+  // Demo stays lit while its cast plays: at quarter speed the pickup takes
+  // half a second to move the rod a pixel, and the press has to show at once.
+  btn.demo.classList.toggle('held', demoEnd !== null && rig.time < demoEnd);
 
   // The loop: look for it in the direction the rod last drove the line.
   const dir = rig.hand.a > Math.PI / 2 ? -1 : 1;
@@ -368,11 +488,12 @@ function frame(now) {
 
 // ---- input --------------------------------------------------------------------
 
-btn.demo.onclick = () => startScript(overheadCast);
+btn.demo.onclick = () => startDemo();
 
 let stroker = null;
 function stroke(kind) {
   scriptLine = null;
+  demoEnd = null;
   if (!stroker) {
     stroker = makeStroker({ ...rig.hand });
     const sk = stroker;
@@ -445,6 +566,7 @@ canvas.addEventListener('pointerdown', (e) => {
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
   drag = { id: e.pointerId, x0: e.clientX, a0: rig.hand.a, sv };
   scriptLine = null;
+  demoEnd = null;
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -457,8 +579,10 @@ const endDrag = (e) => {
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 
-// Probe handle for headless checks.
-window.__cast = { get rig() { return rig; }, get ctrl() { return ctrl; } };
+// Probe handle for headless checks: the rig, the positions drawn this frame,
+// and an optional onStep(rig) called after every sim step.
+const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, onStep: null, demo: null };
+window.__cast = probe;
 
 addEventListener('resize', resize);
 resize();

@@ -1,0 +1,422 @@
+// The caster: a grip path built from the things a caster would name (where
+// the rod starts, how it lifts, where it stops, how far the hand travels,
+// when the rod turns over), in place of stroke.js's chain of keyframes.
+//
+// It returns what the sim already consumes: `at(t)` -> { x, y, a } for
+// rodline.js's step(), `end`, and `keys` laid out like overheadCast's (so
+// keys[2] is the back stop, keys[3] the start of the forward stroke, keys[4]
+// the forward stop).
+//
+// What it changes against overheadCast:
+//   - The pickup starts with the tip at the water and lifts with the rod near
+//     horizontal, then runs into the back cast with no stop: velocity is
+//     continuous across that join unless `liftStop` asks for one.
+//   - Rotation and hand travel have their own timing, so the turn-over can
+//     come late against the hand's travel.
+//   - Travel and arc scale with the line carried, by one of three rules.
+//   - Human limits (hand and rotation speed and acceleration) stretch a
+//     stroke's time when it asks for more than a hand can do.
+//
+// Angles in options are degrees from +x (forward), counter-clockwise, as in
+// stroke.js: 90 is a vertical rod, 120 is 1 o'clock behind, 60 is 11 o'clock
+// in front. `clockToDeg` converts a clock position.
+//
+// Still kinematic: the hand does not yield to the rod's pull. See the note at
+// the bottom for what rodline.js would have to report for that.
+
+const rad = (d) => (d * Math.PI) / 180;
+const toDeg = (r) => (r * 180) / Math.PI;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const CH = ['a', 'x', 'y'];
+
+// Clock face to degrees: 12 is 90, 1 o'clock (behind) is 120, 11 is 60,
+// 9 o'clock (rod level, pointing forward) is 0. Fractions are fine (10.5).
+export const clockToDeg = (h) => 90 + 30 * (((h + 6) % 12) - 6);
+
+// The published arc measurement: seven expert casters, rod butt rotation
+// 78° on a 35 ft cast and 133° at about 90 ft (Kyte & Moran, "Fly Casting:
+// Substance & Style", American Angler 2000; FFF reprint 2008). As a slope:
+// 55° over 55 ft = 3.28° per metre. Their distances are casts, not line
+// carried; using the slope per metre of line carried is this module's reading.
+export const KYTE_MORAN = { arcShort: 78, arcLong: 133, castShort: 35 * 0.3048, castLong: 90 * 0.3048 };
+const KM_SLOPE = (KYTE_MORAN.arcLong - KYTE_MORAN.arcShort) / (KYTE_MORAN.castLong - KYTE_MORAN.castShort);
+
+// Human limits. None is measured on a fly caster; each is a guess with the
+// reasoning beside it. A stroke that exceeds one takes longer (time is
+// stretched), it is never clipped.
+export const HUMAN_LIMITS = {
+  // m/s. Guess. A hand in a fly cast moves far slower than in a throw; a
+  // boxer's jab reaches about 6 to 9 m/s.
+  handSpeed: 6,
+  // m/s². Guess: about 90 N on a hand and forearm of 1.5 kg.
+  handAccel: 60,
+  // deg/s. Guess. The only sourced figures are a student's strokes on the
+  // Perkins/Richards casting analyzer, 139 and about 200 deg/s peak
+  // (Sexyloops, "The Analyzer"); expert strokes are faster and unsourced here.
+  rotSpeed: 600,
+  // deg/s². Guess: about 18 N·m at the wrist and forearm turning a rod whose
+  // moment of inertia about the grip is about 0.065 kg·m² (the fitted rod's
+  // mass table) gives about 280 rad/s². The loaded rod itself helps stop the
+  // butt, which a kinematic limit cannot see.
+  rotAccel: 16000,
+};
+
+export const CASTER_DEFAULTS = {
+  lineOut: 9, // m of fly line past the tip
+  // --- where the cast starts -------------------------------------------------
+  rodLength: 2.74, // m, to place the tip at the water
+  startReach: 0.15, // m, hand forward of its rest position at the start
+  startDrop: 0.3, // m, hand below its rest height at the start
+  tipClear: 0.1, // m, a rigid rod's tip above the water at the start (the real tip sags toward it)
+  address: 0, // s; > 0 moves from the given hand pose to the start first
+  // --- the lift --------------------------------------------------------------
+  lift: 15, // deg at the end of the lift: 9:30, rod still near horizontal
+  liftRise: 0.5, // m the hand rises through the lift
+  liftTime: 0.6, // s
+  liftEase: 1.6, // lift progress is u^liftEase: it speeds up and does not stop
+  liftStop: false, // true: stop between lift and back cast (the old hitch)
+  // --- the stops and the arc -------------------------------------------------
+  // With the drift the forward stroke runs from 124° to 56°, centred on a
+  // vertical rod. Stops further back (120 and 60) aim the cast about 4° higher
+  // and it lands with more slack (scripts/caster-study.mjs).
+  back: 116, // deg, back-cast stop: just short of 1 o'clock
+  fwd: 56, // deg, forward stop: just past 11 o'clock
+  arc: null, // deg between the stops; set it and the stops move about their middle
+  // --- the hand's travel -----------------------------------------------------
+  travel: 0.3, // m of hand travel in each stroke, at refLine
+  backPath: 160, // deg, direction the hand travels on the back cast (back and 20° up)
+  // m. The forward hand path bows this far above the straight line between
+  // its ends at mid-travel: the hand rises through the stroke and comes back
+  // down, to offset the tip dropping as the rod bends.
+  handBow: 0,
+  fwdPath: null, // deg; default is straight back along backPath (the 180° rule)
+  // --- timing inside a stroke (fractions of the stroke's time) ---------------
+  travelPeak: 0.5, // where the hand's speed peaks
+  rotationPeak: 0.8, // where the rotation speed peaks
+  rotationDelay: 0.2, // rotation starts this far into the forward stroke
+  backRotationDelay: 0, // the back cast runs on from the lift: rotation is already under way
+  dur: 0.32, // s, the reference stroke's time at power 1
+  power: 0.7, // as in overheadCast: stroke time goes as 1/sqrt(power)
+  backPower: 1, // the back cast's power as a multiple of `power`
+  backTime: null, // s; set to fix the back stroke's time outright
+  fwdTime: null, // s; set to fix the forward stroke's time outright
+  // --- pause, drift, follow-through -----------------------------------------
+  pause: null, // s; default pauseRef + pausePerMetre x (lineOut - refLine)
+  pauseRef: 0.7, // s at refLine: overheadCast's pause at 9 m
+  // s per metre of line. overheadCast uses 0.05; in the sim 6 m wants a shorter
+  // pause than that and 12 m a longer one. Fitted on the sim, not measured.
+  pausePerMetre: 0.09,
+  pauseAdd: 0,
+  drift: 8, // deg the rod drifts on back during the pause
+  driftTravel: 0.05, // m the hand drifts on along the back path
+  driftShare: 0.6, // share of the pause the drift takes
+  follow: 12, // deg, rod lowered after the forward stop
+  followReach: 0.15, // m, hand forward of rest at the end
+  followDrop: 0.15, // m, hand below rest at the end
+  followDelay: 0.1, // s held at the forward stop first
+  followTime: 0.8, // s
+  // --- scaling with the line carried ----------------------------------------
+  scaling: 'travel', // 'travel' | 'arc' | 'blend' | 'none'
+  blend: 0.5, // for 'blend': share taken by the arc rule
+  refLine: 9, // m of line at which travel and arc are the values above
+  arcPerMetre: KM_SLOPE, // deg per metre of line (Kyte & Moran)
+  maxTravel: 0.75, // m. Guess: about an arm's swing without stepping
+  maxArc: 150, // deg
+  minArc: 30,
+  limits: HUMAN_LIMITS, // null or false turns them off
+};
+
+// Reference casts: the cleanest stroke the search in scripts/caster-reference.mjs
+// found at each of five lengths of line, with the rod, line, drag and solver as shipped.
+// Clean means, over the 3 x 3 family (power x0.85 to x1.15, pause +-0.08 s):
+// the back cast turned over before the power comes on, the fly leg never
+// below the rod leg, the tip path's dip a few centimetres, a loop under about
+// a metre, and the line laid out at least 0.9 straight. tests/caster.test.js
+// guards the measures. Each is a full set of casterCast options:
+// casterCast(t0, hand, REFERENCE[9]).
+// They wait longer than measured casters do (see the study's report): the
+// pause is what the sim needs, not what a caster uses.
+// The 7.5 and 10.5 m strokes were refined from the mean of the presets either
+// side (caster-reference.mjs --start), because that mean itself is not clean:
+// the 6, 9 and 12 m strokes are separate optima, and half way between two of
+// them the line lays out 0.8 straight. src/standard.js interpolates between
+// neighbouring presets for the lengths in between. These two keep the search's
+// three decimals: rounded to two, the 7.5 m stroke's weak, early member lays
+// out 0.74.
+export const REFERENCE = {
+  6: { lineOut: 6, scaling: 'none', pause: 1.02, power: 0.68, backPower: 0.88, back: 107, fwd: 50, travel: 0.53, travelPeak: 0.63, rotationPeak: 0.84, rotationDelay: 0, drift: 1, driftTravel: 0.07, backPath: 177, fwdPath: -20, handBow: 0.19, followDelay: 0.24 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 1.14, power: 0.608, backPower: 1.207, back: 108.504, fwd: 55.397, travel: 0.499, travelPeak: 0.591, rotationPeak: 0.822, rotationDelay: 0.007, drift: 5.035, driftTravel: 0.053, backPath: 172.481, fwdPath: -29.793, handBow: 0.226, followDelay: 0.082 },
+  9: { lineOut: 9, scaling: 'none', pause: 1.17, power: 0.32, backPower: 1.58, back: 114, fwd: 61, travel: 0.52, travelPeak: 0.56, rotationPeak: 0.85, rotationDelay: 0.17, drift: 8, driftTravel: 0.05, backPath: 149, fwdPath: -14, handBow: 0.17, followDelay: 0.02 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.269, power: 0.399, backPower: 1.673, back: 118.324, fwd: 61.097, travel: 0.371, travelPeak: 0.506, rotationPeak: 0.826, rotationDelay: 0.178, drift: 11.899, driftTravel: 0.055, backPath: 149.63, fwdPath: -9.843, handBow: 0.186, followDelay: 0.045 },
+  12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
+};
+
+// Travel and arc for a length of line.
+//   'travel': the instructor's rule. More line, the same arc and force, over
+//             a longer hand path: travel grows in proportion to the line.
+//   'arc':    Kyte & Moran's measurement: the arc widens, 3.28° per metre.
+//   'blend':  each rule's change, shared by `blend`.
+export function scaleForLine(lineOut, opts = {}) {
+  const o = { ...CASTER_DEFAULTS, ...opts };
+  let back = o.back;
+  let fwd = o.fwd;
+  if (o.arc != null) {
+    const mid = (back + fwd) / 2;
+    back = mid + o.arc / 2;
+    fwd = mid - o.arc / 2;
+  }
+  const arc0 = back - fwd;
+  const wArc = o.scaling === 'arc' ? 1 : o.scaling === 'blend' ? clamp(o.blend, 0, 1) : 0;
+  const wTravel = o.scaling === 'travel' ? 1 : o.scaling === 'blend' ? 1 - wArc : 0;
+  const travel = clamp(o.travel * (1 + wTravel * (lineOut / o.refLine - 1)), 0.02, o.maxTravel);
+  const arc = clamp(arc0 + wArc * o.arcPerMetre * (lineOut - o.refLine), o.minArc, o.maxArc);
+  const mid = (back + fwd) / 2;
+  return { travel, arc, back: mid + arc / 2, fwd: mid - arc / 2 };
+}
+
+// Progress through a stroke that ends in a stop. Speed is (c + k u^n)(1 - u):
+// it starts at c (the speed carried in, as a share of the stroke's mean
+// speed), peaks near `peak`, and falls to zero at the stop at a finite rate,
+// which is the abrupt stop. Integrated in closed form; S(0) = 0, S(1) = 1.
+export function strokeProgress(u, peak = 0.75, c = 0) {
+  const v = clamp(u, 0, 1);
+  const p = clamp(peak, 0.34, 0.92);
+  const n = p / (1 - p);
+  const k = (1 - c / 2) * (n + 1) * (n + 2);
+  return c * (v - (v * v) / 2) + k * (Math.pow(v, n + 1) / (n + 1) - Math.pow(v, n + 2) / (n + 2));
+}
+
+// Carries a starting velocity in and fades it out: g(0) = g(1) = 0,
+// g'(0) = 1, g'(1) = 0 (the cubic Hermite tangent term).
+const carry = (u) => u * (1 - u) * (1 - u);
+
+// One channel of one move at u in [0, 1]. v0 is the velocity carried in.
+function channel(ph, ch, u) {
+  const q0 = ph.from[ch];
+  const d = ph.to[ch] - q0;
+  const v0 = ph.v0[ch];
+  const sp = ch === 'a' ? ph.rot : ph.trav;
+  if (sp.kind === 'ease') return q0 + d * Math.pow(u, sp.n) + v0 * ph.T * carry(u);
+  if (sp.delay > 0) {
+    const w = Math.max(0, (u - sp.delay) / (1 - sp.delay));
+    return q0 + d * strokeProgress(w, (sp.peak - sp.delay) / (1 - sp.delay)) + v0 * ph.T * carry(u);
+  }
+  // Fold what it can of the carried-in velocity into the stroke's own speed
+  // curve, so the speed keeps rising from the join instead of sagging first.
+  const c = d !== 0 ? clamp((v0 * ph.T) / d, 0, 1.2) : 0;
+  return q0 + d * strokeProgress(u, sp.peak, c) + (v0 - (c * d) / ph.T) * ph.T * carry(u);
+}
+
+function poseIn(ph, t) {
+  const u = clamp((t - ph.t0) / ph.T, 0, 1);
+  const p = { a: channel(ph, 'a', u), x: channel(ph, 'x', u), y: channel(ph, 'y', u) };
+  if (ph.bow) {
+    // Off the straight hand path, to the left of its direction (up, for a
+    // forward stroke), by a half sine of the hand's progress: no offset and no
+    // extra velocity at either end.
+    const off = ph.bow * Math.sin(Math.PI * strokeProgress(u, ph.trav.peak));
+    const dx = ph.to.x - ph.from.x;
+    const dy = ph.to.y - ph.from.y;
+    const d = Math.hypot(dx, dy) || 1;
+    p.x -= (off * dy) / d;
+    p.y += (off * dx) / d;
+  }
+  return p;
+}
+
+// Velocity a move hands to the next one.
+function endVelocity(ph) {
+  const v = { a: 0, x: 0, y: 0 };
+  for (const ch of CH) {
+    const sp = ch === 'a' ? ph.rot : ph.trav;
+    if (sp.kind === 'ease') v[ch] = (sp.n * (ph.to[ch] - ph.from[ch])) / ph.T;
+  }
+  return v;
+}
+
+// Peak hand speed and acceleration (m/s, m/s²) and rotation speed and
+// acceleration (deg/s, deg/s²) of a move, by finite differences.
+export function kinematics(ph, N = 240) {
+  const h = ph.T / N;
+  const p = [];
+  for (let i = 0; i <= N; i++) p.push(poseIn(ph, ph.t0 + i * h));
+  const k = { handSpeed: 0, handAccel: 0, rotSpeed: 0, rotAccel: 0 };
+  for (let i = 1; i < N; i++) {
+    const vx = (p[i + 1].x - p[i - 1].x) / (2 * h);
+    const vy = (p[i + 1].y - p[i - 1].y) / (2 * h);
+    const ax = (p[i + 1].x - 2 * p[i].x + p[i - 1].x) / (h * h);
+    const ay = (p[i + 1].y - 2 * p[i].y + p[i - 1].y) / (h * h);
+    k.handSpeed = Math.max(k.handSpeed, Math.hypot(vx, vy));
+    k.handAccel = Math.max(k.handAccel, Math.hypot(ax, ay));
+    k.rotSpeed = Math.max(k.rotSpeed, Math.abs(toDeg((p[i + 1].a - p[i - 1].a) / (2 * h))));
+    k.rotAccel = Math.max(k.rotAccel, Math.abs(toDeg((p[i + 1].a - 2 * p[i].a + p[i - 1].a) / (h * h))));
+  }
+  return k;
+}
+
+// Stretch a move's time until it is inside the limits. Returns the factor.
+function fitToLimits(ph, lim) {
+  if (!lim) return 1;
+  const T0 = ph.T;
+  for (let it = 0; it < 24; it++) {
+    const k = kinematics(ph);
+    const f = Math.max(
+      k.handSpeed / lim.handSpeed,
+      Math.sqrt(k.handAccel / lim.handAccel),
+      k.rotSpeed / lim.rotSpeed,
+      Math.sqrt(k.rotAccel / lim.rotAccel),
+    );
+    if (!(f > 1.002)) break; // also leaves on NaN
+    ph.T *= f;
+  }
+  return ph.T / T0;
+}
+
+// One overhead cast from the water, starting at time t0. `hand` is the hand's
+// rest position { x, y } (the rig's default hand); with `address` > 0 it is
+// also the pose { x, y, a } the hand moves from.
+//
+// The cast expects the rig to start in `start` (tip at the water, line laid
+// straight): set rig.hand to it and call layOut(rig) before settling.
+export function casterCast(t0, hand, opts = {}) {
+  const o = { ...CASTER_DEFAULTS, ...opts };
+  const lim = o.limits ? { ...HUMAN_LIMITS, ...o.limits } : null;
+  const sc = scaleForLine(o.lineOut, o);
+  const pause = Math.max(0, (o.pause ?? o.pauseRef + o.pausePerMetre * (o.lineOut - o.refLine)) + o.pauseAdd);
+  const driftT = pause * clamp(o.driftShare, 0, 1);
+  if (!(driftT > 0)) o.drift = o.driftTravel = 0; // no time to drift in
+  const bp = rad(o.backPath);
+  const fp = rad(o.fwdPath ?? o.backPath - 180);
+
+  // Poses.
+  const sy = hand.y - o.startDrop;
+  const start = {
+    x: hand.x + o.startReach,
+    y: sy,
+    a: -Math.asin(clamp((sy - o.tipClear) / o.rodLength, -1, 1)), // tip at the water
+  };
+  const lifted = { x: hand.x, y: sy + o.liftRise, a: rad(o.lift) };
+  const backStop = { x: lifted.x + sc.travel * Math.cos(bp), y: lifted.y + sc.travel * Math.sin(bp), a: rad(sc.back) };
+  const drifted = {
+    x: backStop.x + o.driftTravel * Math.cos(bp),
+    y: backStop.y + o.driftTravel * Math.sin(bp),
+    a: rad(sc.back + o.drift),
+  };
+  const fwdTravel = sc.travel + o.driftTravel;
+  const fwdStop = { x: drifted.x + fwdTravel * Math.cos(fp), y: drifted.y + fwdTravel * Math.sin(fp), a: rad(sc.fwd) };
+  const down = { x: hand.x + o.followReach, y: hand.y - o.followDrop, a: rad(o.follow) };
+
+  // A stroke's time: the reference stroke takes `dur`, and a longer tip path
+  // (hand travel plus rod length times arc) takes longer as its square root,
+  // which is the same acceleration over a longer path. That is how "the same
+  // force over a longer path" enters.
+  const refArc = (o.arc ?? o.back - o.fwd) + o.drift;
+  const refPath = o.travel + o.driftTravel + o.rodLength * rad(refArc);
+  const strokeTime = (from, to) => {
+    const path = Math.hypot(to.x - from.x, to.y - from.y) + o.rodLength * Math.abs(to.a - from.a);
+    return (o.dur / Math.sqrt(o.power)) * Math.sqrt(path / refPath);
+  };
+
+  const still = { kind: 'stop', peak: 0.5, delay: 0 };
+  const phases = [];
+  const stretch = {};
+  const peaks = {};
+  let t = t0;
+  let v = { a: 0, x: 0, y: 0 };
+  let at0 = start;
+  const move = (name, to, T, trav, rot, bow = 0) => {
+    const ph = { name, t0: t, T, from: at0, to, v0: v, trav, rot, bow };
+    stretch[name] = fitToLimits(ph, lim);
+    peaks[name] = kinematics(ph);
+    phases.push(ph);
+    t += ph.T;
+    v = endVelocity(ph);
+    at0 = to;
+  };
+  const hold = (dt) => {
+    t += Math.max(0, dt);
+  };
+
+  if (o.address > 0) {
+    at0 = { x: hand.x, y: hand.y, a: hand.a ?? start.a };
+    move('address', start, o.address, still, still);
+  }
+  const tLift = t;
+  const liftSpec = o.liftStop ? still : { kind: 'ease', n: o.liftEase };
+  move('lift', lifted, o.liftTime, liftSpec, liftSpec);
+  const tLiftEnd = t;
+  move(
+    'back',
+    backStop,
+    o.backTime ?? strokeTime(lifted, backStop) / Math.sqrt(o.backPower),
+    { kind: 'stop', peak: o.travelPeak, delay: 0 },
+    { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay },
+  );
+  const tBackStop = t;
+  if (o.drift !== 0 || o.driftTravel !== 0) move('drift', drifted, driftT, still, still);
+  hold(pause - (t - tBackStop)); // if the limits stretched the drift, the pause gives way
+  const tFwdStart = t;
+  move(
+    'forward',
+    fwdStop,
+    o.fwdTime ?? strokeTime(drifted, fwdStop),
+    { kind: 'stop', peak: o.travelPeak, delay: 0 },
+    { kind: 'stop', peak: o.rotationPeak, delay: o.rotationDelay },
+    o.handBow,
+  );
+  const tFwdStop = t;
+  hold(o.followDelay);
+  move('follow', down, o.followTime, still, still);
+  const end = t;
+
+  const first = phases[0];
+  const last = phases[phases.length - 1];
+  const at = (time) => {
+    if (time <= first.t0) return { ...first.from };
+    for (let i = 0; i < phases.length; i++) {
+      const ph = phases[i];
+      if (time < ph.t0) return { ...ph.from }; // in a hold
+      if (time < ph.t0 + ph.T) return poseIn(ph, time);
+    }
+    return { ...last.to };
+  };
+
+  // Same order as overheadCast's keys: start, lift end, back stop, start of
+  // the forward stroke, forward stop, rod lowered.
+  const keys = [
+    { t: tLift, ...start },
+    { t: tLiftEnd, ...lifted },
+    { t: tBackStop, ...backStop },
+    { t: tFwdStart, ...drifted },
+    { t: tFwdStop, ...fwdStop },
+    { t: end, ...down },
+  ];
+  return {
+    at,
+    end,
+    keys,
+    start,
+    stops: { lift: tLift, liftEnd: tLiftEnd, back: tBackStop, fwdStart: tFwdStart, fwd: tFwdStop },
+    stroke: { ...sc, pause, fwdArc: sc.back + o.drift - sc.fwd, fwdTravel, backTime: tBackStop - tLiftEnd, fwdTime: tFwdStop - tFwdStart },
+    stretch, // time-stretch factor the limits forced on each move (1 = none)
+    peaks, // peak hand and rotation speed and acceleration of each move
+    phases,
+  };
+}
+
+// A hand that yields under load
+// -----------------------------
+// Not built: it needs the rod's pull on the grip, which rodline.js does not
+// report and this module may not add. What it would take:
+//   - step() to leave on the rig, each rod inner step, the reaction at the
+//     held nodes: the force on node 0 and node 1 (the distance-constraint
+//     multipliers of the grip segment and of the first rod segment, over h²,
+//     along their directions) and the bending multiplier at node 1, which
+//     together give a force { x, y } and a moment about the grip.
+//   - The hand callback to receive them (handAt(t, reaction)), or the rig to
+//     expose them (rig.gripForce, rig.gripMoment), averaged over the frame as
+//     rig.tension already is.
+// With that, the grip pose would come from a mass-spring-damper hand driven
+// toward this module's path (an admittance: effective hand mass and inertia,
+// grip stiffness that the caster tightens for the stop and relaxes after it),
+// and force and torque limits would replace the kinematic acceleration caps.

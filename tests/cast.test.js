@@ -42,7 +42,10 @@ test('rod: stiffness is converged, not set by the step count', () => {
   assert.ok(Math.abs(a - b) / b < 0.25, `sag ${a.toFixed(4)} vs ${b.toFixed(4)}`);
 });
 
-test('overhead cast: the line goes back, a loop runs out along it, and it lays out forward', () => {
+// The old keyframed cast (stroke.js overheadCast), kept for comparison. The
+// standard cast, which the demo and the essay use, is guarded in
+// tests/standard.test.js.
+test('old overhead cast (overheadCast): the line goes back, a loop runs out along it, and it lays out forward', () => {
   const r = makeRig({ lineOut: 9 });
   const hand0 = { ...r.hand };
   for (let f = 0; f < 90; f++) step(r, 1 / 60, still(hand0));
@@ -102,6 +105,8 @@ test('strip: line comes in through the tip at the strip speed, and stops at the 
   for (let i = 0; i < r.n; i++) assert.ok(Number.isFinite(r.x[i]) && Number.isFinite(r.y[i]));
 });
 
+// The line hand, exercised on the old overhead cast (the standard cast's shoot
+// is in tests/standard.test.js).
 function castWith(lineHandAt) {
   const { r, h0 } = settled();
   for (let f = 0; f < 30; f++) step(r, 1 / 60, still(h0));
@@ -122,12 +127,12 @@ function castWith(lineHandAt) {
   return { r, out, maxOut, minOut, flyX: r.x[r.n - 1], straight };
 }
 
-test('hold: the line out does not change through a whole cast', () => {
+test('hold (old overhead cast): the line out does not change through a whole cast', () => {
   const held = castWith(() => 'hold');
   assert.ok(held.maxOut - held.minOut < 1e-9, `${held.minOut} .. ${held.maxOut}`);
 });
 
-test('shoot: letting go just after the forward stop shoots line and lands the fly farther', () => {
+test('shoot (old overhead cast): letting go just after the forward stop shoots line and lands the fly farther', () => {
   const held = castWith(() => 'hold');
   const shot = castWith((dt) => (dt > 0.1 && dt < 0.4 ? 'shoot' : 'hold'));
   assert.ok(shot.out - held.out > 0.8, `shot ${(shot.out - held.out).toFixed(2)} m`);

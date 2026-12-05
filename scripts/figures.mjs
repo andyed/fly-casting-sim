@@ -1,9 +1,17 @@
 // Numbers for the casting essay (essay/), all from the sim itself.
 // Deterministic: fixed 1/60 s frames, no wall clock.
-//   node scripts/figures.mjs  ->  essay/figures.json
+//   node scripts/figures.mjs             ->  essay/figures.json
+//   node scripts/figures.mjs --cast=old  ->  essay/figures-old-cast.json
+// Every cast is the standard cast (src/standard.js: the clean reference
+// stroke). --cast=old runs the same experiments on the old keyframed
+// overheadCast instead, which is what figures.json held before the reference
+// was adopted; that file reproduces byte for byte.
 import { writeFileSync } from 'node:fs';
 import { makeRig, step, lineOutOf, findLoop, speed, layOut } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
+import { standardCast, standardStart, standardOptions } from '../src/standard.js';
+
+const OLD = process.argv.includes('--cast=old');
 
 const still = (h) => () => h;
 const r2 = (v, d = 2) => Number(v.toFixed(d));
@@ -11,10 +19,22 @@ const r2 = (v, d = 2) => Number(v.toFixed(d));
 // One overhead cast; lineHandAt(dt from forward stop) picks the line hand.
 function cast(opts = {}, lineHandAt = () => 'hold', castOpts = {}) {
   const r = makeRig(opts);
-  const h0 = { ...r.hand };
-  for (let f = 0; f < 90; f++) step(r, 1 / 60, still(h0));
-  const t0 = r.time + 0.05;
-  const c = overheadCast(t0, h0, { lineOut: lineOutOf(r), ...castOpts });
+  let h0, t0, c;
+  if (OLD) {
+    h0 = { ...r.hand };
+    for (let f = 0; f < 90; f++) step(r, 1 / 60, still(h0));
+    t0 = r.time + 0.05;
+    c = overheadCast(t0, h0, { lineOut: lineOutOf(r), ...castOpts });
+  } else {
+    // The standard cast picks up with the tip at the water: lay the line out
+    // from its start pose, then the same 90 settling frames.
+    h0 = standardStart(r.o.hand, lineOutOf(r));
+    r.hand = { ...h0 };
+    layOut(r);
+    for (let f = 0; f < 90; f++) step(r, 1 / 60, still(h0));
+    t0 = r.time + 0.05;
+    c = standardCast(t0, r.o.hand, { lineOut: lineOutOf(r), ...castOpts });
+  }
   const at = (t) => (t < t0 ? h0 : c.at(t));
   const stop = c.keys[4].t;
   const backStop = c.keys[2].t;
@@ -68,7 +88,9 @@ function cast(opts = {}, lineHandAt = () => 'hold', castOpts = {}) {
   };
 }
 
-// A family of strokes: five powers x three pauses. Single casts are
+// A family of strokes: five powers x three pauses, about the cast's own power
+// and pause (for the standard cast `power` multiplies the reference's power;
+// for the old cast, whose power is 1, it is the power). Single casts are
 // sensitive to the exact stroke (a 7% change in line mass flipped several
 // one-cast comparisons), so comparisons are run over the family, paired
 // stroke by stroke, and reported with their spread.
@@ -93,6 +115,12 @@ function versus(runs, ref) {
 }
 
 const F = {};
+if (!OLD) {
+  // Which stroke these numbers are for (absent from the old-cast file, which
+  // has to stay as it was).
+  const o = standardOptions(9);
+  F.cast = { name: 'standard', lineOut: 9, power: r2(o.power, 3), pause: r2(o.pause, 3), family: { power: [0.85, 0.92, 1, 1.08, 1.15], pauseAdd: [-0.08, 0, 0.08] } };
+}
 
 // 1. The base cast: loop speed against fly-leg speed after the forward stop.
 {
@@ -200,6 +228,6 @@ F.familyBase = versus(REF, REF);
   F.haul = { without: versus(shootOnly, REF), with: versus(hauled, REF), withVsWithout: versus(hauled, shootOnly) };
 }
 
-writeFileSync(new URL('../essay/figures.json', import.meta.url), JSON.stringify(F));
+writeFileSync(new URL(OLD ? '../essay/figures-old-cast.json' : '../essay/figures.json', import.meta.url), JSON.stringify(F));
 const brief = { ...F, base: { ...F.base, series: undefined, kymo: undefined, loopS: undefined }, solver: undefined };
 console.log(JSON.stringify(brief, null, 1));

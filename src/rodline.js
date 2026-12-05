@@ -77,6 +77,15 @@ export const DEFAULTS = {
   feedMass: 0.002, // kg: line between the reel and the tip, set moving by a shoot
   guideFriction: 0.25, // share of tip tension lost in the guides
   guideDrag: 0.02, // N
+  // Opt-in line-hand and running-line models (docs in feed() and threadLine()).
+  // At these defaults the line hand behaves as it always has.
+  stripStop: 0, // s for a full-speed strip to come to rest when the hand holds; 0 = at once
+  releaseCarry: false, // true: line let go while it is being pulled in keeps moving until tension turns it round
+  runningLine: false, // true: the line from the line hand to the tip-top is a body threaded through the guides
+  guideMu: 0.15, // friction coefficient, fly line on a guide ring (guessed)
+  stripGuide: 0.75, // m from the butt to the stripping guide (typical; snapped to the nearest rod node)
+  handLine: 0.5, // m of line between the stripping guide and the line hand (guessed)
+  shotHang: 1.0, // m of loose line hanging below the hand, lifted as it shoots (guessed)
   substeps: 48,
   rodSubsteps: 16, // inner rod steps per line step (see step())
   tipLoad: 0, // N, a dead weight on the tip-top: only the rod bench uses it
@@ -186,6 +195,18 @@ export function makeRig(options = {}) {
     lineHand: 'hold', // 'hold' | 'strip' | 'shoot' | 'reel' (toward reelTarget)
     reelTarget: 0,
     feedV: 0, // m/s, line moving out through the tip (+) or in (-)
+    // lineHand 'haul': the hand pulls line in at haulAt(t) m/s (absolute time;
+    // negative gives line back), read every line step.
+    haulAt: null,
+    // A timed let-go, checked every line step: { on: 'time', at } or
+    // { on: 'straight', after } (the first time the rod passes straight after
+    // `after`), with an optional `hold` (s) after which the hand pinches again.
+    // The step it fires is written to release.t.
+    release: null,
+    handTension: 0, // N at the line hand (running-line model only)
+    guide0: 0, // rod node of the stripping guide (running-line model only)
+    gFx: null, // force of the threaded line on each rod node, beyond the tip force
+    gFy: null,
     time: 0,
   };
   rig.segLen.set(segs);
@@ -209,6 +230,23 @@ export function makeRig(options = {}) {
     s += segs[i];
   }
   rig.rodTipMass = (rig.segMu[tip - 1] * segs[tip - 1]) / 2;
+  if (o.runningLine) {
+    // Guides sit on the rod's nodes from the stripping guide up to the tip-top.
+    let best = 2;
+    let d = segs[0] + segs[1];
+    let bestErr = Infinity;
+    for (let i = 2; i < tip; i++) {
+      if (Math.abs(d - o.stripGuide) < bestErr) {
+        bestErr = Math.abs(d - o.stripGuide);
+        best = i;
+      }
+      d += segs[i];
+    }
+    rig.guide0 = best;
+    rig.gFx = new Float64Array(tip + 1);
+    rig.gFy = new Float64Array(tip + 1);
+    rig.runT = new Float64Array(tip + 1); // line tension in each rod segment, tipward end
+  }
 
   // Line coordinates, from the tip out to the fly.
   rig.lc[tip] = o.lineOut;
@@ -237,6 +275,17 @@ export function refreshLine(rig) {
     mass[k] += m / 2;
     mass[k + 1] += m / 2;
   }
+  if (o.runningLine) {
+    // The line inside the guides is carried by the rod: its mass rides on the
+    // rod's nodes (its motion along the rod is the feed, see threadLine).
+    let c = lc[tip];
+    for (let k = tip - 1; k >= rig.guide0; k--) {
+      const m = lineProps(o, c + segLen[k] / 2)[0] * segLen[k];
+      mass[k] += m / 2;
+      mass[k + 1] += m / 2;
+      c += segLen[k];
+    }
+  }
   mass[n - 1] += o.flyMass;
   for (let i = 0; i < n; i++) w[i] = 1 / mass[i];
   w[0] = 0;
@@ -254,7 +303,12 @@ export function refreshLine(rig) {
 function feed(rig, h) {
   const { o, tip } = rig;
   const out = lineOutOf(rig);
-  if (rig.lineHand === 'strip') {
+  if (rig.release) checkRelease(rig);
+  const v0 = rig.feedV;
+  if (rig.lineHand === 'haul') {
+    const v = rig.haulAt ? rig.haulAt(rig.time) : 0;
+    rig.feedV = Number.isFinite(v) ? 0 - v : 0;
+  } else if (rig.lineHand === 'strip') {
     rig.feedV = Math.max(-o.stripSpeed, rig.feedV - (o.stripSpeed / o.stripRamp) * h);
   } else if (rig.lineHand === 'reel') {
     // Bringing a fish in: take line toward rig.reelTarget (m out past the
@@ -264,12 +318,26 @@ function feed(rig, h) {
   } else if (rig.lineHand === 'shoot') {
     // The line in flight pulls through the guides against friction and the
     // inertia of the line behind the tip; it can't push line back in.
-    const pull = rig.tipTension * (1 - o.guideFriction) - o.guideDrag;
-    rig.feedV = Math.max(0, rig.feedV + (pull / o.feedMass) * h);
+    if (o.runningLine) {
+      rig.feedV = shootThreaded(rig, h);
+    } else if (o.releaseCarry && rig.feedV < 0) {
+      // Let go mid-haul: the lump is still moving in. Tension, and friction
+      // (which now opposes the inward motion), turn it round; it leaves this
+      // branch at rest and shoots from there.
+      const back = rig.tipTension * (1 + o.guideFriction) + o.guideDrag;
+      rig.feedV = Math.min(0, rig.feedV + (back / o.feedMass) * h);
+    } else {
+      const pull = rig.tipTension * (1 - o.guideFriction) - o.guideDrag;
+      rig.feedV = Math.max(0, rig.feedV + (pull / o.feedMass) * h);
+    }
+  } else if (o.stripStop > 0 && rig.feedV < 0) {
+    // Holding after a strip or haul: the hand slows to rest, it doesn't stop dead.
+    rig.feedV = Math.min(0, rig.feedV + (o.stripSpeed / o.stripStop) * h);
   } else {
     rig.feedV = 0;
   }
   if ((rig.feedV > 0 && out >= o.lineMax) || (rig.feedV < 0 && out <= o.lineMin)) rig.feedV = 0;
+  rig.feedA = (rig.feedV - v0) / h;
   if (rig.feedV === 0) return;
   rig.segLen[tip] = Math.max(1e-4, rig.segLen[tip] + rig.feedV * h);
   let changed = false;
@@ -317,6 +385,169 @@ function mergeAtTip(rig) {
   for (const k of NODE_ARRAYS) rig[k].copyWithin(A, A + 1, n);
   for (const k of SEG_ARRAYS) rig[k].copyWithin(A, A + 1, n - 1);
   rig.n = n - 1;
+}
+
+// How far the rod is bent: the angle (rad) from the grip's axis to the chord
+// from the top of the grip to the tip-top. Positive when the tip trails
+// counter-clockwise of the grip, as it does through a forward stroke; it
+// passes zero at rod-straight and goes negative in the counterflex.
+export function rodBend(rig) {
+  const { x, y, tip, hand } = rig;
+  let b = Math.atan2(y[tip] - y[1], x[tip] - x[1]) - hand.a;
+  while (b > Math.PI) b -= 2 * Math.PI;
+  while (b < -Math.PI) b += 2 * Math.PI;
+  return b;
+}
+
+// The timed let-go (rig.release), once per line step, before the feed.
+function checkRelease(rig) {
+  const rel = rig.release;
+  if (rel.done) return;
+  if (rel.t == null) {
+    let fire = false;
+    if (rel.on === 'straight') {
+      if (rig.time >= (rel.after ?? 0)) {
+        const b = rodBend(rig);
+        if (!rel.sign) rel.sign = Math.sign(b); // which way the rod was bent when armed
+        else fire = b * rel.sign <= 0;
+      }
+    } else fire = rig.time >= rel.at;
+    if (!fire) return;
+    rig.lineHand = 'shoot';
+    rel.t = rig.time;
+    if (rel.hold == null) rel.done = true;
+  } else if (rig.time >= rel.t + rel.hold) {
+    rig.lineHand = 'hold';
+    rel.done = true;
+  }
+}
+
+// ---- the running line (o.runningLine) -----------------------------------------
+// The line between the line hand and the tip-top, as one inextensible body
+// threaded through the guides: hand -> stripping guide -> a guide at every rod
+// node -> tip-top. It has one degree of freedom, its speed along that path
+// (rig.feedV), the real line's mass per metre, and Coulomb friction at each
+// guide by the capstan rule: across a guide where the line turns through
+// angle phi, tension changes by a factor exp(guideMu * phi), falling in the
+// direction the line is moving. Its tension pulls on the rod at every guide,
+// so the tip-top feels only the turn the line makes there and the rest is
+// carried down the blank.
+//
+// Left out: stretch of the line inside the rod, the line's weight and
+// centrifugal pull along the rod, guides' own friction beyond the capstan
+// rule, the line hand's position (it rides with the rod hand, on the grip's
+// axis), tangles and line slap.
+
+// Wrap angles and unit tangents along the path, from the stripping guide up.
+// Returns the total wrap; fills rig.runPhi[i] (turn at node i) for i = guide0..tip.
+function linePath(rig) {
+  const { x, y, tip, guide0 } = rig;
+  const phi = (rig.runPhi ??= new Float64Array(tip + 1));
+  const tx = (rig.runTx ??= new Float64Array(tip + 1));
+  const ty = (rig.runTy ??= new Float64Array(tip + 1));
+  // Direction k is the path leaving node k toward the tip; guide0 - 1 is the
+  // run from the hand (at the butt) to the stripping guide; tip is the line
+  // leaving the tip-top.
+  for (let k = guide0 - 1; k <= tip; k++) {
+    const a = k < guide0 ? 0 : k;
+    const b = k < guide0 ? guide0 : k + 1;
+    let dx = x[b] - x[a];
+    let dy = y[b] - y[a];
+    if (k === tip) {
+      const f = rig.tipForce;
+      const fl = Math.hypot(f.x, f.y);
+      if (fl > 1e-9) {
+        dx = f.x / fl;
+        dy = f.y / fl;
+      }
+    }
+    const l = Math.hypot(dx, dy) || 1;
+    tx[k] = dx / l;
+    ty[k] = dy / l;
+  }
+  let sum = 0;
+  for (let i = guide0; i <= tip; i++) {
+    const c = tx[i - 1] * tx[i] + ty[i - 1] * ty[i];
+    const s = tx[i - 1] * ty[i] - ty[i - 1] * tx[i];
+    phi[i] = Math.abs(Math.atan2(s, c));
+    sum += phi[i];
+  }
+  return sum;
+}
+
+// Mass of the line on path piece k (k = guide0 - 1 is hand to stripping guide).
+function runMass(rig, k) {
+  const { o, tip, guide0, segLen, lc } = rig;
+  let c = lc[tip];
+  for (let j = tip - 1; j > k && j >= guide0; j--) c += segLen[j];
+  const L = k < guide0 ? o.handLine : segLen[k];
+  return lineProps(o, c + L / 2)[0] * L;
+}
+
+// Line let go: the flying line's pull at the tip-top, less friction at every
+// guide, accelerates the whole threaded line, and loose line below the hand
+// is picked up from rest (a force of mu * v^2) and lifted. Returns the new feed speed.
+function shootThreaded(rig, h) {
+  const { o, tip, guide0 } = rig;
+  linePath(rig);
+  const v = rig.feedV;
+  const dir = v < 0 ? -1 : 1; // at rest, try to move out
+  const muShot = lineProps(o, lineOutOf(rig) + o.rodLength)[0];
+  // Tension at the hand end of the path: nothing holds a line that is moving
+  // in; loose line resists one that is moving out.
+  const R = dir > 0 ? muShot * (v * v + G * o.shotHang) : 0;
+  // Tension is A + B * a going up the path; at the tip-top it must equal the
+  // flying line's pull.
+  let A = R;
+  let B = runMass(rig, guide0 - 1);
+  for (let i = guide0; i <= tip; i++) {
+    const e = Math.exp(dir * o.guideMu * rig.runPhi[i]);
+    A *= e;
+    B *= e;
+    if (i < tip) B += runMass(rig, i);
+  }
+  const a = (rig.tipTension - A) / B;
+  let vNew = v + a * h;
+  // Coulomb friction: a line at rest stays there unless the pull beats it; a
+  // moving one stops at rest rather than reversing within a step. Once out,
+  // the line can't be pushed back in.
+  if (v < 0) vNew = Math.min(0, vNew);
+  else vNew = Math.max(0, vNew);
+  return vNew;
+}
+
+// Once per line step, after the line pass: the tension along the threaded
+// line and its force on each rod node (rig.gFx, gFy), beyond the tip force
+// the rod already gets. Also rig.handTension.
+function threadLine(rig) {
+  const { o, tip, guide0, gFx, gFy, runT } = rig;
+  linePath(rig);
+  const { runPhi: phi, runTx: tx, runTy: ty } = rig;
+  const v = rig.feedV;
+  // Which way friction acts: with the motion, and smoothly through rest so a
+  // held line doesn't chatter.
+  const dir = Math.max(-1, Math.min(1, v / 0.05));
+  const a = Number.isFinite(rig.feedA) ? rig.feedA : 0;
+  gFx.fill(0);
+  gFy.fill(0);
+  // Down the path from the tip-top. T is the tension just below each guide.
+  let T = rig.tipTension;
+  for (let i = tip; i >= guide0; i--) {
+    const above = T; // tension in the line leaving node i toward the tip
+    T = Math.max(0, T * Math.exp(-dir * o.guideMu * phi[i]));
+    runT[i] = T;
+    // The guide feels the line on both sides. The tip-top's outward side is
+    // already applied as rig.tipForce.
+    if (i < tip) {
+      gFx[i] += above * tx[i];
+      gFy[i] += above * ty[i];
+    }
+    gFx[i] -= T * tx[i - 1];
+    gFy[i] -= T * ty[i - 1];
+    // Along the piece below, the line's own inertia takes up tension.
+    T = Math.max(0, T - runMass(rig, i - 1) * a);
+  }
+  rig.handTension = T;
 }
 
 // Rod held still at the hand's angle, line running from the tip down to the
@@ -381,6 +612,7 @@ export function step(rig, dt, handAt) {
     rig.time = t0 + h;
     feed(rig, h);
     substep(rig, h, tip, rig.n - 1, null, tAcc);
+    if (o.runningLine) threadLine(rig);
   }
   for (let k = 0; k < rig.n - 1; k++) tension[k] = tAcc[k] / subs;
 }
@@ -430,6 +662,11 @@ function substep(rig, h, lo, hi, tipForce, tAcc) {
       vx[i] += tipForce.x * w[i] * h;
       vy[i] += tipForce.y * w[i] * h;
       if (o.tipLoad) vy[i] -= o.tipLoad * w[i] * h; // a weight hung from the tip-top (rod bench)
+    }
+    if (rodPass && rig.gFx) {
+      // The threaded line's pull at each guide (running-line model).
+      vx[i] += rig.gFx[i] * w[i] * h;
+      vy[i] += rig.gFy[i] * w[i] * h;
     }
     // Line lying on the water is held by it.
     if (!rodPass && y[i] <= 1e-4) {

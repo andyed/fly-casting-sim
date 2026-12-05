@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casting faults on video · Fly casting sim</title>
+<meta name="description" content="Common fly-casting faults run through a simulated rod and line, each on video beside the clean cast.">
+<meta name="theme-color" content="#0B0B0E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+  /* The essay's palette and type (essay/index.html). Every text colour is at
+     least 8:1 on the surface under it; the lowest pair on the page, measured
+     from computed styles, is the amber link on --bg at 9.98:1. */
+  :root {
+    color-scheme: dark;
+    --bg: #0B0B0E; --raise: #121216; --ink: #EDEDF2; --ink-2: #B9BCC8; --rule: #2C2C35;
+    --link: #e8ae62; --tea: #e8ae62; --willow: #a6dc7e; --lily: #efe9dc;
+    --font-display: "Figtree", ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 500 18px/1.6 var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 56px;
+    -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .masthead, main, footer { max-width: 1080px; margin-inline: auto; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 0 20px; padding-block: 12px 0; flex-wrap: wrap; }
+  .brand { font: 800 24px/1 var(--font-display); color: var(--ink); text-decoration: none; letter-spacing: -0.02em;
+    min-height: 44px; display: inline-flex; align-items: center; }
+  .masthead nav { font-size: 16px; display: flex; gap: 0 22px; flex-wrap: wrap; }
+  .masthead nav a, footer a { min-height: 44px; display: inline-flex; align-items: center; }
+  header.title { padding-block: 40px 8px; }
+  .kicker { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+  h1 { font: 800 clamp(40px, 8vw, 72px)/1 var(--font-display); letter-spacing: -0.03em; margin: 0 0 26px; text-wrap: balance; }
+  /* What the marks in a clip mean. */
+  dl.key { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: baseline; margin: 0 0 8px; max-width: 44em; font-size: 16px; color: var(--ink-2); }
+  dl.key dt { display: flex; align-items: center; height: 1.6em; }
+  dl.key dt i { display: block; width: 34px; height: 4px; border-radius: 2px; }
+  dl.key dt i.strip { height: 12px; background: linear-gradient(90deg, #223440, #103e52, #1e8496, #7fd3e3, #f0e2a0, #fffaeb); }
+  dl.key dd { margin: 0; }
+  .note { max-width: 44em; margin: 18px 0 0; font-size: 16px; color: var(--ink-2); }
+  h2.group { font: 700 clamp(28px, 4.4vw, 38px)/1.1 var(--font-display); letter-spacing: -0.018em; margin: 56px 0 4px; padding-top: 28px; border-top: 1px solid var(--rule); }
+  .faults { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px 32px; margin-top: 32px; }
+  @media (min-width: 900px) { .faults { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fault h3 { font: 700 26px/1.15 var(--font-display); letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+  .fault .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+  .chip { font: 600 16px/1 var(--font-body); padding: 7px 11px; border: 1.5px solid currentColor; border-radius: 999px; white-space: nowrap; }
+  .chip.reproduced { color: var(--willow); }
+  .chip.reproduced-differently { color: var(--tea); }
+  .chip.not-reproduced { color: var(--lily); border-style: dashed; }
+  .chip.other { color: var(--ink-2); }
+  .fault video { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; background: var(--bg); border: 1px solid var(--rule); border-radius: 12px; }
+  .fault .missing { display: grid; place-items: center; aspect-ratio: 1 / 1; margin: 0; background: var(--raise); border: 1px solid var(--rule); border-radius: 12px; color: var(--ink-2); font-size: 16px; }
+  .fault dl { margin: 14px 0 0; font-size: 17px; line-height: 1.5; }
+  .fault dt { font: 600 16px/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 4px; }
+  .fault dd { margin: 0; text-wrap: pretty; }
+  .fault .num { flex: 1 1 100%; margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .fault .num b { color: var(--ink); font-weight: 700; }
+  .fault .more { margin: 6px 0 0; font-size: 16px; }
+  .fault .more a { min-height: 44px; display: inline-flex; align-items: center; }
+  footer { margin-top: 56px; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; display: flex; flex-wrap: wrap; gap: 0 22px; }
+</style>
+</head>
+<body>
+<div class="masthead">
+  <a class="brand" href="../">casting model</a>
+  <nav aria-label="Site"><a href="./index.html">The faults drawn</a><a href="../">Try the cast</a><a href="../essay/">Essay: The Loop Is a Wave</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+</div>
+
+<main id="main">
+  <header class="title">
+    <p class="kicker">Casting model · Video</p>
+    <h1>Casting faults</h1>
+    <dl class="key" aria-label="Key to the clips">
+      <dt><i style="background:#e6e4d2"></i></dt><dd>The rod, and the path its tip has taken.</dd>
+      <dt><i style="background:#e8ae62"></i></dt><dd>The hand’s path, enlarged in the box at the left of each strip, with a stub of rod at the grip. In the lower box, grey is the top cast’s hand path.</dd>
+      <dt><i class="strip"></i></dt><dd>Line tension, slack to taut. In each strip the rod tip is at the left, the fly is the pale bar at the right and the newest moment is on top; white marks the loop.</dd>
+    </dl>
+    <p class="note">The reference cast is not a clean one: the trailing end of its own fly leg drops <span id="ref-tail">about 90</span> cm below the rod leg, because its scripted pause is too short for the back cast to straighten.</p>
+  </header>
+
+  <div class="faults" id="shown"></div>
+  <section id="open" hidden>
+    <h2 class="group">Open problems</h2>
+    <div class="faults" id="open-list"></div>
+  </section>
+  <noscript><p>The list of faults is drawn by a script. The clips are in <a href="./media/">media/</a>.</p></noscript>
+</main>
+
+<footer>
+  <a href="./index.html">The faults drawn</a><a href="../">Cast it yourself</a><a href="../essay/">Read the essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
+</footer>
+
+<script type="module">
+  import { faultList } from './clip.js';
+
+  const CHIPS = {
+    reproduced: 'Reproduced',
+    'reproduced-differently': 'Reproduced, for a different reason',
+    'not-reproduced': 'Not reproduced',
+  };
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  };
+
+  function card(fault, clip) {
+    const known = Object.hasOwn(CHIPS, fault.verdict);
+    const head = el('div', { className: 'head' }, el('h3', { textContent: fault.title }),
+      el('span', { className: `chip ${known ? fault.verdict : 'other'}`, textContent: known ? CHIPS[fault.verdict] : 'No verdict yet' }));
+    if (fault.confidence === 'low') head.append(el('span', { className: 'chip other', textContent: 'Low confidence' }));
+    let media;
+    if (clip) {
+      media = el('video', { controls: true, playsInline: true, preload: 'none', poster: `./media/${clip.poster}`, width: clip.width, height: clip.height });
+      media.setAttribute('playsinline', '');
+      media.setAttribute('aria-label', `Video: ${fault.reference} above, ${fault.title} below`);
+      media.append(el('source', { src: `./media/${clip.file}`, type: 'video/mp4' }));
+    } else {
+      media = el('p', { className: 'missing', textContent: 'Clip not rendered yet' });
+    }
+    const facts = el('dl');
+    // The fault's key number, reference to fault: the mean over the family of
+    // strokes it was measured on (faults.json, written by scripts/faults.mjs).
+    const v = fault.key ? numbers[fault.id]?.family?.[fault.key.metric] : null;
+    if (v && v.n) {
+      head.append(el('p', { className: 'num' }, `${fault.key.label[0].toUpperCase()}${fault.key.label.slice(1)} `,
+        el('b', { textContent: `${v.ref} → ${v.fault} ${fault.key.unit}` }), `, mean of ${v.n} strokes`));
+    }
+    if (fault.motion) facts.append(el('dt', { textContent: 'The motion' }), el('dd', { textContent: fault.motion }));
+    if (fault.pattern) facts.append(el('dt', { textContent: 'The line' }), el('dd', { textContent: fault.pattern }));
+    const more = el('p', { className: 'more' }, el('a', { href: `./index.html#${fault.id}`, textContent: 'Drawing and numbers' }));
+    return el('article', { className: 'fault', id: fault.id }, head, media, facts, more);
+  }
+
+  let numbers = {};
+  try {
+    const res = await fetch('./faults.json');
+    if (res.ok) {
+      const data = await res.json();
+      numbers = data.faults ?? {};
+      const tail = data.clean?.line?.tailCm;
+      if (Number.isFinite(tail)) document.getElementById('ref-tail').textContent = String(Math.round(tail));
+    }
+  } catch { /* no numbers: the cards go without */ }
+  let clips = {};
+  try {
+    const res = await fetch('./media/clips.json');
+    if (res.ok) clips = (await res.json()).clips ?? {};
+  } catch { /* no clips rendered yet: the cards say so */ }
+  const shown = document.getElementById('shown');
+  const open = document.getElementById('open');
+  const openList = document.getElementById('open-list');
+  for (const fault of faultList()) (fault.verdict === 'not-reproduced' ? openList : shown).append(card(fault, clips[fault.id]));
+  open.hidden = openList.children.length === 0;
+</script>
+</body>
+</html>

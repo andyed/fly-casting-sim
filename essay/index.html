@@ -182,7 +182,7 @@
 <body>
 <div class="masthead">
   <a class="brand" href="../">casting model</a>
-  <nav aria-label="Site"><a href="https://mindbendingpixels.com/">Mind Bending Pixels</a> · <a href="../">Try the cast</a> · <a href="../controls/">Controls</a> · <a href="../casts/">Cast versions</a> · <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+  <nav aria-label="Site"><a href="https://mindbendingpixels.com/">Mind Bending Pixels</a> · <a href="../">Try the cast</a> · <a href="../controls/">Controls</a> · <a href="../casts/">Cast versions</a> · <a href="../reference/">Technical reference</a> · <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
 </div>
 
 <main id="main">
@@ -228,7 +228,7 @@
       <p>Here are its measures at 9 m, on the plain stroke and then across the fifteen strokes. The back cast’s fly leg leaves 13° above level (12.5 to 13.6°), and the two casts are 14° off a straight line (12 to 16°). Between the two stops the lowest line behind the caster is 2.5 m above the water (1.9 to 2.8 m). After the forward stop, while the fly leg comes through, it is 1.4 m above the water (1.1 to 1.6 m). The loop is 0.9 m tall (0.8 to 1.1 m). The fly leg stays above the rod leg on the plain stroke and drops as much as 8 cm below it on others. The rod tip’s path dips 8 cm during the forward stroke (3 to 11 cm). The line and leader land 94% straight.</p>
       <p>Three measures can be set beside published ones. The model’s forward stop comes 1.31 s after its back stop (1.22 to 1.43 s), and that span is the spacing of two successive strokes. Ekander’s simulated reference cast, built to match a measured stroke with 12.5 m of line and leader, spaces its strokes 1.10 s apart. A rate-gyro record in Anderson, Perkins and Richards shows about 1.3 s between the rotation peaks of successive strokes with 12.2 m (read from a graph). The model carries 11.7 m. Its rod tip passes straight at 22.1 m/s (21.5 to 22.6 m/s), at the bottom of the 22 to 26 m/s that Løvoll and Borger filmed on four casts with 10 m of line and leader. Its butt rotation peaks at 318 °/s (293 to 333 °/s), and theirs peaked at about 380 °/s on the one cast they plot.</p>
       <p>The cast is wrong in ways a caster will see. Behind the caster the fly leg clears the water by only a little over 1 m. The forward stroke starts 0.08 s before the back cast has straightened, and across the fifteen strokes anywhere from 0.21 s before to 0.05 s after; Ekander’s reference cast starts about 0.23 s before. The tip is slow early in the stroke and at counterflex, which section 3 sets out. The grip stops and stays nearly stopped, where a caster’s rod butt keeps rotating: within 0.1 s of the rod coming straight the filmed butt was rotating at about 160 °/s again, and the model’s reaches 45 °/s. The stroke comes from one search run of two, so we cannot say how much another run would change it. Above 10.5 m (34 ft) of line the search found no level cast, and the model plays a different cast version there, one that throws its back cast 24° upward.</p>
-      <p>The caster is a grip: a point with a position and an angle, moved along its script whatever the rod does. It has no arm, and it does not give when the rod pulls on it.</p>
+      <p>The caster is a grip: a point with a position and an angle, moved along its script whatever the rod does. It has no arm, and it does not give when the rod pulls on it. The stroke’s parameters and the hand’s limits are in the <a href="../reference/#caster">technical reference</a>.</p>
       <h2>Contents</h2>
       <ol class="toc">
         <li data-water="tea"><span class="n">01</span><a href="#line">You cast the line, not the fly</a></li>
@@ -271,7 +271,7 @@
         <figure><div class="chart-host" id="c-mass"></div>
           <figcaption><b>Figure 1b.</b> What the rod moves, in grams: the 9 m of fly line past the rod tip, the leader, and the two flies.</figcaption></figure>
         <p>The model’s line is a weight-forward 5-weight. Measured from its front end, it has 1.8 m of front taper rising from 0.40 to 1.06 g/m, then a level belly out to 9.1 m (taper and belly together are the head), then thin running line at 0.35 g/m. The belly is set so the first 30 ft weigh 140 grains. A 2.7 m nylon leader tapers from 0.5 mm at its butt to a 0.15 mm tippet, 0.22 to 0.02 g/m.</p>
-        <p>The bass bug is also bluffer: we gave it five times the dry fly’s drag area, a C<sub>d</sub>·A of 2×10⁻⁴ m² against 4×10⁻⁵ m². Both values are rough.</p>
+        <p>The bass bug is also bluffer: we gave it five times the dry fly’s drag area, a C<sub>d</sub>·A of 2×10⁻⁴ m² against 4×10⁻⁵ m². Both values are rough. The line’s full parameter list is in the <a href="../reference/#line">technical reference</a>.</p>
         <aside class="impl" aria-label="Implementation notes">
           <p class="impl-head">Implementation</p>
           <pre><code>// rodline.js: mass and diameter by line coordinate c,
@@ -440,7 +440,7 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
       <summary><span class="m-label">The math</span><span class="m-what">How line moves through the guides</span></summary>
       <div class="prose">
         <p>While the line hand holds on, the length of line past the tip is fixed. Let go and the tension at the tip, less what friction in the guides takes, accelerates the line behind the tip outward. The model lumps that line into one 2-gram mass, takes a quarter of the tension for friction plus 0.02 N of drag, and never lets the line push back in. All three numbers are guesses. When the hand closes again, the line’s feed speed drops to zero in one solver step. Stripping pulls line in at 1.5 m/s, down to 1 m out.</p>
-        <p>A second line-hand model is in the code and switched off in every figure here. It threads the line from the line hand through a guide at each rod node, gives it the real line’s mass and friction at each guide, and lets the hand slow down, follow a speed profile and release as the rod passes straight. Three of its four new parameters are guesses.</p>
+        <p>A second line-hand model is in the code and switched off in every figure here. It threads the line from the line hand through a guide at each rod node, gives it the real line’s mass and friction at each guide, and lets the hand slow down, follow a speed profile and release as the rod passes straight. Three of its four new parameters are guesses. Both models are set out in the <a href="../reference/#line-hand">technical reference</a>.</p>
         <p>The model keeps its resolution as line comes and goes: the first segment past the tip stretches or shrinks, splits in two past 1.5 times its normal 15 cm, and merges with the next below half.</p>
       </div>
     </details>
@@ -463,7 +463,7 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
         <p>The standard cast changes with the length of line. From 5.25 to 10.5 m it is the level cast, which was searched for at 6, 7.5, 9 and 10.5 m; lengths between two of those take every motion parameter in proportion. Above 10.5 m it is cast-2-high-back, which keeps its back cast up by throwing it 24° upward, and below 5.25 m it is the keyframed cast-0-scripted. At 15 and 18 m (49 and 59 ft) the line does not lay out. Competent casters carry that much line, so this is a failure of the model.</p>
         <!-- Hand limits: HUMAN_LIMITS in src/caster.js. -->
         <p>The caster’s hand needs the most work. It follows its script whatever the rod does and stops dead at each stop. Its limits on hand speed, hand acceleration, rotation rate and rotational acceleration are all guesses. We have also run a set of faults instructors describe through the model as changes to the caster’s motion alone, among them force applied too early in the stroke, creep, a short pause and a casting arc too small for the line. Those runs use cast-0-scripted and not the standard cast, so this essay quotes no results from them.</p>
-        <p>The model is also flat. It has no wind, no curve or reach casts and no mends, and line lying on the water is held by a simple drag. What it needs next is high-speed video of real casts to set its timing against, and a casting instructor watching it cast and saying what looks wrong.</p>
+        <p>The model is also flat. It has no wind, no curve or reach casts and no mends, and line lying on the water is held by a simple drag. What it needs next is high-speed video of real casts to set its timing against, and a casting instructor watching it cast and saying what looks wrong. The <a href="../reference/#limits">technical reference</a> lists every known limit with its evidence.</p>
       </div>
       <div class="table-wrap">
         <table class="data">
@@ -511,7 +511,7 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
 </main>
 
 <footer>
-  A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="../controls/">Controls</a>. <a href="../casts/">Cast versions</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
+  A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="../controls/">Controls</a>. <a href="../casts/">Cast versions</a>. <a href="../reference/">Technical reference</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
 </footer>
 <script type="module" src="./essay.js?v=f3697fd822"></script>
 </body>

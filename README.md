@@ -13,8 +13,10 @@ The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint Riv
 - **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line, or watch the standard cast.
 - **The essay** (`essay/`): *The Loop Is a Wave*, five results from the model with live figures, each marked as physics or as a choice we made. Its figures run the same code as the sim.
 - **The model notes** (`docs/models.md`): the published models it draws on, the standard cast, a table of parameters marked measured, derived or guessed, a comparison with published timing, and a list of what the model gets wrong.
-- **The cast versions** (`casts/`): every cast the model has played, each with a strobe figure and a record of its measures; `src/casts.js` is the registry.
+- **The cast versions** (`casts/`): every cast the model ships, each with a strobe figure and a record of its measures; `src/casts.js` is the registry.
 - **The controls page** (`controls/`): how to cast the sim by hand.
+- **The technical reference** (`reference/`): what the model computes, each equation and parameter linked to the lines that implement it; `scripts/check-reference.mjs` checks the links.
+- **The casting faults** (`faults/`): faults a casting instructor would name, each as a change to the caster's motion, with a drawing, a comparison clip and whether the model reproduces it.
 - The [project roadmap](roadmap.toml) tracks planned experiments.
 
 ## Run it
@@ -103,7 +105,7 @@ console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past
 npm test
 ```
 
-Sixty-one tests in seven files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; and the fault definitions.
+Sixty-nine tests in eight files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; the fault definitions; and the numbers on the technical reference page.
 
 ```bash
 npm run figures                        # the standard cast -> essay/figures.json

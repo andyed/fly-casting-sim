@@ -196,7 +196,7 @@ for (const p of ['from 18 to 24% with one of the model’s other casts (cast-1-c
 // The documents say what the model does today: no narration of the project's
 // history (that belongs in the commit log and the roadmap), and none of the
 // terms the readers flagged.
-const HISTORY = /version of this essay|\bearlier\b|\bprevious(ly)?\b|\bat first\b|\bwe first\b|\bour first\b|\boriginal(ly)?\b|\bused to\b|\bno longer\b|\bgot wrong\b|\bturned out\b|\bcorrected\b|\brewritten\b|\bsuperseded\b|\bturn(s|ed)? over\b|narrow cast|reference\//gi;
+const HISTORY = /version of this essay|\bearlier\b|\bprevious(ly)?\b|\bat first\b|\bwe first\b|\bour first\b|\boriginal(ly)?\b|\bused to\b|\bno longer\b|\bgot wrong\b|\bturned out\b|\bcorrected\b|\brewritten\b|\bsuperseded\b|\bturn(s|ed)? over\b|narrow cast/gi;
 // Allowed: "earlier rod model" is Hendry and Hubbard's, in the literature.
 const ALLOW = [/Hendry and Hubbard's earlier rod model/];
 for (const [name, file] of [['essay', 'essay/index.html'], ['models', 'docs/models.md'], ['readme', 'README.md']]) {
@@ -261,7 +261,7 @@ Rd('From 5.25 to 10.5 m it is the level cast (cast-3-level)', VERSION === 'cast-
   const { readdirSync } = await import('node:fs');
   const files = readdirSync(W + 'tests').filter((x) => x.endsWith('.test.js'));
   const tests = files.reduce((a, x) => a + (readFileSync(W + 'tests/' + x, 'utf8').match(/^test\(/gm) || []).length, 0);
-  Rd('Sixty-one tests in seven files', tests === 61 && files.length === 7);
+  Rd('Sixty-nine tests in eight files', tests === 69 && files.length === 8);
 }
 
 

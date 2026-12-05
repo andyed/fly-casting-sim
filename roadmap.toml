@@ -291,3 +291,16 @@ done_when = [
   { id = "written", text = "docs/math.md states each equation with the code line that implements it." },
 ]
 
+[item.power-sim]
+title = "A power version of the simulator where fly-physics geeks can change the assumptions and parameters"
+kind = "feature"
+asked = "Andy, 2026-12-04: “i think we're going to want a power version fo the simulator where fly physics geeks can manipulat assumptions/praamters, backlog it”"
+relates = ["math-notes", "reference-footage", "clean-reference"]
+notes = """
+Context from the same day, not requirements: the parameters worth exposing were listed in four
+groups. Guessed and consequential: line air drag across and along the line, rod damping, guide
+friction, fly drag area and mass. Measurable with a scale and callipers: line taper, mass per
+metre and diameters, leader, line stretch. Line hand and water: loose line lifted in a shoot,
+the water's hold on the line, haul speed and length. The caster: travel, arc, stops, stroke
+time, pause, rotation delay, hand-path bow. The sim already takes ?line=, ?rod= and ?slow=.
+"""

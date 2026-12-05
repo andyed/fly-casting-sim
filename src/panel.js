@@ -16,6 +16,8 @@
 //
 // The choice is kept in localStorage (KEY) and can be set in the address:
 //   ?tension=0|1   ?film=0|1   ?panel=<percent, 75 to 200>
+// In main.js's compact layout (a short landscape phone) neither view is shown
+// until asked for, and only one at a time.
 // The address wins over storage. Storage that throws (private mode, blocked)
 // leaves the page working from its defaults.
 
@@ -41,19 +43,28 @@ function stored() {
 }
 
 export function makePanel({ params, onChange }) {
-  // Both views by default where there is room. On a screen taller than wide
-  // both would leave the scene less than the 9 m of height its camera draws,
-  // and a window under 600 px high cannot fit both at full size: there the
-  // film strip alone, with the tension strip one press away.
-  const roomy = window.innerWidth >= window.innerHeight && window.innerHeight >= 600;
-  const state = { tension: roomy, film: true, k: 1 };
+  // What is shown until the reader chooses (by a toggle, the address, or a
+  // stored choice), by the layout in force:
+  //   compact (main.js's short landscape phone layout, which gives the cast
+  //     everything above the hand controls): neither view;
+  //   taller than wide, or under 600 px high: the film strip alone, because
+  //     both would leave the scene less than the 9 m its camera draws;
+  //   otherwise both.
+  // A default follows the layout as the phone turns; a choice does not.
+  const defaults = (w, h, compact) => (compact ? { tension: false, film: false } : { tension: w >= h && h >= 600, film: true });
+  const state = { ...defaults(window.innerWidth, window.innerHeight, false), k: 1 };
+  const chosen = { tension: false, film: false };
+  // What place() last laid out: the choice, or the default, and in the
+  // compact layout never both (there is not the height: the film strip stays).
+  const shown = { tension: state.tension, film: state.film };
+  let compactNow = false;
   const s = stored();
-  if (typeof s.tension === 'boolean') state.tension = s.tension;
-  if (typeof s.film === 'boolean') state.film = s.film;
+  if (typeof s.tension === 'boolean') { state.tension = s.tension; chosen.tension = true; }
+  if (typeof s.film === 'boolean') { state.film = s.film; chosen.film = true; }
   if (Number.isFinite(s.k)) state.k = clamp(s.k, K_MIN, K_MAX);
   for (const name of ['tension', 'film']) {
     const v = params.get(name);
-    if (v === '0' || v === '1') state[name] = v === '1';
+    if (v === '0' || v === '1') { state[name] = v === '1'; chosen[name] = true; }
   }
   if (params.has('panel')) {
     const p = Number(params.get('panel'));
@@ -71,7 +82,10 @@ export function makePanel({ params, onChange }) {
 
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      // Only what was chosen: a default must stay free to follow the layout.
+      const keep = { k: state.k };
+      for (const name of ['tension', 'film']) if (chosen[name]) keep[name] = state[name];
+      localStorage.setItem(KEY, JSON.stringify(keep));
     } catch {
       // No storage: the choice lasts for this page only.
     }
@@ -82,8 +96,8 @@ export function makePanel({ params, onChange }) {
     onChange();
   }
   function paint() {
-    el.tension.setAttribute('aria-pressed', String(state.tension));
-    el.film.setAttribute('aria-pressed', String(state.film));
+    if (el.tension.getAttribute('aria-pressed') !== String(shown.tension)) el.tension.setAttribute('aria-pressed', String(shown.tension));
+    if (el.film.getAttribute('aria-pressed') !== String(shown.film)) el.film.setAttribute('aria-pressed', String(shown.film));
   }
 
   // Styles are written only when they change: the camera calls place() on
@@ -94,12 +108,18 @@ export function makePanel({ params, onChange }) {
 
   // The layout for a stage from `top` (the scene's top) to `bottom` (just
   // above the control band), in CSS px.
-  function place({ w, h, top, bottom }) {
+  function place({ w, h, top, bottom, compact = false }) {
     const portrait = w < h;
+    compactNow = compact;
+    const d = defaults(w, h, compact);
+    shown.tension = chosen.tension ? state.tension : d.tension;
+    shown.film = chosen.film ? state.film : d.film;
+    if (compact && shown.film && shown.tension) shown.tension = false;
+    paint();
     const barTop = bottom - BAR;
     const viewsBottom = barTop - PAD;
-    const both = state.film && state.tension;
-    const pref = (state.film ? PREF.film : 0) + (state.tension ? PREF.tension : 0);
+    const both = shown.film && shown.tension;
+    const pref = (shown.film ? PREF.film : 0) + (shown.tension ? PREF.tension : 0);
     const any = pref > 0;
     const stage = viewsBottom - top;
     const sceneMin = portrait ? SCENE_MIN_PORTRAIT : Math.min(SCENE_MIN_LANDSCAPE, stage * 0.5);
@@ -109,17 +129,17 @@ export function makePanel({ params, onChange }) {
     const kMax = any ? clamp(room / pref, 0.5, K_MAX) : K_MAX;
     const kMin = Math.min(K_MIN, kMax);
     const k = clamp(state.k, kMin, kMax);
-    const filmH = state.film ? Math.round(PREF.film * k) : 0;
-    const tensionH = state.tension ? Math.round(PREF.tension * k) : 0;
+    const filmH = shown.film ? Math.round(PREF.film * k) : 0;
+    const tensionH = shown.tension ? Math.round(PREF.tension * k) : 0;
     const filmTop = viewsBottom - filmH;
     const tensionBottom = filmTop - (both ? GAP : 0);
     const tensionTop = tensionBottom - tensionH;
     const sceneBottom = any ? tensionTop - GRIP : viewsBottom;
     geo = { w, h, top, bottom, barTop, viewsBottom, filmTop, filmH, tensionTop, tensionBottom, sceneBottom, k, kMin, kMax, pref, both, any,
-      tension: state.tension, film: state.film };
+      tension: shown.tension, film: shown.film, compact };
 
     put(el.bar, 'top', `${barTop}px`);
-    el.strip.hidden = !state.film;
+    el.strip.hidden = !shown.film;
     put(el.strip, 'top', `${filmTop}px`);
     put(el.strip, 'height', `${filmH}px`);
     el.grip.hidden = !any;
@@ -145,7 +165,15 @@ export function makePanel({ params, onChange }) {
     changed(keep);
   }
   function toggle(name) {
-    state[name] = !state[name];
+    const other = name === 'film' ? 'tension' : 'film';
+    // From what is on screen, which may be a default or the compact layout's one view.
+    state[name] = !shown[name];
+    chosen[name] = true;
+    if (compactNow && state[name]) {
+      // One view at a time there: showing one puts the other away.
+      state[other] = false;
+      chosen[other] = true;
+    }
     changed();
   }
 
@@ -205,5 +233,5 @@ export function makePanel({ params, onChange }) {
   });
 
   paint();
-  return { place, state, get geo() { return geo; }, setK, toggle, KEY };
+  return { place, state, shown, get geo() { return geo; }, setK, toggle, KEY };
 }

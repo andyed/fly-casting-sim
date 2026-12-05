@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
-import { makePanel } from './panel.js?v=c6c1076c23';
+import { makePanel } from './panel.js?v=57fa226697';
 import { makeFilmstrip } from './filmstrip.js?v=302e342d44';
 
 const params = new URLSearchParams(location.search);
@@ -530,12 +530,10 @@ function draw(loopNode) {
     ctx.stroke();
   }
 
-  if (compactCast.matches) return;
-
   // Tension strip: x = position along the line from rod tip (left) to fly
   // (right); time runs down, newest at top. Only the line's own reach is
   // drawn, so the strip's columns are as wide as the screen allows.
-  if (!view.tension) return; // hidden in the panel
+  if (!view.tension) return; // hidden in the panel (its default in the short landscape layout)
   const top = view.stripTop;
   const pad = 12;
   const imgTop = top + 30;

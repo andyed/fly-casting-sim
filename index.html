@@ -90,6 +90,8 @@
     /* The panel under the scene (src/panel.js sets every top and height). Its
        bar of show/hide toggles sits on the control band and never moves; the
        views stack above it and the grip is the boundary with the scene. */
+    /* The band's Pages list (short landscape layout) opens upward over the bar. */
+    #controls { z-index: 1; }
     #panelbar { position: fixed; left: 12px; right: 12px; height: 44px; display: flex; gap: 6px; align-items: center; }
     /* View toggles read as tabs hanging under the views they show: a shown
        view's tab is raised with an accent edge, a hidden one is flat. They are
@@ -171,6 +173,6 @@
   </div>
   <div id="film" role="group" aria-label="Key moments of the last cast"></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabindex="0"></div>
-  <script type="module" src="./src/main.js?v=1c2224618b"></script>
+  <script type="module" src="./src/main.js?v=5cdb4f808d"></script>
 </body>
 </html>

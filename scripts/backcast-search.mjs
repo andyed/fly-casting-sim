@@ -32,7 +32,8 @@
 //   launch     The back cast's direction is free (back stop, hand path and its
 //              bow, back power are all searched); it is reported, not scored.
 //   lead       The forward stroke starts about 0.23 s before the back cast
-//              turns over in a measured cast; within 0.1 s of that is free.
+//              turns over in Ekander's simulated reference cast; within
+//              0.1 s of that is free.
 //   half cycle 1.0 to 1.3 s, and tip speed at rod-straight 22 to 26 m/s, from
 //              published casts: soft, a little cost outside them.
 // Forward terms are the first search's: no tail, tip path straight through the

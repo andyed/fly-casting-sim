@@ -391,12 +391,15 @@ kind = "feature"
 asked = "Andy, 2026-12-05: “we have a kick ass fly cast mode, but a crappy sim UI”"
 relates = ["controls-page", "sim-page"]
 notes = """
-Branch feat/sim-ui. The drag-to-cast had no signifier; an arc around the grip shows the rod's
-swing with the 11 and 1 o'clock stops and a bead at the rod's angle. The tension strip drew
-23 m of columns for 9 m of line and had no colour key; it now spans the line's reach, with a
-0.01–3 N key and metre ticks from the tip. Readouts align in columns. The arrow-key hint row
-became Back / Fwd / Down buttons. Open: on a phone in portrait the scene is still only about
-120 px tall, because the view is fixed at 29.5 m wide.
+Merged to main (cec1fcf, 9f3de3e), pushed (7177480) and live on Pages and on
+mindbendingpixels.com/fly-casting/ (site 1db2335). The drag-to-cast had no signifier; an arc
+around the grip shows the rod's swing with the 11 and 1 o'clock stops and a bead at the rod's
+angle, lit while the rod is driven. The tension strip spans the line's reach, with a 0.01–3 N
+key and metre ticks from the tip. The readout is four speeds as bars on one 0–40 m/s scale with
+4 s peak-hold ticks, the rod tip's scale marking the 22–26 m/s of filmed casts, and line out in
+its header. The arrow-key hint row became ◀ Back / Fwd ▶ / ▼ Drop buttons. In portrait the camera
+holds a 17.5 m window at 1.7 times the scale and pans with the line (e019066); checked headless
+at 390×844, not yet on a phone in the hand. The site copy now mirrors every page the sim links to.
 On short landscape phones, 5bc1aae hides the readout and tension strip, keeps the casting
 controls visible and puts navigation behind Pages. Checked in WebKit and Chromium.
 """

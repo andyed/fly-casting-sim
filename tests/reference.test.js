@@ -1,12 +1,12 @@
 // Numbers quoted on the technical reference page (reference/index.html).
 // Each test holds one group of the page's figures to its source: a generated
-// record (casts/cast-3-level/*.json, essay/figures.json) or the model itself,
+// record (casts/cast-4-level/*.json, essay/figures.json) or the model itself,
 // recomputed here. The page cannot drift from the code or the records
 // unnoticed. Run with REFERENCE_PRINT=1 to print the recomputed values.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRig, layOut, step, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js';
+import { makeRig, layOut, step, lineOutOf, lineProps, DEFAULTS, LUMP_LINE_HAND } from '../src/rodline.js';
 import { casterCast } from '../src/caster.js';
 import { runBuilt } from '../src/caster-run.js';
 import { standardCast, standardOptions, standardStart, standardVersion } from '../src/standard.js';
@@ -30,7 +30,13 @@ test('reference page: the rig as discretised (nodes, masses, joint stiffness)', 
   }
   near(line * 1000, 8.95, 0.01, '9 m of line, g');
   near(leader * 1000, 0.225, 0.002, 'leader, g');
-  near(r.mass[r.tip] * 1000, 0.551, 0.002, 'tip node mass, g');
+  near(r.mass[r.tip] * 1000, 0.587, 0.002, 'tip node mass, g');
+  // The line threaded inside the rod rides on the rod's nodes.
+  const lump = makeRig(LUMP_LINE_HAND);
+  let threaded = 0;
+  for (let i = 0; i <= r.tip; i++) threaded += r.mass[i] - lump.mass[i];
+  near(threaded * 1000, 0.73, 0.005, 'line mass on the rod nodes, g');
+  near(lump.mass[lump.tip] * 1000, 0.551, 0.002, 'tip node mass without the threaded line, g');
   near(r.bendK[1], 129.8, 0.1, 'joint stiffness at the top of the grip, N·m/rad');
   near(r.bendK[r.tip - 1], 0.423, 0.001, 'joint stiffness one node below the tip, N·m/rad');
   // The first 30 ft of line: 140 grains is 9.072 g.
@@ -39,7 +45,7 @@ test('reference page: the rig as discretised (nodes, masses, joint stiffness)', 
   for (let i = 0; i < N; i++) g += (lineProps(DEFAULTS, ((i + 0.5) / N) * 9.144)[0] * 9.144) / N;
   near(g * 1000, 9.067, 0.002, 'first 30 ft of line, g');
   // The stripping guide snaps to a rod node.
-  const t = makeRig({ runningLine: true });
+  const t = makeRig({});
   let d = 0;
   for (let i = 0; i < t.guide0; i++) d += t.segLen[i];
   assert.equal(t.guide0, 3);
@@ -81,10 +87,11 @@ function freeDecay(grams, opts = {}) {
 }
 
 test('reference page: the bare rod rings with a damping ratio of 0.12 and a first mode of 3.0 Hz at the step casts use', () => {
-  const shipped = freeDecay(25, { substeps: 12 });
-  const quarter = freeDecay(25);
-  const noDamping = freeDecay(25, { substeps: 12, rodDamping: 0 });
-  const noDrag = freeDecay(25, { rodDamping: 0, cn: 0, ct: 0 });
+  const bare = { runningLine: false }; // bench rods carry no line
+  const shipped = freeDecay(25, { ...bare, substeps: 12 });
+  const quarter = freeDecay(25, bare);
+  const noDamping = freeDecay(25, { ...bare, substeps: 12, rodDamping: 0 });
+  const noDrag = freeDecay(25, { ...bare, rodDamping: 0, cn: 0, ct: 0 });
   say('free decay', { shipped, quarter, noDamping, noDrag });
   near(shipped.zeta, 0.12, 0.006, 'damping ratio at the shipped step');
   near(shipped.hz, 3.0, 0.05, 'first mode at the shipped step, Hz');
@@ -93,6 +100,11 @@ test('reference page: the bare rod rings with a damping ratio of 0.12 and a firs
   near(quarter.hz, 3.13, 0.05, 'first mode at a quarter of the shipped step, Hz');
   near(noDamping.zeta, 0.023, 0.006, 'damping ratio with rodDamping 0');
   assert.ok(Math.abs(noDrag.zeta) < 0.006, `damping ratio with no damping and no air drag: ${noDrag.zeta}`);
+  // A line threaded through the guides lowers the first mode: running line (0.35 g/m)
+  // inside the rod, 0.15 m of it outside, at the step casts use.
+  const thin = { lineMu: DEFAULTS.runMu, lineTipMu: DEFAULTS.runMu, substeps: 12 };
+  near(freeDecay(25, { ...thin, runningLine: false }).hz, 3.01, 0.04, 'first mode, bare, Hz');
+  near(freeDecay(25, { ...thin, runningLine: true }).hz, 2.93, 0.04, 'first mode with the running line threaded, Hz');
   // Stiffness-proportional damping with relaxation time c: zeta = c * omega / 2.
   near(DEFAULTS.rodDamping * 2 * Math.PI * 3.2 / 2, 0.12, 0.002, 'c * omega / 2 at 3.2 Hz');
 });
@@ -108,31 +120,31 @@ const rowsMatch = (rec, group, rows, what) => {
   }
 };
 
-test('reference page: the event table is the level cast\'s generated records (casts/cast-3-level)', () => {
-  const r9 = json('../casts/cast-3-level/9m.json');
-  const r75 = json('../casts/cast-3-level/7.5m.json');
+test('reference page: the event table is the standard cast\'s generated records (casts/cast-4-level)', () => {
+  const r9 = json('../casts/cast-4-level/9m.json');
+  const r75 = json('../casts/cast-4-level/7.5m.json');
   assert.equal(r9.status, 'standard');
-  assert.equal(standardVersion(9), 'cast-3-level');
-  assert.equal(standardVersion(7.5), 'cast-3-level');
+  assert.equal(standardVersion(9), 'cast-4-level');
+  assert.equal(standardVersion(7.5), 'cast-4-level');
   rowsMatch(r75, 'events', [
-    ['lbMavT', -0.125, -0.127, -0.124, 0.0006], ['lbMavTip', 11.2, 10.7, 11.6, 0.06], ['lbMavPct', 57, 54, 59, 0.6],
-    ['lbMclT', -0.080, -0.088, -0.072, 0.0006], ['lbMclTip', 14.4, 14.0, 15.1, 0.06], ['lbMclPct', 73, 70, 76, 0.6], ['lbMclChordPct', 89.3, 88.4, 90.9, 0.06],
-    ['lbHalfT', -0.060, -0.065, -0.054, 0.0006], ['lbHalfTip', 16.5, 15.7, 17.3, 0.06], ['lbHalfPct', 84, 79, 88, 0.6],
-    ['lbMaxTipT', -0.013, -0.017, -0.002, 0.0006], ['lbRspTip', 19.7, 19.3, 20.4, 0.06],
-    ['lbMcfT', 0.053, 0.051, 0.055, 0.0006], ['lbMcfTip', 2.2, 1.8, 2.2, 0.06], ['lbMcfChordPct', 98.2, 97.8, 98.4, 0.06],
-    ['lbButtMinAfterRsp', 14.9, 11.9, 17.3, 0.06], ['lbButtSecondPeak', 47.6, 45.4, 49.3, 0.06],
-    ['lbIlsT', -0.123, -0.124, -0.122, 0.0006], ['lbIlsSpeed', 16.6, 15.3, 17.8, 0.06], ['lbIlsPct', 84, 77, 90, 0.6],
+    ['lbMavT', -0.121, -0.121, -0.117, 0.0006], ['lbMavTip', 11.8, 11.5, 12.2, 0.06], ['lbMavPct', 55, 54, 59, 0.6],
+    ['lbMclT', -0.076, -0.082, -0.071, 0.0006], ['lbMclTip', 15.9, 14.8, 16.4, 0.06], ['lbMclPct', 74, 72, 76, 0.6], ['lbMclChordPct', 90.1, 88.5, 91.9, 0.06],
+    ['lbHalfT', -0.057, -0.061, -0.048, 0.0006], ['lbHalfTip', 17.1, 17.1, 17.9, 0.06], ['lbHalfPct', 80, 80, 86, 0.6],
+    ['lbMaxTipT', 0, -0.002, 0.006, 0.0006], ['lbRspTip', 21.4, 20.2, 22.2, 0.06],
+    ['lbMcfT', 0.059, 0.057, 0.061, 0.0006], ['lbMcfTip', 1.8, 1.7, 2.3, 0.06], ['lbMcfChordPct', 97.0, 96.7, 97.1, 0.06],
+    ['lbButtMinAfterRsp', 13.7, 9.8, 15.8, 0.06], ['lbButtSecondPeak', 45.5, 42.6, 47.0, 0.06],
+    ['lbIlsT', -0.122, -0.122, -0.117, 0.0006], ['lbIlsSpeed', 16.9, 15.6, 18.1, 0.06], ['lbIlsPct', 79, 76, 84, 0.6],
   ], '7.5 m');
   rowsMatch(r9, 'events', [
-    ['lbMavT', -0.126, -0.129, -0.124, 0.0006], ['lbMavTip', 12.9, 12.3, 13.3, 0.06], ['lbMavPct', 58, 57, 59, 0.6],
-    ['lbMclT', -0.088, -0.101, -0.082, 0.0006], ['lbMclTip', 16.2, 15.1, 16.8, 0.06], ['lbMclPct', 73, 69, 76, 0.6], ['lbMclChordPct', 86.5, 85.8, 88.1, 0.06],
-    ['lbHalfT', -0.058, -0.062, -0.053, 0.0006], ['lbHalfTip', 19.1, 18.8, 19.6, 0.06], ['lbHalfPct', 87, 85, 90, 0.6],
-    ['lbMaxTipT', -0.008, -0.017, -0.002, 0.0006], ['lbRspTip', 22.1, 21.5, 22.6, 0.06],
-    ['lbMcfT', 0.055, 0.052, 0.056, 0.0006], ['lbMcfTip', 1.9, 1.7, 2.2, 0.06], ['lbMcfChordPct', 97.6, 97.4, 97.9, 0.06],
-    ['lbButtMinAfterRsp', 13.2, 10.5, 15.1, 0.06], ['lbButtSecondPeak', 45.0, 43.1, 46.4, 0.06],
-    ['lbIlsT', -0.127, -0.129, -0.126, 0.0006], ['lbIlsSpeed', 17.7, 16.4, 18.6, 0.06], ['lbIlsPct', 80, 75, 85, 0.6],
+    ['lbMavT', -0.128, -0.129, -0.126, 0.0006], ['lbMavTip', 12.9, 12.3, 13.2, 0.06], ['lbMavPct', 59, 56, 59, 0.6],
+    ['lbMclT', -0.088, -0.101, -0.080, 0.0006], ['lbMclTip', 16.1, 14.9, 16.7, 0.06], ['lbMclPct', 73, 69, 76, 0.6], ['lbMclChordPct', 86.4, 85.8, 88.1, 0.06],
+    ['lbHalfT', -0.060, -0.064, -0.053, 0.0006], ['lbHalfTip', 18.8, 18.3, 19.5, 0.06], ['lbHalfPct', 86, 84, 89, 0.6],
+    ['lbMaxTipT', -0.015, -0.017, -0.002, 0.0006], ['lbRspTip', 21.9, 21.4, 22.8, 0.06],
+    ['lbMcfT', 0.055, 0.053, 0.057, 0.0006], ['lbMcfTip', 2.1, 1.7, 2.3, 0.06], ['lbMcfChordPct', 97.5, 97.2, 97.7, 0.06],
+    ['lbButtMinAfterRsp', 13.9, 10.5, 15.8, 0.06], ['lbButtSecondPeak', 45.6, 43.1, 46.9, 0.06],
+    ['lbIlsT', -0.129, -0.130, -0.127, 0.0006], ['lbIlsSpeed', 17.7, 16.4, 18.6, 0.06], ['lbIlsPct', 81, 75, 85, 0.6],
   ], '9 m');
-  rowsMatch(r75, 'measures', [['rotPeak', 334, 308, 358, 0.6]], '7.5 m');
+  rowsMatch(r75, 'measures', [['rotPeak', 330, 304, 354, 0.6]], '7.5 m');
   // The published ranges the page prints are the ones the records carry.
   assert.deepEqual(r9.events.lbIlsPct.published.range, [83, 89]);
   assert.deepEqual(r9.events.lbRspTip.published.range, [22, 26]);
@@ -140,14 +152,14 @@ test('reference page: the event table is the level cast\'s generated records (ca
 });
 
 test('reference page: the standard cast\'s limits at 9 m are its generated record', () => {
-  const r9 = json('../casts/cast-3-level/9m.json');
+  const r9 = json('../casts/cast-4-level/9m.json');
   rowsMatch(r9, 'measures', [
-    ['tipDipCm', 8.2, 3.3, 11.1, 0.06], ['loopCm', 90, 78, 110, 0.6], ['tailEarlyCm', 0, 0, 7.9, 0.06],
-    ['backClearAfterStop', 1.36, 1.08, 1.58, 0.006], ['backClear', 2.49, 1.94, 2.85, 0.006],
-    ['backSink', 0.93, 0.62, 1.26, 0.006], ['backStraightenAboveTip', 1.4, 0.96, 1.78, 0.006],
+    ['tipDipCm', 9.4, 3.8, 12.4, 0.06], ['loopCm', 89, 78, 108, 0.6], ['tailEarlyCm', 0, 0, 8.8, 0.06],
+    ['backClearAfterStop', 1.33, 1.05, 1.55, 0.006], ['backClear', 2.47, 1.95, 2.84, 0.006],
+    ['backSink', 0.92, 0.59, 1.25, 0.006], ['backStraightenAboveTip', 1.42, 0.96, 1.81, 0.006],
     ['backFlyLegDeg', 13, null, null, 0.6], ['oppositeDeg', 14, 12, 16, 0.6],
     ['strokeLeadsTurnover', 0.075, -0.05, 0.21, 0.006], ['rotPeak', 318, 293, 333, 0.6],
-    ['layout', 0.94, 0.938, 0.941, 0.0006], ['flyX', 13.84, null, null, 0.006], ['halfCycle', 1.31, null, null, 0.006],
+    ['layout', 0.94, 0.937, 0.941, 0.0006], ['flyX', 13.84, null, null, 0.006], ['halfCycle', 1.31, null, null, 0.006],
   ], '9 m');
   const st = r9.stroke;
   near(st.backStrokeS, 0.360, 0.0006, 'back cast, s');
@@ -161,22 +173,24 @@ test('reference page: the standard cast\'s limits at 9 m are its generated recor
 test('reference page: haul, shoot and loop-speed figures are essay/figures.json', () => {
   const F = json('../essay/figures.json');
   assert.equal(F.cast.name, 'standard');
-  near(F.haul.without.peakFly, 28.2, 0.05, 'peak fly speed, shoot alone');
-  near(F.haul.with.peakFly, 31.2, 0.05, 'peak fly speed, haul');
-  near(F.haul.withVsWithout.diff, -0.77, 0.005, 'haul against shoot alone, m');
-  assert.equal(F.haul.withVsWithout.farther, 0);
-  near(F.haul.with.out, 9.32, 0.005, 'line out after the haul');
-  near(F.haul.without.out, 9.6, 0.005, 'line out, shoot alone');
-  near(F.haul.with.straight, 0.9, 0.005, 'layout, haul');
-  near(F.haul.without.straight, 0.94, 0.005, 'layout, shoot alone');
+  near(F.haul.without.peakFly, 27.7, 0.05, 'peak fly speed, shoot alone');
+  near(F.haul.with.peakFly, 30.7, 0.05, 'peak fly speed, haul');
+  near(F.haul.withVsWithout.diff, 0.35, 0.005, 'haul against shoot alone, m');
+  near(F.haul.withVsWithout.diffMin, -0.8, 0.005, 'haul against shoot alone, worst stroke');
+  near(F.haul.withVsWithout.diffMax, 1.12, 0.005, 'haul against shoot alone, best stroke');
+  assert.equal(F.haul.withVsWithout.farther, 12);
+  near(F.haul.with.out, 9.92, 0.005, 'line out after the haul');
+  near(F.haul.without.out, 10.28, 0.005, 'line out, shoot alone');
+  near(F.haul.with.straight, 0.93, 0.005, 'layout, haul');
+  near(F.haul.without.straight, 0.88, 0.005, 'layout, shoot alone');
   const at = (d) => F.shoot.rows.find((r) => Math.abs(r.delay - d) < 1e-9);
-  for (const [d, shot, diff, farther] of [[0.05, 0.78, 0.53, 14], [0.1, 0.6, 0.54, 15], [0, 1.4, -0.17, 6]]) {
+  for (const [d, shot, diff, farther] of [[0.1, 1.28, 0.4, 13], [0.15, 0.8, 0.63, 14], [0.05, 1.52, -0.08, 6], [0, 2.15, -1.22, 2]]) {
     near(at(d).shot, shot, 0.005, `shot at ${d}`);
     near(at(d).diff, diff, 0.005, `gain at ${d}`);
     assert.equal(at(d).farther, farther);
   }
-  near(at(-0.05).diff, -4.68, 0.005, 'let go 0.05 s before the stop');
-  near(at(0.2).shot, 0, 0.005, 'nothing shoots from 0.2 s');
+  near(at(-0.05).diff, -6.13, 0.005, 'let go 0.05 s before the stop');
+  for (const d of [0.2, 0.25, 0.3, 0.35, 0.4]) assert.ok(at(d).shot >= 0.1 && at(d).shot <= 0.33, `line still shoots at ${d}: ${at(d).shot}`);
   near(F.base.ratioMedian, 0.51, 0.005, 'loop speed over fly-leg speed');
   assert.equal(F.base.ratioN, 53);
   near(F.solver.find((r) => r.rodSubsteps === 16).sag, 0.0544, 1e-4, 'sag at 16 rod substeps');
@@ -186,12 +200,12 @@ test('reference page: haul, shoot and loop-speed figures are essay/figures.json'
 const cast = (L, rig = {}) => runBuilt((t0, hand, lo) => standardCast(t0, hand, { lineOut: lo ?? L }), { lineOut: L, rig });
 
 test('reference page: layout by line length, and where the hand limits bind', () => {
-  const want = { 6: 0.89, 7.5: 0.92, 9: 0.94, 10.5: 0.94, 12: 0.97, 13.5: 0.67, 15: 0.15 };
+  const want = { 6: 0.86, 6.75: 0.88, 7.5: 0.92, 9: 0.94, 10.5: 0.93, 12: 0.97, 13.5: 0.71, 15: 0.13 };
   const got = {};
   for (const [L, v] of Object.entries(want)) { got[L] = cast(Number(L)).layout; near(got[L], v, 0.012, `layout at ${L} m`); }
   say('layout', got);
   assert.equal(standardVersion(5), 'cast-0-scripted');
-  assert.equal(standardVersion(10.5), 'cast-3-level');
+  assert.equal(standardVersion(10.5), 'cast-4-level');
   assert.equal(standardVersion(12), 'cast-2-high-back');
   const c9 = casterCast(0, DEFAULTS.hand, standardOptions(9));
   assert.equal(Math.max(...Object.values(c9.stretch)), 1); // no limit binds at 9 m
@@ -216,7 +230,7 @@ test('reference page: layout by line length, and where the hand limits bind', ()
 });
 
 test('reference page: sensitivity of the standard cast to the two drag coefficients and to rod damping', () => {
-  const rows = [[{}, 1.01, 0.93, 22.1, 0.94], [{ ct: 0.01 }, 0.82, 1.11, 21.5, 0.94], [{ ct: 0.005 }, 0.74, 1.31, 20.4, 0.94], [{ cn: 0.5 }, 0.89, 1.41, 23.3, 0.93], [{ cn: 2 }, 1.22, 0.43, 20.6, 0.81]];
+  const rows = [[{}, 1.01, 0.92, 21.9, 0.94], [{ ct: 0.01 }, 0.82, 1.11, 21.5, 0.94], [{ ct: 0.005 }, 0.74, 1.30, 20.4, 0.94], [{ cn: 0.5 }, 0.89, 1.41, 23.2, 0.93], [{ cn: 2 }, 1.21, 0.41, 20.6, 0.94]];
   for (const [rig, unroll, sink, tip, layout] of rows) {
     const m = cast(9, rig);
     const what = JSON.stringify(rig);
@@ -226,7 +240,7 @@ test('reference page: sensitivity of the standard cast to the two drag coefficie
     near(m.tipSpeedAtRsp, tip, 0.06, `${what} tip speed at rod-straight`);
     near(m.layout, layout, 0.006, `${what} layout`);
   }
-  near(cast(9, { rodDamping: 0.002 }).tipSpeedAtRsp, 23.6, 0.06, 'tip speed at rod-straight with rodDamping 0.002');
+  near(cast(9, { rodDamping: 0.002 }).tipSpeedAtRsp, 23.4, 0.06, 'tip speed at rod-straight with rodDamping 0.002');
 });
 
 test('reference page: the standard cast starts from a line at rest', () => {

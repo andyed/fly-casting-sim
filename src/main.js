@@ -282,7 +282,42 @@ const WORLD0 = { x0: -13.5, x1: 16, y0: -0.8, y1: 8.2 };
 const WORLD = { ...WORLD0 };
 // The camera widens to keep a long (shot) line in frame: out quickly, back in
 // slowly, never tighter than the starting view.
+// On a screen taller than it is wide the whole 29.5 m casting field is a
+// strip a hundred pixels high. There the camera holds a fixed 17.5 m window
+// instead, at 1.7 times the scale, and pans to keep the caster and the
+// line in frame. The scale never changes, so the rod, the loop and the water
+// keep one size and only the view slides; when the line is longer than the
+// window, the fly's end of it stays in view.
+const PORTRAIT_SPAN = 17.5; // the caster and a 15 m landing fit together
+const portrait = () => window.innerWidth < window.innerHeight;
+let camX = null; // centre of the portrait window, metres
+function followWorld() {
+  const { n, x, tip } = rig;
+  let lo = FEET - 0.6;
+  let hi = FEET + 0.6;
+  for (let i = 0; i < n; i++) {
+    if (x[i] < lo) lo = x[i];
+    if (x[i] > hi) hi = x[i];
+  }
+  const fly = x[n - 1];
+  const half = PORTRAIT_SPAN / 2 - 0.8;
+  let tgt;
+  if (hi - lo <= 2 * half) tgt = (lo + hi) / 2;
+  else tgt = fly < x[tip] ? lo + half : hi - half;
+  if (!Number.isFinite(tgt)) return;
+  camX = camX === null ? tgt : camX + (tgt - camX) * 0.08;
+  WORLD.x0 = camX - PORTRAIT_SPAN / 2;
+  WORLD.x1 = camX + PORTRAIT_SPAN / 2;
+  resize();
+}
 function fitWorld() {
+  if (portrait()) return followWorld();
+  if (WORLD.x1 - WORLD.x0 < WORLD0.x1 - WORLD0.x0 - 1e-6) {
+    // Back from a portrait window (the phone turned): the full field again.
+    WORLD.x0 = WORLD0.x0;
+    WORLD.x1 = WORLD0.x1;
+    camX = null;
+  }
   const { n, x } = rig;
   let lo = WORLD0.x0;
   let hi = WORLD0.x1;

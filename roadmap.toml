@@ -28,6 +28,14 @@ lands 1.3 m shorter on average, on every stroke (rod fitted to a measured 9 ft 5
 2026-12-04; with the original computed rod it was 38 to 44 m/s and 2.1 m shorter). Guide friction and moving mass are estimates. Use Warp
 offline on BIGFU to test whether those estimates or the way line feeds through the guides
 could explain the distance loss.
+
+2026-12-04, later the same day: the premise changed. The distance loss is specific to the
+standard 9 m cast, which has speed to spare (the fly lays out at about 13 m from half power
+up). At 12 m of line the published haul gains 4.5 to 4.9 m on 15 of 15 strokes in both the
+lumped model and the opt-in running-line model on feat/running-line, so the lump does not
+explain the 9 m result. Easing the haul off leaves the 9 m loss. The baseline and guides
+criteria may be answerable without Warp; the footage criterion stands, with 240 fps video shot
+for the project as the reference (see reference-footage).
 """
 done_when = [
   { id = "baseline", text = "Replay the same haul and no-haul strokes in the browser model and the Warp baseline. Compare peak speed, loop trajectory and landing distance before changing the line model." },
@@ -67,6 +75,12 @@ standard overhead cast; the rod, line, drag and solver are not retuned. A fault 
 appear is reported as a failure of the model, not tuned until it shows. The tailing loop from
 power applied too early is the main test: the line following the tip's path is emergent here.
 Haul and shoot faults are low-confidence until running-line lands.
+
+2026-12-04 result, on feat/fault-gallery and feat/fault-clips (unmerged): 17 faults; 12
+reproduce, 2 reproduce for a different reason, 3 do not (overpowered stroke, hard late haul,
+fixed arc with more line). Early power deepens the tip-path dip from 17 to 29 cm on 15 of 15
+strokes. The reference cast itself tails by 94 cm, so the clips label it Reference and will be
+re-rendered when clean-reference lands. The 17 clips total 24 MB; commit them once, smaller.
 """
 done_when = [
   { id = "faults", text = "Each fault defined as a stroke, run over a family of strokes from an identical start, with its motion signature, line pattern and a verdict: reproduced, reproduced for a different reason, or not reproduced." },
@@ -87,6 +101,11 @@ water, and uses the same 25 cm of travel and the same arc for any line length. A
 instructor's rule: more line means a longer hand path at about the same arc and force. Kyte and
 Moran measured butt rotation of 78 degrees at 35 ft and 133 degrees at about 90 ft across seven
 experts. Both scalings are to be compared in the sim. A jointed arm is out of scope here.
+
+2026-12-04 result, on feat/caster-grip (unmerged): pickup slack 0.80 m to 0.01 m and no pause
+through the lift; layout at 12 m of line 0.37 to 0.91; no better than the old cast at 9 m;
+nothing lays out at 15 or 18 m. Travel-led scaling gives the straighter tip path and tighter
+loop, arc-led the better turnover. All four hand limits are guesses.
 """
 done_when = [
   { id = "pickup", text = "The pickup starts with the tip at the water and runs into the back cast with no stop." },
@@ -107,6 +126,11 @@ less straight layout. The line hand's speed drops to zero in one substep on a ch
 and the line behind the tip is one 2 g lump. Placement (Andy, 2026-12-04, “Recommended is
 good”): M1 only if a haul comes out right; unplaced until that result is in. New behaviour is opt-in until Andy decides the
 default, because the essay's figures depend on the current one.
+
+2026-12-04 result, on feat/running-line (unmerged): all four criteria met on the branch.
+essay/figures.json regenerates byte-identical with the options off. The haul gains at 12 and
+15 m and at half power at 9 m, and still loses on the standard 9 m cast. The new shoot runs too
+freely with nothing pinching the line. Three of the four new parameters are guesses.
 """
 done_when = [
   { id = "unchanged", text = "With the new options off, the six tests pass and essay/figures.json regenerates byte-identical." },
@@ -125,6 +149,13 @@ notes = """
 On a 9 m cast the tip loads 124 cm and counterflexes 67 cm. Across stroke power 0.5 to 1.4 the
 load runs 99 to 134 cm and the counterflex only 62 to 68 cm. How fast the ringing dies is set
 by the solver and the line's drag, and has not been measured against a rod.
+
+2026-12-04 result (scripts and output in notes/rod-audit, not yet committed): the line carries
+the load energy away before rod-straight, so counterflex follows the rod's own motion at that
+moment; rod alone it scales with power (70 to 114 cm). Stop profile, solver settings, the
+measure and bend saturation were ruled out. Rod-alone damping ratio is 0.12 to 0.13 against
+about 0.02 implied by a 30-cycle bench count; no directly measured value was found. Timing
+agrees with published casts. Ranked changes: yielding-hand, then rod-damping.
 """
 done_when = [
   { id = "cause", text = "The flat counterflex explained by controlled runs: rod alone, stop profiles, line lengths, substep counts." },
@@ -142,3 +173,102 @@ done_when = [
   { id = "slow", text = "In slow motion the picture moves on nearly every frame, with the physics step unchanged." },
   { id = "demo", text = "Five demos in a row give the same line out and the same peak fly speed." },
 ]
+
+[item.clean-reference]
+title = "A reference cast an instructor would call clean, found by searching the caster's motion with the physics untouched"
+kind = "feature"
+asked = "Andy, 2026-12-04: “how do you recommend we improve the sim?”. Claude's recommendation, after the fault gallery found the standard cast tails by 94 cm."
+depends_on = ["caster-grip"]
+relates = ["fault-gallery"]
+notes = """
+The scripted pause (0.25 + 0.05 x line out) is short and the standard stroke is overpowered:
+peak butt rotation is 346 deg/s at 9 m against about 285 interpolated from published casts.
+Starting the forward stroke about 0.23 s before turnover is normal in published casts, so the
+criterion is a back cast straight by the time the power goes on. Changing the reference
+changes every essay figure and every fault clip.
+"""
+done_when = [
+  { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },
+  { id = "bounds", text = "The clean stroke's timing set beside published measurements, with any that fall outside stated." },
+  { id = "adopted", text = "Andy decides whether it replaces the standard cast; if so the essay's figures are rerun and its numbers rechecked." },
+]
+
+[item.yielding-hand]
+title = "A hand that gives under load at the stop"
+kind = "feature"
+asked = "Andy, 2026-12-04: “all of the constraints of how humans move their arms are not baked in at all. So we'll go fix that.” Ranked first by the rod audit."
+relates = ["caster-grip", "rod-ringing"]
+notes = """
+Real rod butts rebound at 30 to 40 percent of peak turning rate after the stop; the kinematic
+grip has none. Needs the reaction force and moment at the grip exposed from src/rodline.js per
+inner step, which touches the same file as running-line.
+"""
+done_when = [
+  { id = "force", text = "Grip reaction force and moment available to the hand each inner step." },
+  { id = "rebound", text = "Butt rebound after the stop measured against the published 30 to 40 percent, and counterflex against power rerun." },
+]
+
+[item.rod-damping]
+title = "Lower the rod's damping to match a ringing rod and refit its stiffness"
+kind = "fix"
+asked = "Andy, 2026-12-04: “how do you recommend we improve the sim?”. Claude's recommendation, from the rod audit."
+depends_on = ["yielding-hand"]
+relates = ["rod-fit", "rod-ringing"]
+notes = """
+A patch exists at notes/rod-audit/rod-damping.diff and must not be applied alone: with it an
+existing shoot test fails, the fly lands 1.1 m shorter and counterflex over load rises to 0.66.
+rodDamping also softens the static bend, so the bench fit absorbed it.
+"""
+done_when = [
+  { id = "decay", text = "Free decay of the clamped rod held by a test, beside a measured decay from 240 fps video of the rod itself." },
+  { id = "refit", text = "Stiffness refitted to the bench with the new damping, and the essay's figures rerun." },
+]
+
+[item.reference-footage]
+title = "240 fps side-view video of real casts as the reference for timing and stills"
+kind = "obligation"
+asked = "Andy, 2026-12-04: “we'll get 240 fps vid from [his dad, the casting instructor], not going to hand code youtube vids... consider those a research survey, not reference material”, then “write the shot list”."
+relates = ["warp-haul", "fault-gallery", "rod-damping"]
+notes = """
+A GoPro was bought for this. The shot list (camera settings, two framings, thirteen casts) is
+written and published privately; a copy is at notes/gopro-shot-list.html, not yet committed.
+The web clips catalogued in notes/casting-video-candidates.md are a survey only.
+"""
+done_when = [
+  { id = "shot-list", text = "A one-page shot list in the instructor's hands." },
+  { id = "clips", text = "Original 240 fps files for casts 1 to 4 of the shot list, close and wide." },
+  { id = "compared", text = "Stroke, pause, stop, haul and release timing from those clips set beside the sim's." },
+]
+
+[item.essay-revision]
+title = "Bring the essay, model notes and README in line with what the model is now known to do"
+kind = "docs"
+asked = "Andy, 2026-12-04: “trying to get the essay to a place where it's interesting, and the demo, right, where it's interesting, understandable, and … isn't inaccurate, right? Like we hedge our statements when we need to”, then “audit our docs and roadmaip”."
+spec = "essay/index.html"
+docs = ["docs/models.md", "README.md"]
+notes = """
+Known to be stale as of 2026-12-04: the haul section (the loss is an overpowered 9 m cast, not
+the 2 g lump); the standard cast described without saying it is overpowered and tails; the
+hand described without its limits; damping and ringing status. An audit against the day's
+evidence is the first criterion.
+"""
+done_when = [
+  { id = "audit", text = "Every statement that is wrong, stale or unsupported listed with its evidence and a proposed replacement." },
+  { id = "revised", text = "The replacements applied, the essay's numbers rechecked against essay/figures.json, and the public copy redeployed." },
+]
+
+[item.math-notes]
+title = "A plain statement of the equations as implemented, for readers who want the physics"
+kind = "docs"
+asked = "Andy, 2026-12-04: “try to do a math for [Ekander] document, right? And this just goes in the Git repo, right? This is just like, hey, if you want to talk physics and geekiness, like here's the best we got describing what's actually in the code.”"
+relates = ["essay-revision"]
+notes = """
+Andy said “Not yet” to drafting it on 2026-12-04. Beside docs/models.md: state, constraints
+and compliances, drag, the hand as a boundary condition, the shoot rule, each tied to its line
+in src/rodline.js, with the published model's notation beside ours, numbers a modeller can
+check, failures stated, and one specific question at the end.
+"""
+done_when = [
+  { id = "written", text = "docs/math.md states each equation with the code line that implements it." },
+]
+

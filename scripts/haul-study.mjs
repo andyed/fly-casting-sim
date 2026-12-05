@@ -4,14 +4,30 @@
 //   node scripts/haul-study.mjs            gate, then the whole study
 //   node scripts/haul-study.mjs --gate     the reproduction gate only
 //   node scripts/haul-study.mjs --lines 9  one line length
+//   node scripts/haul-study.mjs --cast=cast-0-scripted   another registered cast (src/casts.js)
 //   node scripts/haul-study.mjs --json out.json
+// The cast is the standard cast unless --cast names another version; the gate
+// reads the figures file figures.mjs writes for that version.
 // Deterministic (fixed 1/60 s frames). Jobs run in child processes.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeRig, step, lineOutOf, speed, rodBend } from '../src/rodline.js';
+import { makeRig, step, lineOutOf, speed, rodBend, layOut } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
+import { castById, buildCast, castStart, STANDARD_ID } from '../src/casts.js';
+
+// ---- which cast -----------------------------------------------------------------
+const argv = process.argv.slice(2);
+const arg = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
+const CAST_ARG = (argv.find((a) => a.startsWith('--cast=')) ?? '').slice(7) || null;
+const ENTRY = castById(CAST_ARG ?? STANDARD_ID);
+if (!ENTRY) throw new Error(`--cast=${CAST_ARG}: no such cast (ids are in src/casts.js)`);
+if (Object.keys(ENTRY.physics).length) throw new Error(`${ENTRY.id} is a what-if cast: this study is for the shipped sim`);
+const ID = ENTRY.id;
+const SCRIPTED = ID === 'cast-0-scripted';
+// The file figures.mjs writes for this version (essay/).
+const FIGURES = SCRIPTED ? 'figures-old-cast.json' : ID === STANDARD_ID ? 'figures.json' : `figures-${ID.split('-').slice(0, 2).join('-')}.json`;
 
 const r2 = (v, d = 2) => Number(v.toFixed(d));
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -76,16 +92,24 @@ const noneOffset = (off, tStraight) => ({ init: (r) => (r.release = { on: 'time'
 
 // ---- one cast -------------------------------------------------------------------
 // The procedure is figures.mjs's cast(): settle 90 frames, cast, run 1.5 s on.
+// Every version but the scripted one picks up with the tip at the water, so
+// the line is laid out from the cast's start pose before it settles.
 function cast(cond, st, opts) {
   const r = makeRig({ ...opts, ...(cond.opts || {}) });
-  const h0 = { ...r.hand };
+  let h0;
+  if (SCRIPTED) h0 = { ...r.hand };
+  else {
+    h0 = castStart(ID, r.o.hand, lineOutOf(r));
+    r.hand = { ...h0 };
+    layOut(r);
+  }
   for (let f = 0; f < 90; f++) step(r, 1 / 60, () => h0);
   // Start state, to check every cast of a set begins the same.
   let sum = 0;
   for (let i = 0; i < r.n; i++) sum += r.x[i] + 2 * r.y[i] + 3 * r.vx[i] + 5 * r.vy[i];
   const start = [r.n, r.time, lineOutOf(r), r.feedV, sum].join(',');
   const t0 = r.time + 0.05;
-  const c = overheadCast(t0, h0, { lineOut: lineOutOf(r), ...st });
+  const c = SCRIPTED ? overheadCast(t0, h0, { lineOut: lineOutOf(r), ...st }) : buildCast(ID, t0, r.o.hand, { lineOut: lineOutOf(r), ...st });
   const at = (t) => (t < t0 ? h0 : c.at(t));
   const stop = c.keys[4].t;
   const ctx = { stop, backStop: c.keys[2].t, t0 };
@@ -161,8 +185,6 @@ function row(runs, ref, base) {
 }
 
 // ---- child mode -------------------------------------------------------------------
-const argv = process.argv.slice(2);
-const arg = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
 if (arg('--job')) {
   process.stdout.write(JSON.stringify(runJob(JSON.parse(arg('--job')))));
   process.exit(0);
@@ -179,7 +201,7 @@ function pool(jobs) {
       while (live < width && next < jobs.length) {
         const i = next++;
         live++;
-        const ch = spawn(process.execPath, [SELF, '--job', JSON.stringify(jobs[i])], { stdio: ['ignore', 'pipe', 'inherit'] });
+        const ch = spawn(process.execPath, [SELF, `--cast=${ID}`, '--job', JSON.stringify(jobs[i])], { stdio: ['ignore', 'pipe', 'inherit'] });
         let buf = '';
         ch.stdout.on('data', (d) => (buf += d));
         ch.on('close', (code) => {
@@ -196,8 +218,14 @@ function pool(jobs) {
 }
 
 // ---- 1. the reproduction gate ---------------------------------------------------
-// The defaults (old model, 9 m) must give figures.json's haul numbers exactly.
-const SHIPPED = JSON.parse(readFileSync(new URL('../essay/figures.json', import.meta.url), 'utf8'));
+// The defaults (old model, 9 m) must give the haul numbers in this cast's
+// figures file exactly.
+const FIGURES_URL = new URL(`../essay/${FIGURES}`, import.meta.url);
+if (!existsSync(FIGURES_URL)) {
+  console.log(`GATE FAIL: no essay/${FIGURES} for ${ID}. Write it with: node scripts/figures.mjs --cast=${ID}`);
+  process.exit(1);
+}
+const SHIPPED = JSON.parse(readFileSync(FIGURES_URL, 'utf8'));
 {
   const [hold, none, pub] = await pool(['hold', 'none', 'pub'].map((cond) => ({ model: 'old', lineOut: 9, cond })));
   const fig = (runs, ref) => {
@@ -213,7 +241,7 @@ const SHIPPED = JSON.parse(readFileSync(new URL('../essay/figures.json', import.
     if (s !== v) ok = false;
     lines.push(`${k}.${f} shipped ${s} here ${v}${s === v ? '' : '  MISMATCH'}`);
   }
-  console.log(`GATE ${ok ? 'PASS' : 'FAIL'}: published haul numbers (essay/figures.json), ${lines.length} values`);
+  console.log(`GATE ${ok ? 'PASS' : 'FAIL'}: ${ID}, published haul numbers (essay/${FIGURES}), ${lines.length} values`);
   if (!ok || arg('--gate') !== undefined || argv.includes('--gate')) console.log(lines.join('\n'));
   if (!ok) process.exit(1);
   if (argv.includes('--gate')) process.exit(0);

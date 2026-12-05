@@ -1,4 +1,4 @@
-// Comparison clips of casting faults: the clean cast (or the fault's own
+// Comparison clips of casting faults: the standard cast (or the fault's own
 // well-timed reference) above, the fault below, same rig, same settle, same
 // camera, aligned at the forward stop, drawn frame by frame.
 //
@@ -57,7 +57,7 @@ export function faultList() {
   return FAULTS.map((f) => ({
     id: f.id, title: f.title, motion: f.motion ?? '', pattern: f.pattern ?? '', verdict: f.verdict ?? null,
     confidence: typeof f.confidence === 'string' ? f.confidence : null, key: f.key ?? null,
-    reference: referenceFor(f).label,
+    reference: referenceFor(f).label, castVersion: typeof f.castVersion === 'string' ? f.castVersion : null,
   }));
 }
 

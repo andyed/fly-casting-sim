@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outDir = path.join(root, 'faults', 'media');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
-const MAX_BYTES = 380e3; // per clip: twenty clips and posters stay under 8 MB
+const MAX_BYTES = 300e3; // per clip: twenty-three clips and posters stay under 8 MB
 const OUT = 720; // px square; the page draws frames at 960 and ffmpeg scales them down
 const CRFS = [27, 29, 31, 33]; // first one that fits MAX_BYTES wins
 

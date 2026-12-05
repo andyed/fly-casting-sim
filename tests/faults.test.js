@@ -13,6 +13,7 @@ import { castScript, prepare, FAULTS, CLEAN, REFERENCE_CAST, STANDARD } from '..
 import { runCast, hollowDepth, FRAME, SETTLE_FRAMES } from '../src/measure.js';
 
 const fault = (id) => FAULTS.find((f) => f.id === id);
+const HISTORY = /\b(earlier|previous(ly)?|superseded|old(er)?|used to|no longer|replaced|former(ly)?|original(ly)?|legacy|first (searched|standard|cast))\b/i;
 const shown = (id, rig) => {
   const f = fault(id);
   return runCast(f.spec(f.show), { lineHand: f.windows(f.show), rig });
@@ -110,6 +111,9 @@ test('exports: CLEAN and FAULTS carry the fields a renderer needs, and build() d
     // The wording rule: the reference is the standard cast, never a "clean" one.
     assert.ok(!/\bclean\b/i.test(f.motion.replace(/cast-1-clean-loop/g, '') + f.pattern), `${f.id}: says "clean"`);
     if (f.verdict === 'not-reproduced') assert.match(f.pattern, /model fails to reproduce/, f.id);
+    // No project history on the page: each entry is described as a caster would see it.
+    assert.ok(!HISTORY.test(`${f.title} ${f.motion} ${f.pattern}`), `${f.id}: history wording`);
+    assert.ok(!HISTORY.test(f.id.replace(/-/g, ' ')), `${f.id}: history in the id`);
     const rig = makeRig(f.rigOptions);
     f.prepare(rig);
     const b = f.build(rig);
@@ -134,8 +138,8 @@ test('exports: CLEAN and FAULTS carry the fields a renderer needs, and build() d
 });
 
 // The faults marked reproduced, one cast each at the level the gallery shows.
-test('the scripted cast, against the standard: a tailing-shaped crossing of about 94 cm', () => {
-  const f = shown('old-scripted-cast');
+test('cast-0-scripted, against the standard: a tailing-shaped crossing of about 94 cm', () => {
+  const f = shown('short-pause-short-stroke');
   assert.equal(f.stroke.kind, 'cast-0-scripted');
   assert.ok(f.back.unrollAtPower < 0.9, `back cast ${f.back.unrollAtPower} unrolled when the power comes on`);
   assert.ok(Math.abs(f.line.tailCm - 94.4) < 3 && f.line.tailShape === 'dip', `tail ${f.line.tailCm} cm, ${f.line.tailShape}`);
@@ -162,7 +166,7 @@ test('timing: too soon cracks the fly and crosses, the scripted pause crosses, t
   const soon = shown('pause-short');
   assert.ok(soon.back.unrollAtPower < 0.8 && soon.line.peakFly > clean.line.peakFly + 10, `fly peak ${soon.line.peakFly} m/s`);
   assert.ok(soon.line.tailCm > 4, `tail ${soon.line.tailCm} cm`);
-  assert.ok(shown('pause-old-rule').line.tailCm > 4);
+  assert.ok(shown('pause-quarter-short').line.tailCm > 4);
   const late = shown('pause-long');
   assert.ok(late.back.lowInPause < clean.back.lowInPause - 1, `line fell to ${late.back.lowInPause} m`);
   assert.ok(late.back.lowAfterFwdStart < 0.2, `line ${late.back.lowAfterFwdStart} m up as the fly leg comes through`);

@@ -190,7 +190,7 @@ if (drawOnly) {
   for (const f of FAULTS) {
     const p = plan[f.id];
     const d = (J.faults[f.id] = {
-      title: f.title, expect: f.expect, motion: f.motion, pattern: f.pattern, verdict: f.verdict, was: f.was, confidence: f.confidence,
+      title: f.title, expect: f.expect, motion: f.motion, pattern: f.pattern, verdict: f.verdict, confidence: f.confidence, castVersion: f.castVersion ?? null,
       param: f.param, show: f.show, reference: hasHand(f) ? 'the standard cast with the well-timed line hand' : 'the standard cast',
       shown: R.get(`${f.id}@${f.show}`),
       levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levels[i]) })),
@@ -210,7 +210,7 @@ if (drawOnly) {
   writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
 }
 // Text comes from src/faults.js, so a draw-only run picks up edits to it.
-for (const f of FAULTS) Object.assign(J.faults[f.id], { title: f.title, motion: f.motion, pattern: f.pattern, verdict: f.verdict, was: f.was });
+for (const f of FAULTS) Object.assign(J.faults[f.id], { title: f.title, motion: f.motion, pattern: f.pattern, verdict: f.verdict, castVersion: f.castVersion ?? null });
 if (drawOnly) writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
 
 // The casts the figures draw, recorded here (they repeat casts already measured).
@@ -383,7 +383,7 @@ function figure({ f, shown, refRec, refIsClean }) {
   s += `<line x1="160" x2="194" y1="${y - 5}" y2="${y - 5}" stroke="#a8123e" stroke-width="3"/>` + text(202, y, 'rod tip path: thin before the power, dotted after rod-straight');
   s += `<line x1="600" x2="634" y1="${y - 5}" y2="${y - 5}" stroke="#555555" stroke-width="2"/>` + text(642, y, 'rod at: 1 stroke start, 2 hardest bend, 3 rod straight, 4 deepest counterflex');
   y += 22;
-  const extra = f.id.startsWith('pickup') || f.id === 'old-scripted-cast';
+  const extra = f.id.startsWith('pickup') || f.castVersion === 'cast-0-scripted';
   const a = linePanel(refRec, 20, y, W - 40, `${RefName}: the line`, extra, 'c3');
   s += a.s;
   y += a.h + 14;
@@ -437,7 +437,7 @@ const card = (f) => `<article class="fault" id="${f.id}">
 <dl><dt>The motion</dt><dd>${esc(f.motion)}</dd><dt>The line</dt><dd>${esc(f.pattern)}</dd></dl>
 <div class="fig" tabindex="0" role="group" aria-label="${esc(f.title)}: drawing, scrolls sideways"><img src="svg/${f.id}.svg" alt="${esc(f.title)}: hand path, rod, tip path and line for the ${hasHand(f) ? 'well-timed' : 'standard'} cast and the fault" width="1280" loading="lazy"></div>
 ${strobed.has(f.id) ? `<div class="fig" tabindex="0" role="group" aria-label="${esc(f.title)}: strobe figure, scrolls sideways"><img src="svg/${f.id}-strobe.svg" alt="${esc(f.title)}: the fault cast's back cast and forward cast, twelve instants each" width="1216" loading="lazy"></div>` : ''}
-<p class="more"><a href="./videos.html#${f.id}">Watch this fault</a></p>
+<p class="more"><a href="./videos.html#${f.id}">Watch this fault</a>${f.castVersion ? `<a href="../casts/#${f.castVersion}">Cast version ${f.castVersion}</a>` : ''}</p>
 </article>`;
 const shownFaults = FAULTS.filter((f) => f.verdict !== 'not-reproduced');
 const openFaults = FAULTS.filter((f) => f.verdict === 'not-reproduced');
@@ -449,6 +449,7 @@ const page = `<!doctype html>
 <title>Casting faults drawn · Fly casting sim</title>
 <meta name="description" content="Common fly-casting faults run through a simulated rod and line: what the caster does, what the line does, and which faults the model fails to reproduce.">
 <meta name="theme-color" content="#0B0B0E">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
@@ -498,7 +499,7 @@ const page = `<!doctype html>
   .fault .num b { color: var(--ink); font-weight: 700; }
   .fig { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: #ffffff; max-width: 100%; margin-top: 12px; }
   .fig img { display: block; max-width: none; height: auto; }
-  .fault .more { margin: 6px 0 0; font-size: 16px; }
+  .fault .more { margin: 6px 0 0; font-size: 16px; display: flex; flex-wrap: wrap; gap: 0 22px; }
   .fault .more a { min-height: 44px; display: inline-flex; align-items: center; }
   footer { margin-top: 56px; font-size: 16px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; display: flex; flex-wrap: wrap; gap: 0 22px; }
 </style>

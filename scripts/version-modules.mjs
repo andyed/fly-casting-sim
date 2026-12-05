@@ -22,6 +22,14 @@ const STEPS = [
   // imported by the sim page.
   ['src/casts.js', 'src/caster.js', './caster.js'],
   ['src/casts.js', 'src/standard.js', './standard.js'],
+  // The film strip: moments.js reads the loop finder, filmstrip.js draws with
+  // scene.js; both, and the panel, are imported by the sim page.
+  ['src/moments.js', 'src/rodline.js', './rodline.js'],
+  ['src/filmstrip.js', 'src/rodline.js', './rodline.js'],
+  ['src/filmstrip.js', 'src/scene.js', './scene.js'],
+  ['src/filmstrip.js', 'src/moments.js', './moments.js'],
+  ['src/main.js', 'src/panel.js', './panel.js'],
+  ['src/main.js', 'src/filmstrip.js', './filmstrip.js'],
   ['src/main.js', 'src/casts.js', './casts.js'],
   ['src/main.js', 'src/rodline.js', './rodline.js'],
   ['src/main.js', 'src/stroke.js', './stroke.js'],

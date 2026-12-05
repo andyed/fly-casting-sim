@@ -326,3 +326,25 @@ done_when = [
   { id = "page", text = "controls/index.html covers the demo, casting by keys and by drag, the line hand, the readouts, the touchdown mark and the address options, written from the live code." },
   { id = "integrated", text = "The sim links to it." },
 ]
+
+[item.cast-versions]
+title = "Strobe figures as the canonical, versioned record of each cast function"
+kind = "docs"
+asked = "Andy, 2026-12-05, on seeing strobe figures of three casts at 9 m: “the visuals vx-9m.png are worth using as a canoical versioned documentation of our functions”"
+spec = "casts/index.html"
+relates = ["clean-reference", "math-notes"]
+notes = """
+A strobe figure draws the rod and line at a dozen instants through the back cast and the
+forward cast on a 1 m grid, with the tip path, the hand path, launch angles and clearances.
+Each cast version keeps a permanent id and its figure; superseded versions stay. As of this
+date the versions are the original scripted cast, the first standard cast (clean forward loop,
+back cast sags to the water), a back-cast-height cast (clear of the water by going skyward)
+and a level cast, plus two what-if casts under lower drag. Which is standard is a separate
+decision recorded under clean-reference.
+"""
+done_when = [
+  { id = "registry", text = "Every exported cast has a permanent version id, a status and a one-line reason in a registry in code." },
+  { id = "generated", text = "A script writes each version's strobe figure and measures from its code, and a test fails when they drift." },
+  { id = "page", text = "casts/index.html lists the versions in order with their figures, measures beside published ranges, and source links." },
+]
+

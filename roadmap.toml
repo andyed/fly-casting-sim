@@ -472,3 +472,30 @@ done_when = [
   { id = "held", text = "A held moment shows the path marked at its instant." },
   { id = "strip", text = "Rod pictures in the film strip carry the path up to their instant." },
 ]
+
+[item.tailing-tendency]
+title = "Tail, hanging below and tailing tendency named apart, with a clearance measure for a loop that wants to tail"
+kind = "feature"
+asked = "Andy, 2026-12-05: “Technically, we only call it a tail if it crosses the bottom leg of the loop twice. If it dips down but doesn't quite cross it, it's a tailing tendency. And in fact, when I cast with Bruce Richards, prepping for the CCI, he says, and I was throwing this was on the distance cast. He said, you can pass the test with this cast wants to tail. Said you've learned to pet it, and what you're doing is you're dropping the rod tip a little bit more so it doesn't actually tail because the bottom of the loop's lower, but it wants to.”"
+relates = ["fault-gallery", "cast-versions", "tip-path", "running-line"]
+notes = """
+The model already tells a fly leg that dips below the rod leg and climbs again (crosses twice:
+a tail) from one whose far end hangs below (crosses once); the faults page reports which. Two
+gaps. The pages' shared wording is looser: the cast tables label "Tail: fly leg below the rod
+leg, cm" and the change log says faults "make the model's loop tail" without saying which
+shape. And a fly leg that dips toward the rod leg without crossing reads 0.0, so a tailing
+tendency is invisible.
+
+Bruce Richards' "petting" maps onto measures the model has: "wants to tail" is the tip-path
+dip, and dropping the rod tip a little more at the stop lowers the rod leg, so the fly leg
+clears it while the dip remains. A cast with a deep tip-path dip and positive clearance is the
+petted cast.
+
+Wait for feat/running-line-default to merge first: it regenerates the cast records and touches
+src/measure.js's neighbours.
+"""
+done_when = [
+  { id = "terms", text = "Casts, faults, reference pages and change log use tail (crosses twice), hangs below (crosses once) and tailing tendency (dips but clears) consistently." },
+  { id = "clearance", text = "A clearance measure, in cm: how close the fly leg comes to the rod leg when it does not cross, reported with the tail measures." },
+  { id = "petted", text = "A faults-page entry or what-if: a cast that wants to tail, cast with the tip dropped lower at the stop, showing the tip-path dip kept and the crossing gone." },
+]

@@ -142,7 +142,7 @@ function standardBlock(cleanFam) {
     forwardStrokeLeadsStraighteningS: { plain: lead.plain, min: lead.min, max: lead.max, measured: lead.published?.about ?? null, source: lead.published?.source ?? null },
     tipPathDipCm: cleanFam.map((c) => c['tip.dipCm']),
     rodLegWaveCm: cleanFam.map((c) => c['line.rodLegWaveCm']),
-    note: `The standard cast (${id}) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is ${f2(after.plain)} m above the water (${f2(after.min)} to ${f2(after.max)} m over fifteen strokes), and its forward stroke starts ${f2(lead.plain)} s before the back cast straightens, where a measured cast leads by about ${lead.published?.about ?? 'more'} s.`,
+    note: `The standard cast (${id}) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is ${f2(after.plain)} m above the water (${f2(after.min)} to ${f2(after.max)} m over fifteen strokes), and its forward stroke starts ${f2(lead.plain)} s before the back cast straightens, where Ekander’s simulated reference cast leads by about ${lead.published?.about ?? 'more'} s.`,
   };
 }
 

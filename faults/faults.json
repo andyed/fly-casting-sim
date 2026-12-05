@@ -755,7 +755,7 @@
    54.3,
    54.6
   ],
-  "note": "The standard cast (cast-3-level) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is 1.36 m above the water (1.07 to 1.58 m over fifteen strokes), and its forward stroke starts 0.07 s before the back cast straightens, where a measured cast leads by about 0.23 s."
+  "note": "The standard cast (cast-3-level) has flaws of its own: while the fly leg comes through after the forward stop, the lowest line behind the caster is 1.36 m above the water (1.07 to 1.58 m over fifteen strokes), and its forward stroke starts 0.07 s before the back cast straightens, where Ekander’s simulated reference cast leads by about 0.23 s."
  },
  "faults": {
   "early-power": {

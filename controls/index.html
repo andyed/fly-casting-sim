@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Controls · Fly casting sim</title>
-<meta name="description" content="How to run the fly casting sim: the demo, casting by keys or by drag, the line hand, what the screen shows, and the address options.">
+<meta name="description" content="How to run the fly casting sim: the demo, casting by keys or by drag, the line hand, what the screen shows, the film strip of each cast's key moments, and the address options.">
 <meta name="theme-color" content="#0a0a0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,7 +58,7 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     <dl class="keys">
       <dt><kbd>D</kbd></dt><dd><b>Demo.</b> One overhead cast with 9 m of line and a short shoot. It always starts from the same laid-out line.</dd>
       <dt><kbd>S</kbd></dt><dd><b>Slow-mo.</b> Quarter speed, on or off. It can be switched during a cast.</dd>
-      <dt><kbd>R</kbd></dt><dd><b>Reset.</b> Lays the line back out on the water and clears the landing marks.</dd>
+      <dt><kbd>R</kbd></dt><dd><b>Reset.</b> Lays the line back out on the water and clears the landing marks and the film strip.</dd>
     </dl>
     <p class="note">On a phone, the same three are buttons along the bottom.</p>
   </section>
@@ -120,14 +120,57 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
   </section>
 
   <section>
+    <h2>The film strip</h2>
+    <p>Each cast leaves a row of small pictures under the scene, one for each key moment, in the order they happened. A cast is one back cast and one forward cast, made by the demo, the keys or a drag. The row stays until the next back cast starts, then the new cast replaces it, so false casting shows the latest pair of strokes. Reset and Demo clear it.</p>
+    <dl class="keys" style="margin-top:16px">
+      <dt>Back cast starts</dt><dd>The back stroke's power comes on: the rod's rotation reaches half its top rate. A slow lift before it does not count.</dd>
+      <dt>Back stop</dt><dd>That rotation has fallen to a tenth of its top rate.</dd>
+      <dt>Straight behind</dt><dd>The fly is the farthest thing back. If the forward cast gets to rod straight first, this picture is the back cast at its most unrolled, labelled with that share, for example <b>83% unrolled</b>.</dd>
+      <dt>Forward starts</dt><dd>The forward rotation passes 2% of its top rate.</dd>
+      <dt>Peak rotation</dt><dd>The rod is turning forward fastest.</dd>
+      <dt>Deepest bend</dt><dd>The rod tip is closest to the hand.</dd>
+      <dt>Rod straight</dt><dd>The tip crosses the line of the rod butt as the rod unloads.</dd>
+      <dt>Counterflex</dt><dd>The tip is farthest ahead of that line, in the 0.35 s after rod straight.</dd>
+      <dt>Loop forms</dt><dd>The first frame after rod straight with a loop in the line.</dd>
+      <dt>Mid-flight</dt><dd>The front of the loop is half way along the line.</dd>
+      <dt>Turnover</dt><dd>The fly is the farthest thing forward and still in the air.</dd>
+      <dt>Touchdown</dt><dd>The fly reaches the water.</dd>
+    </dl>
+    <p class="note">Under each picture is its time. Times count from rod straight, which reads 0.00 s and is highlighted. Until the cast reaches rod straight, and for a cast that never does, each time is the time since the cast started, written with a plus sign, and none is highlighted.</p>
+    <p class="note">A picture appears when the cast reaches its moment. Some arrive up to a third of a second late, because a peak is only known once it has passed; the picture is still of the moment itself. A moment that did not happen has no picture: no Turnover when the fly lands before it leads the line, no Deepest bend, Rod straight or Counterflex when the rod never bends by 5 cm, and no cast at all from a rod turned slower than 200° a second.</p>
+    <p class="note">The rod pictures all show the same 4.9 m of height around the grip, so the rod's angle and bend compare from one to the next. The line pictures each fit the whole rod and line. The line's colour is tension, as in the scene.</p>
+    <dl class="keys" style="margin-top:18px">
+      <dt>click or <kbd>Enter</kbd></dt><dd><b>Hold a moment.</b> It is drawn over the scene at full size, with its name and time at the top. The cast carries on underneath.</dd>
+      <dt><kbd>.</kbd> <kbd>,</kbd></dt><dd>Hold the next or the previous moment.</dd>
+      <dt><kbd>Esc</kbd></dt><dd><b>Back to live.</b> The button of that name does the same, as does selecting the held picture again. Reset or a new cast also lets go.</dd>
+    </dl>
+    <p class="note">The row scrolls sideways when it is wider than the screen, and keeps the newest picture in view during a cast. <kbd>Tab</kbd> reaches each picture.</p>
+  </section>
+
+  <section>
+    <h2>The panel under the scene</h2>
+    <dl class="keys">
+      <dt><kbd>T</kbd></dt><dd><b>Tension.</b> Shows or hides the tension strip.</dd>
+      <dt><kbd>F</kbd></dt><dd><b>Film strip.</b> Shows or hides the film strip. It goes on recording while hidden.</dd>
+      <dt>grip</dt><dd>The short bar between the scene and the panel. Drag it up for a taller panel, down for a shorter one. Double-click returns it to 100%.</dd>
+      <dt><kbd>Tab</kbd> to the grip</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> change the height by 10%, <kbd>Page Up</kbd> <kbd>Page Down</kbd> by 30%, <kbd>Home</kbd> and <kbd>End</kbd> go to the limits. <kbd>Esc</kbd> gives the arrow keys back to the rod.</dd>
+    </dl>
+    <p class="note">The two buttons sit just above the casting buttons and stay there whatever is shown. A hidden view gives its height to the scene. On a phone held upright only the film strip is shown to begin with; held sideways neither is, and showing one puts the other away. Upright, the film strip alone leaves the scene its full 9 m of height; with both views shown the top of the sky goes behind the readout.</p>
+    <p class="note">The height goes from 75% to 200%, and stops sooner where the scene would fall under 120 px on a phone held upright or 240 px on a wider screen. The choice is remembered in this browser.</p>
+  </section>
+
+  <section>
     <h2>Options in the address</h2>
     <dl class="keys">
       <dt><code>?line=12</code></dt><dd>Line out in metres, 3 to 18. From 6 to 12 the demo is a clean cast. Past 12 it does not lay out.</dd>
       <dt><code>?slow=1</code></dt><dd>Starts in slow motion.</dd>
       <dt><code>?cast=old</code></dt><dd>Demo plays the earlier scripted cast, which tails.</dd>
       <dt><code>?rod=tube</code></dt><dd>The first, computed rod in place of the one fitted to a measured 9 ft 5-weight.</dd>
+      <dt><code>?tension=0</code></dt><dd>Starts with the tension strip hidden. <code>?tension=1</code> shows it.</dd>
+      <dt><code>?film=0</code></dt><dd>Starts with the film strip hidden. <code>?film=1</code> shows it.</dd>
+      <dt><code>?panel=150</code></dt><dd>Panel height in percent, 75 to 200.</dd>
     </dl>
-    <p class="note">Join them with <code>&amp;</code>, for example <code>?line=12&amp;slow=1</code>.</p>
+    <p class="note">Join them with <code>&amp;</code>, for example <code>?line=12&amp;slow=1</code>. The three panel options win over the remembered choice, for that visit.</p>
   </section>
 </main>
 </body>

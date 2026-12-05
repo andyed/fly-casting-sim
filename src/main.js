@@ -16,11 +16,17 @@
 // (src/casts.js; casts/index.html lists them): ?cast=old or
 // ?cast=cast-0-scripted is the old keyframed overhead cast, ?cast=v1 the first
 // searched one. A what-if version brings its own physics with it.
+//
+// Under the scene is a panel of two views that can each be shown or hidden
+// (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
+// drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=9e03e9d9f5';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
+import { makePanel } from './panel.js?v=57fa226697';
+import { makeFilmstrip } from './filmstrip.js?v=302e342d44';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
@@ -44,6 +50,10 @@ const btn = {
   forward: document.getElementById('forward'),
   down: document.getElementById('down'),
 };
+
+// The panel under the scene and its film strip. Both only read the rig.
+const panel = makePanel({ params, onChange: () => resize() });
+const film = makeFilmstrip({ host: document.getElementById('film'), liveBtn: document.getElementById('live') });
 
 let rig;
 let ctrl; // { at(t) } for the hand
@@ -122,6 +132,7 @@ function reset(pose = null) {
   rig = freshRig(pose);
   ctrl = hold(rig.hand);
   prev.n = 0; // nothing to draw between yet
+  film.reset(); // the strip and any held moment are of the old line: cleared
   const cols = Math.ceil((rig.o.lineMax + rig.o.leader) / BIN);
   kymoCanvas = document.createElement('canvas');
   kymoCanvas.width = cols;
@@ -292,7 +303,8 @@ const PORTRAIT_SPAN = 17.5; // the caster and a 15 m landing fit together
 const portrait = () => window.innerWidth < window.innerHeight;
 let camX = null; // centre of the portrait window, metres
 function followWorld() {
-  const { n, x, tip } = rig;
+  // A moment held from the film strip is what the window should show.
+  const { n, x, tip } = film.held || rig;
   let lo = FEET - 0.6;
   let hi = FEET + 0.6;
   for (let i = 0; i < n; i++) {
@@ -334,7 +346,7 @@ function fitWorld() {
     resize();
   }
 }
-let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, sideBottom: 0, stripBottom: 0, dpr: 1 };
+let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, sideTop: 0, sideBottom: 0, stripTop: 0, stripBottom: 0, tension: true, dpr: 1 };
 
 // A short touch viewport gives the cast the entire area above the hand controls.
 const compactCast = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
@@ -361,10 +373,12 @@ document.addEventListener('keydown', e => {
 });
 compactCast.addEventListener('change', applyLayout);
 
-// Layout, top to bottom: side view, tension strip, control band (its own
-// band, measured, so buttons never cover the scene). Landscape: the side view takes
-// most of the height. Portrait: the scene is width-bound, so the side view sits
-// under the readout at its natural height and the strip takes the rest.
+// Layout, top to bottom: side view, the panel (src/panel.js places the tension
+// strip, the film strip and its own bar, by what is shown and how tall), then
+// the control band (its own band, measured, so buttons never cover the scene).
+// The side view takes what the panel leaves. Portrait: it sits under the
+// readout at the camera's fixed scale (followWorld), so a box shorter than
+// 9 m of that scale puts the top of the sky behind the readout.
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = window.innerWidth;
@@ -377,26 +391,23 @@ function resize() {
   const H = WORLD.y1 - WORLD.y0;
   // The control band's height, measured (it wraps to two rows on a phone).
   const band = document.getElementById('controls').getBoundingClientRect();
-  const avail = compactCast.matches ? band.top - 4 : Math.min(h - 64, band.top - 8);
-  let s, sideTop, sideHt;
-  if (w >= h) {
-    sideTop = 0;
-    sideHt = compactCast.matches ? avail : avail * 0.72;
-    s = Math.min((compactCast.matches ? band.width : w) / W, sideHt / H);
-  } else {
-    s = w / W;
-    sideTop = 150; // below the readout
-    sideHt = s * H;
-  }
-  const sideBottom = sideTop + sideHt;
+  const compact = compactCast.matches;
+  const avail = compact ? band.top - 4 : Math.min(h - 64, band.top - 8);
+  const sideTop = w >= h ? 0 : 150; // portrait: below the readout
+  const lay = panel.place({ w, h, top: sideTop, bottom: avail, compact });
+  const sideBottom = lay.sceneBottom;
+  const s = w >= h ? Math.min((compact ? band.width : w) / W, (sideBottom - sideTop) / H) : w / W;
   view = {
     s,
     ox: (compactCast.matches ? band.left + band.width / 2 : w / 2) - s * (WORLD.x0 + W / 2),
     oy: sideBottom + s * WORLD.y0, // water at the bottom of the side view
     w,
     h,
+    sideTop,
     sideBottom,
-    stripBottom: avail,
+    stripTop: lay.tensionTop,
+    stripBottom: lay.tensionBottom,
+    tension: lay.tension,
     dpr,
   };
 }
@@ -519,12 +530,11 @@ function draw(loopNode) {
     ctx.stroke();
   }
 
-  if (compactCast.matches) return;
-
   // Tension strip: x = position along the line from rod tip (left) to fly
   // (right); time runs down, newest at top. Only the line's own reach is
   // drawn, so the strip's columns are as wide as the screen allows.
-  const top = sideBottom;
+  if (!view.tension) return; // hidden in the panel (its default in the short landscape layout)
+  const top = view.stripTop;
   const pad = 12;
   const imgTop = top + 30;
   const imgBot = stripBottom - 26;
@@ -689,8 +699,9 @@ function frame(now) {
   while (frame.acc >= dt && steps < 3) {
     keepPrev();
     rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
-    step(rig, dt, ctrl.at);
+    step(rig, dt, film.tap(ctrl.at, rig));
     trackFly(rig);
+    film.step(rig);
     if (probe.onStep) probe.onStep(rig);
     frame.acc -= dt;
     steps++;
@@ -734,6 +745,7 @@ function frame(now) {
   if (outEl.textContent !== out) outEl.textContent = out;
   fitWorld();
   draw(loopNode);
+  film.overlay(ctx, view); // a held moment, over the live scene
   requestAnimationFrame(frame);
 }
 
@@ -839,7 +851,7 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // Probe handle for headless checks: the rig, the positions drawn this frame,
 // and an optional onStep(rig) called after every sim step.
-const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, onStep: null, demo: null };
+const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, get view() { return view; }, onStep: null, demo: null, film, panel };
 window.__cast = probe;
 
 addEventListener('resize', resize);

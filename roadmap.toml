@@ -428,3 +428,25 @@ done_when = [
   { id = "phone", text = "On a phone in portrait the controls stay put, targets are at least 44 px and the scene gains height when a view is hidden." },
 ]
 
+
+[item.logo]
+title = "A logo for the sim: “fly casting” with “sim” drawn as one fly line that ends in a loop"
+kind = "feature"
+asked = "Andy, 2026-12-05: “can we get a fly casting sim logo -- thinking of words for fly casting and a glyphical treatment on sim”, then “B with fly casting”, “shoudl we not just take the sim stroke back to the last i in fishIng ?”, “we have to drop the do tfrom i”"
+relates = ["sim-ui"]
+docs = ["media/logo/build.py", "media/logo/fly-casting-sim-long.svg", "media/logo/favicon.svg", "essay/og-card.jpg"]
+notes = """
+“sim” is monoline. The m's last stroke runs out as the rod leg (accent cyan), turns over in a
+tight loop and comes back over the word as the fly leg, tapering and dimming toward the fly as
+tension falls. The fly is the dot of the i in “casting”; sim's own i has no dot. “fly casting”
+is Figtree (OFL), outlined. build.py writes a regular cut and a small cut (heavier stroke,
+bigger fly with a gap before it, brighter leader end) for heights under about 40 px; the sim's
+footer uses the small cut inline at 32 px, and the favicon is the loop and fly alone. The OG
+card puts the lockup over a frame of the Demo's forward loop (a wall-clock capture, not
+scripted). The stacked lockup (fly on sim's i) predates the long line and is not used.
+"""
+done_when = [
+  { id = "mark", text = "An outlined SVG lockup and a small cut, written by one script." },
+  { id = "sim", text = "Shown in the sim's footer and as its favicon." },
+  { id = "card", text = "The OG card carries it." },
+]

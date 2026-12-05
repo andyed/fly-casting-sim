@@ -199,6 +199,9 @@ cycle 1.74 s against 1.10, tip speed at rod-straight 19.6 m/s against 22 to 26, 
 stroke starts 0.12 s after turnover where measured casters start about 0.23 s before. The
 preset is narrow in power. A back cast that takes this long to unroll points at the line model
 (drag coefficients are guesses), to be checked against 240 fps footage.
+Decision, Andy, 2026-12-04, asked whether the clean reference becomes the standard cast: “Yes,
+adopt it”. The demo, the essay's figures and the fault clips move to it; the old scripted cast
+stays available for comparison.
 """
 done_when = [
   { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },

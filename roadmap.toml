@@ -450,3 +450,22 @@ done_when = [
   { id = "sim", text = "Shown in the sim's footer and as its favicon." },
   { id = "card", text = "The OG card carries it." },
 ]
+
+[item.tip-path]
+title = "The rod tip's path through the whole cast, in the scene, a held moment and the film strip"
+kind = "feature"
+asked = "Andy, 2026-12-05, relaying Kent: “request from dad -- show rod tip path, /muriel in replay? as another strip?”"
+relates = ["film-strip", "sim-ui"]
+notes = """
+Drawn in the scene, not as another strip: the path's shape beside the loop it makes is the
+instructor's diagnostic, and a separate plot would part the two. The film strip keeps the path
+from the start of each cast's back stroke (src/filmstrip.js). Live, it stays in grey under the
+bright last-second trail until the next cast or Reset; a held moment draws it solid up to its
+instant and grey after; each rod picture carries it, grey, up to its own instant. Checked
+headless on the Demo (12 moments, no console errors); not yet on a phone.
+"""
+done_when = [
+  { id = "live", text = "The latest cast's whole tip path stays visible after the cast." },
+  { id = "held", text = "A held moment shows the path marked at its instant." },
+  { id = "strip", text = "Rod pictures in the film strip carry the path up to their instant." },
+]

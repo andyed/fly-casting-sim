@@ -34,6 +34,9 @@ Newest first. The web page at `changelog/` is generated from this file by `node 
 - Slow motion redraws on every frame.
 - Demo starts from the same laid-out line every time, so two demos are the same cast.
 - A tick on the water marks where the fly touches down, with its distance from the caster's feet.
+- A film strip under the scene shows each cast's key moments as small pictures: back stop, straight behind, peak rotation, deepest bend, rod straight, counterflex, the loop in flight, turnover and touchdown. It works for casts made by hand as well as the demo. Select a frame to hold that instant in the scene.
+- The tension view and the film strip can each be shown or hidden, and the panel resized.
+- On a phone the scene follows the cast, in portrait and in landscape.
 - The foot of the page links to every page here.
 
 ### Worth a caster's eye

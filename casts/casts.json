@@ -1,7 +1,7 @@
 {
  "scheme": "cast-<n>-<slug>: a cast of the sim as shipped, numbered in the order it was made. whatif-<n>-<slug>: a stroke searched under other physics. Ids are never reused or renumbered.",
  "generated": {
-  "commit": "023f403",
+  "commit": "39b6f3b",
   "platform": "darwin-arm64",
   "node": "v26.8.2"
  },
@@ -22,49 +22,56 @@
  "published": {
   "strokeLeadsTurnover": {
    "about": 0.23,
-   "source": "Ekander, reference cast against a measured stroke, 12.5 m of line"
+   "kind": "simulated",
+   "source": "Ekander's 50 ft overhead reference cast, a simulation (a stroke set to match a benchmark), 12.5 m of line"
   },
   "halfCycle": {
    "range": [
     1.1,
     1.3
    ],
-   "source": "Ekander reference cast (1.10 s) and the range used in the search"
+   "kind": "band",
+   "source": "Ekander's simulated reference cast (1.10 s) and the range used in the search"
   },
   "tipSpeedAtRsp": {
    "range": [
     22,
     26
    ],
-   "source": "Løvoll and Borger, 500 fps, 9 ft 5-weights, 10 m of line"
+   "kind": "measured",
+   "source": "Løvoll and Borger, filmed at 500 fps, 9 ft 5-weights, 10 m of line"
   },
   "rotPeak": {
    "range": [
     310,
     410
    ],
-   "source": "Ekander (310), Løvoll (380), Anderson, Perkins and Richards (about 390 for this line)"
+   "kind": "band",
+   "source": "From Ekander's simulated reference cast (310) to the search's cap (410); measured inside it: Løvoll and Borger, filmed (380); Anderson, Perkins and Richards, rate gyro (about 390 for this line)"
   },
   "rotPeakBeforeRsp": {
    "range": [
     0.117,
     0.159
    ],
-   "source": "Løvoll and Borger"
+   "kind": "measured",
+   "source": "Løvoll and Borger, filmed"
   },
   "bendBeforeRsp": {
    "range": [
     0.072,
     0.093
    ],
-   "source": "Løvoll and Borger"
+   "kind": "measured",
+   "source": "Løvoll and Borger, filmed"
   },
   "counterAfterRsp": {
    "range": [
     0.048,
     0.06
    ],
-   "source": "Løvoll and Borger"
+   "kind": "measured",
+   "source": "Løvoll and Borger, filmed"
   }
  },
  "standardPlan": [
@@ -114,31 +121,31 @@
      "lineOut": 6,
      "svg": "cast-0-scripted/6m.svg",
      "json": "cast-0-scripted/6m.json",
-     "svgSha256": "62439dfde06a78f1c85c80a473aa09554105be0b363457d3204a2cffded39c09"
+     "svgSha256": "cc69ea2cfb7243edf024b80766466a6758dd4154cca9b41c1e4c234c83ae19c7"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-0-scripted/7.5m.svg",
      "json": "cast-0-scripted/7.5m.json",
-     "svgSha256": "9254cd6173dfcf7a6ceb273c0d29ea5c5c3ef6cf0cb42a54c590c12409213105"
+     "svgSha256": "662a50c38f87deafbdc47cf79db55216455ce929dd12edb39cc9fafa599a288e"
     },
     {
      "lineOut": 9,
      "svg": "cast-0-scripted/9m.svg",
      "json": "cast-0-scripted/9m.json",
-     "svgSha256": "abcdd79c3c3998487fb41f1969a19d2d28c518deac8ea1c1b93390cc24dceca3"
+     "svgSha256": "39c973d535790f69d31ff0bede5d472b8c3c2233967e99d9fe5598f7f958776b"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-0-scripted/10.5m.svg",
      "json": "cast-0-scripted/10.5m.json",
-     "svgSha256": "324eaaff11541c84a32dc451f16c9d83f8e7db378ad81bf25d3726b4c1bd3ac3"
+     "svgSha256": "7f153d3749b86b900c5790f95235ab66fbbcedb2e4e3a0045cab3fc33ea012a9"
     },
     {
      "lineOut": 12,
      "svg": "cast-0-scripted/12m.svg",
      "json": "cast-0-scripted/12m.json",
-     "svgSha256": "152c55caf6c238698f687271e4eaf961d588651516f5b058ae9195645856c5d4"
+     "svgSha256": "1add10ef256b947b944b39c7ab725c198ab1357888549a79571f9874efb317df"
     }
    ]
   },
@@ -171,31 +178,31 @@
      "lineOut": 6,
      "svg": "cast-1-clean-loop/6m.svg",
      "json": "cast-1-clean-loop/6m.json",
-     "svgSha256": "ec9142c8812b806ab01971edc200c552918e9d2bb48086f23520a2363fe0e64e"
+     "svgSha256": "0eb8c7c724b4ff60d208502893359549992187847bc57d092853ea24ae4ddc09"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-1-clean-loop/7.5m.svg",
      "json": "cast-1-clean-loop/7.5m.json",
-     "svgSha256": "f9d31d3d97ecbe209151645e6cbed7ef92872fcd5c4d1615b9990b1fc727993d"
+     "svgSha256": "2a6c686e9c2a47078c93d223d8e1818183a02671d7d8632f83cf4d1bfe7db711"
     },
     {
      "lineOut": 9,
      "svg": "cast-1-clean-loop/9m.svg",
      "json": "cast-1-clean-loop/9m.json",
-     "svgSha256": "65290e4651e9ec74bce7a2d3995c8e2846facb8ece279a8c3360a1029100d7f5"
+     "svgSha256": "fea542c94b2bb07c59bf4ca2ddb61f96339a4559f013bb636583742b868f3958"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-1-clean-loop/10.5m.svg",
      "json": "cast-1-clean-loop/10.5m.json",
-     "svgSha256": "668465e3102d5ab11e11316af6b8671124340e99b4c8ca9e0eb5c9907d3e897e"
+     "svgSha256": "532191577dbd515f08d9ca611968c021179fe227eec45bebbed58510b1599a8b"
     },
     {
      "lineOut": 12,
      "svg": "cast-1-clean-loop/12m.svg",
      "json": "cast-1-clean-loop/12m.json",
-     "svgSha256": "88a3c6eae60e959d7ae07dfa595d23f5dba1861122fabc18afdee2d46c2f62cf"
+     "svgSha256": "31528f0f7b6a4170ecaf497a856e11322263f689cc7b8fc8fc90ec3d434e9870"
     }
    ]
   },
@@ -227,37 +234,37 @@
      "lineOut": 6,
      "svg": "cast-2-high-back/6m.svg",
      "json": "cast-2-high-back/6m.json",
-     "svgSha256": "e3e0f39061b23ab899868186a926e65f1515b0aa3c3d4fa43f832129b6f4c6b2"
+     "svgSha256": "5ceb007dc4b0c91895f6cccd1c47da707c8765efe5f93363bad21fc53ad06aa9"
     },
     {
      "lineOut": 6.75,
      "svg": "cast-2-high-back/6.75m.svg",
      "json": "cast-2-high-back/6.75m.json",
-     "svgSha256": "7bb64e1c1ba725d27acbf11bf5abf8de1e4283a47c25db1c59b9b5fd470d7e0d"
+     "svgSha256": "355c9bdb73eb6567dc7f8cc57001824c45462a7973af5f3c9a2098a1ba95db60"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-2-high-back/7.5m.svg",
      "json": "cast-2-high-back/7.5m.json",
-     "svgSha256": "dbe37ce35f0c03aee5ec5ea7da5031241fc329307c90bf281201a0a823e027c8"
+     "svgSha256": "6db8af2054daa15d173b947a02bc3fd0daf10938dacb1c28b7d75f9103231f73"
     },
     {
      "lineOut": 9,
      "svg": "cast-2-high-back/9m.svg",
      "json": "cast-2-high-back/9m.json",
-     "svgSha256": "eeea9ddd96bd06154c4d4cf786ddf3f2348e08acf0f433b39f5056bf77d647a1"
+     "svgSha256": "a8151d61577b809c296e493b21a0b7ee5363408e8bfdaac890a94c7396d50a7e"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-2-high-back/10.5m.svg",
      "json": "cast-2-high-back/10.5m.json",
-     "svgSha256": "f9e72cae76fe97a0190f85cbdd75d4f25b756baf7e45a7e83a09b3f11d6e8d67"
+     "svgSha256": "6ff4dc843956b63765d80aa6199eb82a6ca584336d4e86d81fae0d831809543e"
     },
     {
      "lineOut": 12,
      "svg": "cast-2-high-back/12m.svg",
      "json": "cast-2-high-back/12m.json",
-     "svgSha256": "aa4cc0dfd2dbe7ba7fd2c17e96a5c934cdb5eb3cb55a3aca1b0b46f2514d7078"
+     "svgSha256": "64be04ac18ca597156eeba56ec50206fc32b57aecb938970f587e526ddae55d0"
     }
    ]
   },
@@ -289,25 +296,25 @@
      "lineOut": 6,
      "svg": "cast-3-level/6m.svg",
      "json": "cast-3-level/6m.json",
-     "svgSha256": "9f3c946700fb3bb4eb4c69df5035c8a95cc47ae20f149848570a0c966aa8f13f"
+     "svgSha256": "30c88e00d576c1de5aacd16ce24b4e4798d2f6c9b46d1a72cd225fd149384fef"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-3-level/7.5m.svg",
      "json": "cast-3-level/7.5m.json",
-     "svgSha256": "3b473fcc6201d60ed976846431296158be96b9b7b176b30abce42d5ace135b50"
+     "svgSha256": "e630988dbac96996e8620f369bb790fc298f391534e4e5bb187ff334864a8e0e"
     },
     {
      "lineOut": 9,
      "svg": "cast-3-level/9m.svg",
      "json": "cast-3-level/9m.json",
-     "svgSha256": "b882e5ac1ac2775a3ccfc998ca3b14932f5ada12eb74195433689f3c04c0cfd2"
+     "svgSha256": "0ad67c62dc54b2ee63366a33c002b252df0be697587f3558199c4c344c5b8931"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-3-level/10.5m.svg",
      "json": "cast-3-level/10.5m.json",
-     "svgSha256": "fc42c81d3804ddff21a60e7ba26b799c43f5c170c733a770301e69376a9fef61"
+     "svgSha256": "d03e7700432752b7d410ec848b0274f44cd5399bfb3ef189fc5538545656bbe2"
     }
    ]
   },
@@ -336,7 +343,7 @@
      "lineOut": 9,
      "svg": "whatif-1-low-line-drag/9m.svg",
      "json": "whatif-1-low-line-drag/9m.json",
-     "svgSha256": "d712ac817d0f809b2301b80b39582c22602ad4e5d81d7c12e1ecc72fbefcdc44"
+     "svgSha256": "2d7440954b8da2aff11e24f848d0eb4022eb26e38c437c503cc43b4d17a9cb84"
     }
    ]
   },
@@ -366,7 +373,7 @@
      "lineOut": 9,
      "svg": "whatif-2-low-drag-low-damping/9m.svg",
      "json": "whatif-2-low-drag-low-damping/9m.json",
-     "svgSha256": "da7f5f994d7af299757e0328023e890b8fcebc3724da1507314ce1d648611832"
+     "svgSha256": "a4ba19c735bb7119dbcaaf34ad488294300335f658ec213b17b3d5569f1622f9"
     }
    ]
   }

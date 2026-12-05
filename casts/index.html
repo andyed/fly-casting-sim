@@ -49,43 +49,43 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
   <header>
     <h1>Cast versions</h1>
     <nav aria-label="Site"><a href="../">Open the sim</a><a href="../controls/">Controls</a><a href="../reference/">Technical reference</a><a href="../essay/">Essay: The Loop Is a Wave</a></nav>
-    <p class="muted">Each version's figure and numbers are regenerated from its code (<code>node scripts/casts.mjs</code>, here at commit <code>023f403</code>); superseded versions are kept. Measures are the plain stroke, then the range over fifteen strokes (five powers by three pauses).</p>
+    <p class="muted">Each version's figure and numbers are regenerated from its code (<code>node scripts/casts.mjs</code>, here at commit <code>39b6f3b</code>); superseded versions are kept. Measures are the plain stroke, then the range over fifteen strokes (five powers by three pauses).</p>
   </header>
 
   <section id="cast-0-scripted">
     <div class="head"><h2>cast-0-scripted · The scripted overhead cast</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> The first cast: five keyframed moves, enough to get a loop out and write the essay.</p>
     <p><b>What is wrong with it.</b> Its forward stroke starts on a back cast a third unrolled, the fly leg drops about 90 cm below the rod leg, and only the pause changes with line length.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>0e963c8</code>. The standard cast plays this version under 5.25 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/stroke.js#L34-L50" data-anchor="export function overheadCast("><code>overheadCast</code> in src/stroke.js</a>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>0e963c8</code>. The standard cast plays this version under 5.25 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/stroke.js#L34-L50" data-anchor="export function overheadCast("><code>overheadCast</code> in src/stroke.js</a>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-0-scripted at 9 m, strobe figure; scrolls sideways"><img src="cast-0-scripted/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="The scripted overhead cast, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 12 degrees above level; lowest point behind the caster 3.06 m before the forward stop and 1.42 m after."></div>
     <div class="lengths" aria-label="cast-0-scripted: figures, records and the sim by line length"><a href="cast-0-scripted/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-0-scripted&amp;line=9">Play it in the sim</a><a href="cast-0-scripted/6m.svg">6 m figure</a><a href="cast-0-scripted/6m.json">6 m numbers</a><a href="cast-0-scripted/7.5m.svg">7.5 m figure</a><a href="cast-0-scripted/7.5m.json">7.5 m numbers</a><a href="cast-0-scripted/9m.svg">9 m figure</a><a href="cast-0-scripted/9m.json">9 m numbers</a><a href="cast-0-scripted/10.5m.svg">10.5 m figure</a><a href="cast-0-scripted/10.5m.json">10.5 m numbers</a><a href="cast-0-scripted/12m.svg">12 m figure</a><a href="cast-0-scripted/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-0-scripted measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">12.4</td><td class="n">12.3 to 13.3</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">13.3</td><td class="n">11.8 to 14.2</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.1</td><td class="n">-5.5 to -1.9</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">8.3</td><td class="n">7.4 to 10.8</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.43</td><td class="n">1.99 to 2.73</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">4.07</td><td class="n">3.63 to 4.45</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">3.06</td><td class="n">2.87 to 3.08</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.42</td><td class="n">1.15 to 1.70</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.05</td><td class="n">0.00 to 0.28</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">0.81</td><td class="n">0.69 to 0.91</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.25</td><td class="n">0.17 to 0.30</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.02</td><td class="n">0.92 to 1.13</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">21.5</td><td class="n">20.1 to 22.7</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">346</td><td class="n">319 to 371</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.136</td><td class="n">0.130 to 0.142</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.114</td><td class="n">0.107 to 0.122</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.059</td><td class="n">0.059 to 0.063</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">94.4</td><td class="n">77.1 to 110.2</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">5.6</td><td class="n">4.1 to 11.0</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">87</td><td class="n">85 to 108</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.87</td><td class="n">0.83 to 0.90</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">0.86</td><td class="n">0.81 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.05</td><td class="n">12.62 to 13.40</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">12.4</td><td class="n">12.3 to 13.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">13.3</td><td class="n">11.8 to 14.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.1</td><td class="n">-5.5 to -1.9</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">8.3</td><td class="n">7.4 to 10.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.43</td><td class="n">1.99 to 2.73</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">4.07</td><td class="n">3.63 to 4.45</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">3.06</td><td class="n">2.87 to 3.08</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.42</td><td class="n">1.15 to 1.70</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.05</td><td class="n">0.00 to 0.28</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">0.81</td><td class="n">0.69 to 0.91</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.25</td><td class="n">0.17 to 0.30</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.02</td><td class="n">0.92 to 1.13</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">21.5</td><td class="n">20.1 to 22.7</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">346</td><td class="n">319 to 371</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.136</td><td class="n">0.130 to 0.142</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.114</td><td class="n">0.107 to 0.122</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.059</td><td class="n">0.059 to 0.063</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">94.4</td><td class="n">77.1 to 110.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">5.6</td><td class="n">4.1 to 11.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">87</td><td class="n">85 to 108</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.87</td><td class="n">0.83 to 0.90</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">0.86</td><td class="n">0.81 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.05</td><td class="n">12.62 to 13.40</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -122,36 +122,36 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-1-clean-loop · First searched cast: a clean forward loop</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> Searched for a forward cast with no tail, a straight tip path and a line that lays out; it was the standard cast from 76d98aa.</p>
     <p><b>What is wrong with it.</b> Nothing in its score looked at the back cast, which sags through a 1.2 s pause until the fly touches the water behind the caster on 6 of 15 strokes.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>812f19a</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/caster.js#L281-L405" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_V1</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>812f19a</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_V1</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-1-clean-loop at 9 m, strobe figure; scrolls sideways"><img src="cast-1-clean-loop/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="First searched cast: a clean forward loop, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 17 degrees above level; lowest point behind the caster 1.27 m before the forward stop and 0.10 m after."></div>
     <div class="lengths" aria-label="cast-1-clean-loop: figures, records and the sim by line length"><a href="cast-1-clean-loop/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-1-clean-loop&amp;line=9">Play it in the sim</a><a href="cast-1-clean-loop/6m.svg">6 m figure</a><a href="cast-1-clean-loop/6m.json">6 m numbers</a><a href="cast-1-clean-loop/7.5m.svg">7.5 m figure</a><a href="cast-1-clean-loop/7.5m.json">7.5 m numbers</a><a href="cast-1-clean-loop/9m.svg">9 m figure</a><a href="cast-1-clean-loop/9m.json">9 m numbers</a><a href="cast-1-clean-loop/10.5m.svg">10.5 m figure</a><a href="cast-1-clean-loop/10.5m.json">10.5 m numbers</a><a href="cast-1-clean-loop/12m.svg">12 m figure</a><a href="cast-1-clean-loop/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-1-clean-loop measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">17.0</td><td class="n">15.8 to 17.7</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">12.8</td><td class="n">9.0 to 15.4</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">8.4</td><td class="n">6.5 to 11.3</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">25.4</td><td class="n">22.6 to 29.0</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">1.96</td><td class="n">1.42 to 2.44</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">2.20</td><td class="n">0.05 to 2.73</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">1.27</td><td class="n">0.68 to 1.87</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">0.10</td><td class="n">0.00 to 0.39</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">2.23</td><td class="n">1.92 to 2.56</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">-0.12</td><td class="n">-0.27 to 0.03</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.74</td><td class="n">1.62 to 1.86</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">19.7</td><td class="n">19.0 to 20.0</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">344</td><td class="n">317 to 369</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.127</td><td class="n">0.127 to 0.129</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.104</td><td class="n">0.104 to 0.106</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.050</td><td class="n">0.048 to 0.052</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">3.4</td><td class="n">0.9 to 7.2</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">90</td><td class="n">82 to 103</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.93</td><td class="n">0.90 to 0.94</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.88 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.78</td><td class="n">13.43 to 13.79</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">17.0</td><td class="n">15.8 to 17.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">12.8</td><td class="n">9.0 to 15.4</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">8.4</td><td class="n">6.5 to 11.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">25.4</td><td class="n">22.6 to 29.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">1.96</td><td class="n">1.42 to 2.44</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">2.20</td><td class="n">0.05 to 2.73</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">1.27</td><td class="n">0.68 to 1.87</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">0.10</td><td class="n">0.00 to 0.39</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">2.23</td><td class="n">1.92 to 2.56</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">-0.12</td><td class="n">-0.27 to 0.03</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.74</td><td class="n">1.62 to 1.86</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">19.7</td><td class="n">19.0 to 20.0</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">344</td><td class="n">317 to 369</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.127</td><td class="n">0.127 to 0.129</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.104</td><td class="n">0.104 to 0.106</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.050</td><td class="n">0.048 to 0.052</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">3.4</td><td class="n">0.9 to 7.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">90</td><td class="n">82 to 103</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.93</td><td class="n">0.90 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.88 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.78</td><td class="n">13.43 to 13.79</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -188,36 +188,36 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-2-high-back · Back cast kept up by throwing it high</h2><span class="chip candidate">candidate</span></div>
     <p><b>Why.</b> Searched again with the back cast in the score: at least 2 m of clearance behind the caster, less sink, published half-cycle time.</p>
     <p><b>What is wrong with it.</b> It gets its clearance with a steeple cast: the back cast goes 24° up, the fly turns over 9 m high and the forward cast is thrown down at the water.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>6b67cce</code>. The standard cast plays this version above 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/caster.js#L281-L405" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_HIGH_BACK</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>6b67cce</code>. The standard cast plays this version above 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_HIGH_BACK</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-2-high-back at 9 m, strobe figure; scrolls sideways"><img src="cast-2-high-back/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Back cast kept up by throwing it high, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 24 degrees above level; lowest point behind the caster 4.07 m before the forward stop and 2.26 m after."></div>
     <div class="lengths" aria-label="cast-2-high-back: figures, records and the sim by line length"><a href="cast-2-high-back/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-2-high-back&amp;line=9">Play it in the sim</a><a href="cast-2-high-back/6m.svg">6 m figure</a><a href="cast-2-high-back/6m.json">6 m numbers</a><a href="cast-2-high-back/6.75m.svg">6.75 m figure</a><a href="cast-2-high-back/6.75m.json">6.75 m numbers</a><a href="cast-2-high-back/7.5m.svg">7.5 m figure</a><a href="cast-2-high-back/7.5m.json">7.5 m numbers</a><a href="cast-2-high-back/9m.svg">9 m figure</a><a href="cast-2-high-back/9m.json">9 m numbers</a><a href="cast-2-high-back/10.5m.svg">10.5 m figure</a><a href="cast-2-high-back/10.5m.json">10.5 m numbers</a><a href="cast-2-high-back/12m.svg">12 m figure</a><a href="cast-2-high-back/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-2-high-back measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">23.7</td><td class="n">23.6 to 23.8</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">25.3</td><td class="n">25.1 to 25.7</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-6.6</td><td class="n">-8.6 to -3.6</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">17.1</td><td class="n">15.0 to 20.1</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">4.79</td><td class="n">4.79 to 5.07</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">0.27</td><td class="n">0.12 to 0.71</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">4.07</td><td class="n">3.95 to 4.09</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">2.26</td><td class="n">2.02 to 2.42</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.91</td><td class="n">0.56 to 1.23</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.29</td><td class="n">0.21 to 0.38</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.12</td><td class="n">1.04 to 1.22</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.2</td><td class="n">21.1 to 22.8</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">454</td><td class="n">437 to 454</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.121</td><td class="n">0.119 to 0.125</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.099</td><td class="n">0.097 to 0.103</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.052</td><td class="n">0.052 to 0.055</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">3.3</td><td class="n">0.6 to 4.8</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">74</td><td class="n">71 to 86</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.92 to 0.94</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.92 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.83</td><td class="n">13.59 to 13.83</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">23.7</td><td class="n">23.6 to 23.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">25.3</td><td class="n">25.1 to 25.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-6.6</td><td class="n">-8.6 to -3.6</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">17.1</td><td class="n">15.0 to 20.1</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">4.79</td><td class="n">4.79 to 5.07</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">0.27</td><td class="n">0.12 to 0.71</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">4.07</td><td class="n">3.95 to 4.09</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">2.26</td><td class="n">2.02 to 2.42</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.91</td><td class="n">0.56 to 1.23</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.29</td><td class="n">0.21 to 0.38</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.12</td><td class="n">1.04 to 1.22</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.2</td><td class="n">21.1 to 22.8</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">454</td><td class="n">437 to 454</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.121</td><td class="n">0.119 to 0.125</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.099</td><td class="n">0.097 to 0.103</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.052</td><td class="n">0.052 to 0.055</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">3.3</td><td class="n">0.6 to 4.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">74</td><td class="n">71 to 86</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.92 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.92 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.83</td><td class="n">13.59 to 13.83</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -254,36 +254,36 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-3-level · Level back cast</h2><span class="chip standard">standard</span></div>
     <p><b>Why.</b> Searched with the trajectory held to an overhead cast: back cast between level and 20° up, forward cast in line with it, nothing behind the caster under 1 m.</p>
     <p><b>What is wrong with it.</b> The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>ff7f7d1</code>. The standard cast plays this version from 5.25 to 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/caster.js#L281-L405" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>ff7f7d1</code>. The standard cast plays this version from 5.25 to 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-3-level at 9 m, strobe figure; scrolls sideways"><img src="cast-3-level/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Level back cast, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 13 degrees above level; lowest point behind the caster 2.49 m before the forward stop and 1.36 m after."></div>
     <div class="lengths" aria-label="cast-3-level: figures, records and the sim by line length"><a href="cast-3-level/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-3-level&amp;line=9">Play it in the sim</a><a href="cast-3-level/6m.svg">6 m figure</a><a href="cast-3-level/6m.json">6 m numbers</a><a href="cast-3-level/7.5m.svg">7.5 m figure</a><a href="cast-3-level/7.5m.json">7.5 m numbers</a><a href="cast-3-level/9m.svg">9 m figure</a><a href="cast-3-level/9m.json">9 m numbers</a><a href="cast-3-level/10.5m.svg">10.5 m figure</a><a href="cast-3-level/10.5m.json">10.5 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-3-level measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">13.0</td><td class="n">12.5 to 13.6</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">7.7</td><td class="n">5.3 to 10.7</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.8</td><td class="n">-1.4 to 2.7</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">13.8</td><td class="n">12.1 to 15.8</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">1.40</td><td class="n">0.96 to 1.78</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">3.17</td><td class="n">2.55 to 3.60</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">2.49</td><td class="n">1.94 to 2.85</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.36</td><td class="n">1.07 to 1.58</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.93</td><td class="n">0.62 to 1.26</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.07</td><td class="n">-0.05 to 0.21</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.31</td><td class="n">1.22 to 1.43</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.1</td><td class="n">21.5 to 22.6</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">318</td><td class="n">293 to 333</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.126</td><td class="n">0.124 to 0.129</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.112</td><td class="n">0.107 to 0.118</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.055</td><td class="n">0.052 to 0.056</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 7.9</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">8.2</td><td class="n">3.3 to 11.1</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">90</td><td class="n">78 to 110</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.94 to 0.94</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.84</td><td class="n">13.82 to 13.85</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">13.0</td><td class="n">12.5 to 13.6</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">7.7</td><td class="n">5.3 to 10.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.8</td><td class="n">-1.4 to 2.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">13.8</td><td class="n">12.1 to 15.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">1.40</td><td class="n">0.96 to 1.78</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">3.17</td><td class="n">2.55 to 3.60</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">2.49</td><td class="n">1.94 to 2.85</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.36</td><td class="n">1.07 to 1.58</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.93</td><td class="n">0.62 to 1.26</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.07</td><td class="n">-0.05 to 0.21</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.31</td><td class="n">1.22 to 1.43</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.1</td><td class="n">21.5 to 22.6</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">318</td><td class="n">293 to 333</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.126</td><td class="n">0.124 to 0.129</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.112</td><td class="n">0.107 to 0.118</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.055</td><td class="n">0.052 to 0.056</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 7.9</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">8.2</td><td class="n">3.3 to 11.1</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">90</td><td class="n">78 to 110</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.94 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.84</td><td class="n">13.82 to 13.85</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -320,36 +320,36 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>whatif-1-low-line-drag · What if the line slid through the air more easily</h2><span class="chip what-if">what-if</span></div>
     <p><b>Why.</b> The level search with the line's tangential drag at a quarter of the shipped guess, the one setting that speeds the back cast's unroll.</p>
     <p><b>What is wrong with it.</b> It is not the shipped sim, and its tip is still slower at rod-straight (19 m/s) than measured casts (22 to 26).</p>
-    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/caster.js#L281-L405" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_LINE_DRAG</code>.</p>
+    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_LINE_DRAG</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="whatif-1-low-line-drag at 9 m, strobe figure; scrolls sideways"><img src="whatif-1-low-line-drag/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="What if the line slid through the air more easily, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 19 degrees above level; lowest point behind the caster 3.35 m before the forward stop and 1.77 m after."></div>
     <div class="lengths" aria-label="whatif-1-low-line-drag: figures, records and the sim by line length"><a href="whatif-1-low-line-drag/9m.svg">Open the 9 m figure full size</a><a href="../?cast=whatif-1-low-line-drag&amp;line=9">Play it in the sim</a><a href="whatif-1-low-line-drag/9m.svg">9 m figure</a><a href="whatif-1-low-line-drag/9m.json">9 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="whatif-1-low-line-drag measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">18.5</td><td class="n">17.4 to 18.9</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">13.2</td><td class="n">9.0 to 14.6</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.3</td><td class="n">-6.4 to -1.0</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">14.2</td><td class="n">12.4 to 16.5</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.00</td><td class="n">1.49 to 2.44</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">3.93</td><td class="n">3.40 to 4.41</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">3.35</td><td class="n">2.92 to 3.73</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.77</td><td class="n">1.42 to 2.08</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">1.09</td><td class="n">0.80 to 1.40</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">-0.01</td><td class="n">-0.13 to 0.13</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.23</td><td class="n">1.14 to 1.34</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">19.1</td><td class="n">18.5 to 19.1</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">349</td><td class="n">321 to 358</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.134</td><td class="n">0.130 to 0.136</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.107</td><td class="n">0.103 to 0.114</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.053</td><td class="n">0.051 to 0.055</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">3.3</td><td class="n">0.0 to 15.2</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">2.8</td><td class="n">0.8 to 8.2</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">67</td><td class="n">59 to 88</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.93 to 0.94</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.98 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.88</td><td class="n">13.75 to 13.89</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">18.5</td><td class="n">17.4 to 18.9</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">13.2</td><td class="n">9.0 to 14.6</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.3</td><td class="n">-6.4 to -1.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">14.2</td><td class="n">12.4 to 16.5</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.00</td><td class="n">1.49 to 2.44</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">3.93</td><td class="n">3.40 to 4.41</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">3.35</td><td class="n">2.92 to 3.73</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.77</td><td class="n">1.42 to 2.08</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">1.09</td><td class="n">0.80 to 1.40</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">-0.01</td><td class="n">-0.13 to 0.13</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.23</td><td class="n">1.14 to 1.34</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">19.1</td><td class="n">18.5 to 19.1</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">349</td><td class="n">321 to 358</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.134</td><td class="n">0.130 to 0.136</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.107</td><td class="n">0.103 to 0.114</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.053</td><td class="n">0.051 to 0.055</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">3.3</td><td class="n">0.0 to 15.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">2.8</td><td class="n">0.8 to 8.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">67</td><td class="n">59 to 88</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.93 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.98 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.88</td><td class="n">13.75 to 13.89</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -386,36 +386,36 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>whatif-2-low-drag-low-damping · What if the line slid more easily and the rod rang longer</h2><span class="chip what-if">what-if</span></div>
     <p><b>Why.</b> The same search with rod damping cut as well, the pair a convergence study found brings tip speed into the published range.</p>
     <p><b>What is wrong with it.</b> No clean cast was found: the back cast is three-quarters unrolled when the power comes on and the loop tails 7 to 28 cm.</p>
-    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005,&quot;rodDamping&quot;:0.002}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/6a2e6294949bdb9d7dd19b65485eec0b74281ddc/src/caster.js#L281-L405" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_DRAG_LOW_DAMPING</code>.</p>
+    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005,&quot;rodDamping&quot;:0.002}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/f6ac687be9e39a7b3f54b469478eae0d77ab7086/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_DRAG_LOW_DAMPING</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="whatif-2-low-drag-low-damping at 9 m, strobe figure; scrolls sideways"><img src="whatif-2-low-drag-low-damping/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="What if the line slid more easily and the rod rang longer, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 14 degrees above level; lowest point behind the caster 2.79 m before the forward stop and 1.95 m after."></div>
     <div class="lengths" aria-label="whatif-2-low-drag-low-damping: figures, records and the sim by line length"><a href="whatif-2-low-drag-low-damping/9m.svg">Open the 9 m figure full size</a><a href="../?cast=whatif-2-low-drag-low-damping&amp;line=9">Play it in the sim</a><a href="whatif-2-low-drag-low-damping/9m.svg">9 m figure</a><a href="whatif-2-low-drag-low-damping/9m.json">9 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="whatif-2-low-drag-low-damping measures at 9 m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">14.0</td><td class="n">13.5 to 14.9</td><td class="n"></td></tr>
-        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">8.8</td><td class="n">4.9 to 12.5</td><td class="n"></td></tr>
-        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.2</td><td class="n">-4.0 to 2.7</td><td class="n"></td></tr>
-        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">14.1</td><td class="n">10.8 to 16.2</td><td class="n"></td></tr>
-        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.08</td><td class="n">0.96 to 2.90</td><td class="n"></td></tr>
-        <tr><td>Leader straightens at this height, m</td><td class="n">0.70</td><td class="n">0.07 to 4.90</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">2.79</td><td class="n">2.46 to 3.06</td><td class="n"></td></tr>
-        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.95</td><td class="n">1.42 to 2.30</td><td class="n"></td></tr>
-        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.31</td><td class="n">0.07 to 0.64</td><td class="n"></td></tr>
-        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">0.74</td><td class="n">0.65 to 0.83</td><td class="n"></td></tr>
-        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.34</td><td class="n">0.24 to 0.43</td><td class="n">about 0.23</td></tr>
-        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.15</td><td class="n">1.04 to 1.26</td><td class="n">1.10 to 1.30</td></tr>
-        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">21.2</td><td class="n">19.9 to 22.7</td><td class="n">22.0 to 26.0</td></tr>
-        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">299</td><td class="n">275 to 320</td><td class="n">310 to 410</td></tr>
-        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.122</td><td class="n">0.119 to 0.128</td><td class="n">0.117 to 0.159</td></tr>
-        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.112</td><td class="n">0.105 to 0.124</td><td class="n">0.072 to 0.093</td></tr>
-        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.055</td><td class="n">0.051 to 0.057</td><td class="n">0.048 to 0.060</td></tr>
-        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">14.2</td><td class="n">5.4 to 27.8</td><td class="n"></td></tr>
-        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">1.9</td><td class="n">0.5 to 4.3</td><td class="n"></td></tr>
-        <tr><td>Loop height, cm</td><td class="n">71</td><td class="n">59 to 119</td><td class="n"></td></tr>
-        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.88 to 0.94</td><td class="n"></td></tr>
-        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.77 to 1.00</td><td class="n"></td></tr>
-        <tr><td>Fly lands this far out, m</td><td class="n">13.79</td><td class="n">13.11 to 13.79</td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">14.0</td><td class="n">13.5 to 14.9</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">8.8</td><td class="n">4.9 to 12.5</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.2</td><td class="n">-4.0 to 2.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">14.1</td><td class="n">10.8 to 16.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.08</td><td class="n">0.96 to 2.90</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">0.70</td><td class="n">0.07 to 4.90</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">2.79</td><td class="n">2.46 to 3.06</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.95</td><td class="n">1.42 to 2.30</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.31</td><td class="n">0.07 to 0.64</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">0.74</td><td class="n">0.65 to 0.83</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.34</td><td class="n">0.24 to 0.43</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.15</td><td class="n">1.04 to 1.26</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">21.2</td><td class="n">19.9 to 22.7</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">299</td><td class="n">275 to 320</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.122</td><td class="n">0.119 to 0.128</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.112</td><td class="n">0.105 to 0.124</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.055</td><td class="n">0.051 to 0.057</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">14.2</td><td class="n">5.4 to 27.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">1.9</td><td class="n">0.5 to 4.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">71</td><td class="n">59 to 119</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.88 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">0.77 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.79</td><td class="n">13.11 to 13.79</td><td class="n"></td><td class="n"></td></tr>
       </tbody>
     </table>
     </div>
@@ -448,6 +448,24 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     </div>
   </section>
 
+  <section id="published">
+    <h2>Where the published values come from</h2>
+    <p class="muted">Measured values are from filmed or gyro-instrumented casts. Ekander's 50 ft overhead reference cast is a simulation, a stroke set to match a benchmark, and its values are not measurements.</p>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="Published values by kind and source; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>Measure</th><th class="n">Value</th><th>Kind</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">about 0.23</td><td>Simulation</td><td>Ekander's 50 ft overhead reference cast, a simulation (a stroke set to match a benchmark), 12.5 m of line</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.10 to 1.30</td><td>Band, not a measurement</td><td>Ekander's simulated reference cast (1.10 s) and the range used in the search</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.0 to 26.0</td><td>Measured cast</td><td>Løvoll and Borger, filmed at 500 fps, 9 ft 5-weights, 10 m of line</td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">310 to 410</td><td>Band, not a measurement</td><td>From Ekander's simulated reference cast (310) to the search's cap (410); measured inside it: Løvoll and Borger, filmed (380); Anderson, Perkins and Richards, rate gyro (about 390 for this line)</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.117 to 0.159</td><td>Measured cast</td><td>Løvoll and Borger, filmed</td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.072 to 0.093</td><td>Measured cast</td><td>Løvoll and Borger, filmed</td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.048 to 0.060</td><td>Measured cast</td><td>Løvoll and Borger, filmed</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
   <section id="measured">
     <h2>The measured casts the events are set beside</h2>
     <p class="muted">Løvoll and Borger, &quot;The Rod &amp; The Cast&quot; (2006; Fly Casting Institute E-Library version 102507, reprinted in The Loop, Fall 2025): four unhauled casts, 9 ft 5-weights, 10 m of line plus leader, 500 fps. Times are from rod-straight (RSP); tip speeds are whole m/s in the source. Chord and butt-rate values come from their Figure 1, one cast; their chord is measured from the handle, the model's from the hand, so chords are compared as a share of the straight rod. ILS here is computed from the grip's path alone.</p>

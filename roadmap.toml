@@ -141,6 +141,12 @@ with the shipped lump the published haul lands 0.77 m shorter (0 of 15 farther);
 running line it lands 0.35 m farther (12 of 15), a haul building to the stop 0.65 m farther
 (13 of 15), and a haul carried through with release at rod-straight 0.50 m farther (13 of 15).
 Asked whether it goes in M1 and becomes the sim's default, Andy: “Yes, M1 and default”.
+2026-12-05, landed on main at ea65700: the running line is the default line hand
+(`?linehand=lump` selects the lump), the standard cast is cast-4-level (the level cast with
+strokes re-searched at 6.75 and 7.5 m), and the figures, cast records, faults with clips,
+essay and reference page are regenerated for it. The haul's gain on the standard cast
+disappears with 0.02 N of constant guide drag; `node scripts/haul-study.mjs --friction-sweep`
+reproduces that. Nothing in the default resists a slack line leaving an open hand.
 """
 done_when = [
   { id = "unchanged", text = "With the new options off, the six tests pass and essay/figures.json regenerates byte-identical." },

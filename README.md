@@ -10,9 +10,11 @@ It runs in the browser on a 2D canvas, with no dependencies and no build step.
 
 The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint River at Flat Shoals. The rod, line, fly and fight run on this sim's model; the caster, the fish and the river bed are posed or generated. [As video, 720p](media/river-scene.mp4).
 
-- **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line.
-- **The essay** (`essay/`): *The Loop Is a Wave*, an illustrated walk through what the model gets right, which of its numbers are measured and which are guessed, and what it still gets wrong. Its live figures run the same code as the sim.
-- **The model notes** (`docs/models.md`): the published models it draws on and a table of every parameter with its status.
+- **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line, or watch the standard cast.
+- **The essay** (`essay/`): *The Loop Is a Wave*, five results from the model with live figures, each marked as physics or as a choice we made. Its figures run the same code as the sim.
+- **The model notes** (`docs/models.md`): the published models it draws on, the standard cast, a table of parameters marked measured, derived or guessed, a comparison with published timing, and a list of what the model gets wrong.
+- **The cast versions** (`casts/`): every cast the model has played, each with a strobe figure and a record of its measures; `src/casts.js` is the registry.
+- **The controls page** (`controls/`): how to cast the sim by hand.
 - The [project roadmap](roadmap.toml) tracks planned experiments.
 
 ## Run it
@@ -29,26 +31,27 @@ Then open http://127.0.0.1:5198/ for the sim and http://127.0.0.1:5198/essay/ fo
 | `←` `→` `↓` | One back-cast, forward-cast or lowering stroke |
 | `↑` (hold) | Strip line in |
 | `Space` (hold) | Shoot: let go of the line |
-| `D` | Demo: an overhead cast with a short shoot |
+| `D` | Demo: the standard cast with a short shoot |
 | `S` | Slow motion (quarter speed) |
 | `R` | Lay the line back out |
 
 Where the fly touches down, a tick on the water gives the distance from the caster's feet. The last few landings stay as shorter ticks, so casts can be compared; `R` clears them.
 
-`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts the original computed rod instead of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)).
+`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts a second rod profile, computed for a graphite tube, in place of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)). `?cast=<id>` makes Demo play any registered cast version instead of the standard cast (`?cast=cast-0-scripted` is the keyframed cast; [the cast versions page](casts/index.html) lists them); the arrow keys and the drag are the same either way.
 
 ## The model
 
 One particle chain runs from the butt of the rod to the fly, stepped with XPBD and small steps.
 
-- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts the original computed rod. It takes 16 inner steps per line step, because a stiff chain under-converges otherwise.
+- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts a computed tube rod. It takes 16 inner steps per line step; its damping term softens it by an amount that depends on that step count, so the stiffness fit holds at 16.
 - **Line**: a near-inextensible tapered chain with separate normal and tangential air drag, after Robson's lumped-mass line and Gatti-Bono and Perkins's tapered line. The first 30 ft weigh 140 grains, the AFTMA 5-weight standard.
-- **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out. Segments split and merge at the tip so the chain keeps its resolution.
-- **Hand**: kinematic. The grip is held and everything else follows.
+- **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out, against one 2 g lump of line and a guessed guide friction. Segments split and merge at the tip so the chain keeps its resolution. A running line threaded through the guides, a line hand that slows to rest, and a release as the rod passes straight are options, off by default.
+- **Hand**: kinematic. It is a grip with a position and an angle and no arm, and it does not yield to the rod.
+- **The standard cast** (`src/standard.js`): the cast the model plays at a given length of line. From 5.25 to 10.5 m it is the level cast (cast-3-level), found by searching the hand's motion with the rod, line and drag untouched, held to a back cast near level that stays more than 1 m above the water behind the caster. At 9 m the line lands 0.94 straight, the tip passes straight at 22.1 m/s (filmed casts: 22 to 26) and successive strokes are 1.31 s apart. Above 10.5 m it is cast-2-high-back and below 5.25 m the keyframed cast, `overheadCast`.
 
 The distance constraints' multipliers give each segment's tension, which is what the tension view draws.
 
-Not modelled yet: line running through the guides as its own body, the rear taper, a haul that pays off in distance, wind, the third dimension (curve and reach casts, mends), and line memory. `docs/models.md` has the detail, including where the model disagrees with what casters report.
+Known to be wrong: the back cast clears the water by little over 1 m, the forward stroke starts late against it, the tip is slow early in the stroke, rod damping is several times too high, a haul loses distance on the 9 m cast, little line shoots, and nothing lays out at 15 m of line. Not modelled yet: a caster's arm, the rear taper, wind, the third dimension (curve and reach casts, mends), line memory, and a haul that adds distance to a cast that already lays out. Air drag on the line, guide friction, rod damping and the hand's limits are guesses. `docs/models.md` has the detail and the numbers.
 
 ## Use the model in your own code
 
@@ -64,10 +67,33 @@ while (rig.time < cast.end + 1.5) step(rig, 1 / 60, cast.at);
 console.log('fly lands at', rig.x[rig.n - 1].toFixed(2), 'm');
 ```
 
+That is the keyframed cast (cast-0-scripted), which needs no set-up. The standard cast starts with the rod tip at the water, so the line is laid out from its start pose first:
+
+```js
+import { makeRig, step, layOut, lineOutOf } from './src/rodline.js';
+import { standardCast, standardStart } from './src/standard.js';
+
+const rig = makeRig({ lineOut: 9 });
+const start = standardStart(rig.o.hand, 9);
+rig.hand = { ...start };
+layOut(rig);
+for (let f = 0; f < 90; f++) step(rig, 1 / 60, () => start);
+const t0 = rig.time + 0.05;
+const cast = standardCast(t0, rig.o.hand, { lineOut: lineOutOf(rig) });
+while (rig.time < cast.end + 1.5) step(rig, 1 / 60, (t) => (t < t0 ? start : cast.at(t)));
+console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past the tip'); // 11.00
+```
+
 | File | What it holds |
 |---|---|
-| `src/rodline.js` | The rig, its defaults, the solver step, loop finding |
-| `src/stroke.js` | Scripted strokes (overhead cast, false casts) and the drag servo |
+| `src/rodline.js` | The rig, its defaults, the solver step, the line hand and running line, loop finding |
+| `src/standard.js` | The standard cast: which version plays at which length of line, interpolation between presets, the start pose |
+| `src/casts.js` | The registry of every cast version, by permanent id |
+| `src/caster.js` | The caster's grip path in a caster's terms (stops, travel, timing, limits) and each version's presets |
+| `src/caster-run.js` | One cast with the caster, measured: back cast, loop, tail, layout, and Løvoll and Borger's events against rod-straight |
+| `src/stroke.js` | The keyframed strokes of cast-0-scripted (overhead cast, false casts) and the drag servo |
+| `src/measure.js` | Loop geometry, tail drop and tip-path measures |
+| `src/faults.js` | Casting faults as changes to cast-0-scripted's motion |
 | `src/scene.js` | Side-view canvas drawing shared by the essay's figures |
 | `src/main.js` | The sim page: input, readout, tension strip |
 
@@ -77,13 +103,18 @@ console.log('fly lands at', rig.x[rig.n - 1].toFixed(2), 'm');
 npm test
 ```
 
-Six tests guard the rod's static sag and first mode, a full overhead cast, and the strip, hold and shoot behaviour of the line hand.
+Sixty tests in seven files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; and the fault definitions.
 
 ```bash
-npm run figures
+npm run figures                        # the standard cast -> essay/figures.json
+node scripts/figures.mjs --cast=<id>   # any cast version -> essay/figures-cast-<n>.json (cast-0-scripted: figures-old-cast.json)
+node scripts/casts.mjs                 # every version's strobe figure and record -> casts/
+node scripts/lever.mjs                 # section 3's event table and curves -> essay/lever.json
+node scripts/check-numbers.mjs         # the numbers quoted in the essay, the model notes and this file, against all of the above
+node scripts/figures-compare.mjs A B   # the essay's quoted numbers for two figures files, side by side
 ```
 
-Reruns every comparison in the essay on fixed 1/60 s frames and rewrites `essay/figures.json`. The run is deterministic and takes a few minutes.
+`figures.mjs` reruns every comparison in the essay on fixed 1/60 s frames. The run is deterministic and takes a few minutes. After the standard cast changes, run the first four in that order and then `check-numbers.mjs`: each line it fails is a sentence whose number has moved.
 
 ## Sources
 
@@ -96,6 +127,9 @@ Reruns every comparison in the essay on fixed 1/60 s frames and rewrites `essay/
 - Wang, G., & Wereley, N. M. (2011). Analysis of fly fishing rod casting dynamics. *Shock and Vibration*, 18(6). [doi:10.1155/2011/859054](https://doi.org/10.1155/2011/859054)
 - Macklin, M., Müller, M., & Chentanez, N. (2016). XPBD: position-based simulation of compliant constrained dynamics. [doi:10.1145/2994258.2994272](https://doi.org/10.1145/2994258.2994272)
 - Macklin, M., et al. (2019). Small steps in physics simulation. [doi:10.1145/3309486.3340247](https://doi.org/10.1145/3309486.3340247)
+- Ekander, H. Verification fly rod. [willmanco.se/verif_rod.htm](https://www.willmanco.se/verif_rod.htm). The bench measurements the rod is fitted to.
+
+The published timing measurements the model is compared with (Løvoll & Borger; Anderson, Perkins & Richards; Ekander's reference cast) are listed in [`docs/models.md`](docs/models.md#sources).
 
 ## License
 

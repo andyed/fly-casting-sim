@@ -373,9 +373,12 @@ function renderCharts() {
 
 // A small x/y chart. x/y: { min, max, log, ticks, fmt, label }. series:
 // [{ pts: [[x, y]], cls, dots, line, r }]. Labels are ink; colour marks data.
-function xy(W, { x, y, series = [], bars = [], shade, rings = [], notes = [], refs = [], aria, height }) {
+// vlines: [{ x, label, row }] are events on the time axis: a dashed vertical
+// line with its label above the plot, on row 0 or 1 so neighbours don't collide
+// (pass `top` to make room for the rows).
+function xy(W, { x, y, series = [], bars = [], shade, rings = [], notes = [], refs = [], vlines = [], aria, height, top }) {
   const H = height || (W < 500 ? 250 : 270);
-  const m = { l: 78, r: 20, t: 26, b: 52 };
+  const m = { l: 78, r: 20, t: top || 26, b: 52 };
   const sx = (v) => {
     const t = x.log ? (Math.log(v) - Math.log(x.min)) / (Math.log(x.max) - Math.log(x.min)) : (v - x.min) / (x.max - x.min);
     return m.l + t * (W - m.l - m.r);
@@ -408,6 +411,10 @@ function xy(W, { x, y, series = [], bars = [], shade, rings = [], notes = [], re
     if (s.dots) for (const p of pts) svg.append(el('circle', { class: `dot ${s.cls}`, cx: sx(p[0]), cy: sy(p[1]), r: s.r || 4.5 }));
   }
   for (const r of rings) svg.append(el('circle', { class: 'ring', cx: sx(r.x), cy: sy(r.y), r: 9 }));
+  for (const v of vlines) {
+    svg.append(el('line', { class: 'vline', x1: sx(v.x), x2: sx(v.x), y1: m.t - (v.row ? 4 : 22), y2: H - m.b }));
+    if (v.label) svg.append(el('text', { class: 'note', x: sx(v.x), y: m.t - (v.row ? 8 : 26), 'text-anchor': 'middle' }, v.label));
+  }
   for (const n of notes) svg.append(el('text', { class: 'note', x: sx(n.x) + (n.dx || 0), y: sy(n.y) + (n.dy || 0), 'text-anchor': n.anchor || 'start' }, n.text));
   return svg;
 }
@@ -602,8 +609,9 @@ function setupCharts(F) {
       xy(W, {
         aria: 'Extra landing distance against when the line is let go, over fifteen strokes',
         x: { min: -0.12, max: 0.42, ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], ticksNarrow: [-0.1, 0, 0.2, 0.4], fmt: (v) => (v === 0 ? 'stop' : `${signed(v, 1)} s`), label: 'let go, from the forward stop' },
-        y: { min: -7, max: 4, ticks: [-6, -4, -2, 0, 2, 4], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
-        shade: { x0: 0, x1: 0.1, label: W < 480 ? '0.1 s' : '0.1 s window' },
+        y: { min: -12, max: 2, ticks: [-12, -9, -6, -3, 0], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
+        // The two let-go times with a mean gain (the caption says so; the band is too narrow for a label).
+        shade: { x0: 0.05, x1: 0.1 },
         bars: rows.map((r) => ({ x: r.delay, lo: r.diffLo, hi: r.diffHi })),
         series: [{ pts: rows.map((r) => [r.delay, r.diff]), cls: 's-main', dots: true }],
         notes: [{ x: -0.1, y: rows[0].diff, dx: 12, dy: -10, text: 'collapsed' }],
@@ -639,9 +647,85 @@ function setupCharts(F) {
 }
 
 // figures.json sits beside the page (essay/ in the repo).
-fetch('figures.json')
-  .then((r) => r.json())
-  .then((F) => {
+// ---- section 3: the lever and the bend (lever.json, scripts/lever.mjs) ----------
+
+function setupLever(Lv) {
+  const q = (id) => document.getElementById(id);
+  const S = Lv.base.series; // [t from RSP, bending tip speed, rigid lever tip speed, chord, butt rate]
+  const E = Lv.base.events;
+  const X0 = -0.5;
+  const X1 = 0.15;
+  const rows = S.filter((p) => p[0] >= X0 && p[0] <= X1);
+  const xAxis = { min: X0, max: X1, ticks: [-0.4, -0.2, 0], fmt: (v) => (v === 0 ? '0' : `−${fmt(-v, 1)}`), label: 'time from rod-straight (RSP), s' };
+  // Labels on two rows: MAV and MCL, and RSP and MCF, sit too close for one.
+  const events = [
+    { x: E.MAV.t, label: 'MAV', row: 0 },
+    { x: E.MCL.t, label: 'MCL', row: 1 },
+    { x: E.RSP.t, label: 'RSP', row: 0 },
+    { x: E.MCF.t, label: 'MCF', row: 1 },
+  ];
+  const at = (t, k) => rows.reduce((b, p) => (Math.abs(p[0] - t) < Math.abs(b[0] - t) ? p : b), rows[0])[k];
+  addChart(q('c-lever'), (W) =>
+    xy(W, {
+      aria: 'Tip speed of the bending rod and of the ideal rigid lever through the forward stroke, against time from rod-straight',
+      height: W < 500 ? 300 : 320,
+      top: 62,
+      x: xAxis,
+      y: { min: 0, max: 25, ticks: [0, 5, 10, 15, 20, 25], label: 'tip speed, m/s' },
+      vlines: events,
+      series: [
+        { pts: rows.map((p) => [p[0], p[2]]), cls: 's-off' },
+        { pts: rows.map((p) => [p[0], p[1]]), cls: 's-main' },
+      ],
+      notes: [
+        { x: -0.3, y: at(-0.3, 2), dx: -8, dy: -12, anchor: 'end', text: 'rigid lever' },
+        // Right of the peak, the one clear patch at phone width.
+        { x: 0.03, y: 15, dx: 6, text: W < 500 ? 'rod' : 'bending rod' },
+      ],
+    }),
+  );
+  addChart(q('c-chord'), (W) =>
+    xy(W, {
+      aria: 'The rod’s chord length through the forward stroke, against time from rod-straight',
+      height: 240,
+      top: 62,
+      x: xAxis,
+      y: { min: 2.3, max: 2.8, ticks: [2.3, 2.4, 2.5, 2.6, 2.7, 2.8], fmt: (v) => v.toFixed(1), label: 'chord length, grip to tip, m' },
+      vlines: events,
+      series: [{ pts: rows.map((p) => [p[0], p[3]]), cls: 's-main' }],
+    }),
+  );
+
+  // The table: Løvoll and Borger's four casts beside the model's fifteen strokes.
+  const NAMES = {
+    MAV: 'MAV: butt rotation peaks',
+    MCL: 'MCL: deepest bend',
+    'MAV/2': 'MAV/2: rotation at half its peak',
+    RSP: 'RSP: rod straight',
+    MCF: 'MCF: maximum counterflex',
+    ILS: 'ILS: ideal rigid lever’s peak',
+  };
+  const span = (lo, hi, f) => (f(lo) === f(hi) ? f(lo) : `${f(lo)} to ${f(hi)}`);
+  const tFmt = (v) => (Math.abs(v) < 5e-4 ? '0' : `${v < 0 ? '−' : '+'}${fmt(Math.abs(v), 3)}`);
+  const lo = (a) => Math.min(...a);
+  const hi = (a) => Math.max(...a);
+  const tb = q('t-lever');
+  for (const [k, name] of Object.entries(NAMES)) {
+    const p = Lv.published[k];
+    const m = Lv.family[k];
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      `<td>${name}</td>` +
+      `<td class="num">${span(lo(p.t), hi(p.t), tFmt)}</td><td class="num">${span(m.t.min, m.t.max, tFmt)}</td>` +
+      `<td class="num">${span(lo(p.v), hi(p.v), (v) => fmt(v, 0))}</td><td class="num">${span(m.v.min, m.v.max, (v) => fmt(v, 1))}</td>` +
+      `<td class="num">${p.pct ? span(lo(p.pct), hi(p.pct), (v) => fmt(v, 0)) : '–'}</td><td class="num">${m.pct ? span(m.pct.min, m.pct.max, (v) => fmt(v, 0)) : "–"}</td>`;
+    tb.append(tr);
+  }
+}
+
+Promise.all([fetch('figures.json').then((r) => r.json()), fetch('lever.json').then((r) => r.json())])
+  .then(([F, Lv]) => {
+    setupLever(Lv);
     setupCharts(F);
     setupFigures(F);
   });

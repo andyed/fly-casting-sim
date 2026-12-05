@@ -191,6 +191,14 @@ the line length (about 310 to 390 deg/s), so rotation rate is not the evidence f
 Starting the forward stroke about 0.23 s before turnover is normal in published casts, so the
 criterion is a back cast straight by the time the power goes on. Changing the reference
 changes every essay figure and every fault clip.
+2026-12-04 result, on feat/caster-grip at 812f19a (unmerged): REFERENCE[6], [9] and [12] exist.
+At 9 m over a 3 x 3 family: tail drop 94 cm to 0, tip dip 15 to 5 cm, layout 0.87 to 0.92, fly
+lands 13.05 to 13.67 m, loop stays near 0.9 m. It needs a hand path bowed 17 cm upward, 52 cm
+of travel, power 0.32 and a 1.17 s pause. Against published casts the stroke is slow: half
+cycle 1.74 s against 1.10, tip speed at rod-straight 19.6 m/s against 22 to 26, and the forward
+stroke starts 0.12 s after turnover where measured casters start about 0.23 s before. The
+preset is narrow in power. A back cast that takes this long to unroll points at the line model
+(drag coefficients are guesses), to be checked against 240 fps footage.
 """
 done_when = [
   { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },

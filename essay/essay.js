@@ -263,7 +263,8 @@ class CastFigure {
   }
 }
 
-const shootWindow = (d) => (s) => (s > d && s < d + 0.3 ? 'shoot' : 'hold');
+// Let go d seconds after the forward stop, for len seconds.
+const shootWindow = (d, len = 0.3) => (s) => (s > d && s < d + len ? 'shoot' : 'hold');
 const landed = (res) => `Fly landed <b>${fmt(res.past)} m</b> past the tip · line and leader <b>${pct(res.straight)}</b> straight`;
 
 function setupFigures(F) {
@@ -273,7 +274,8 @@ function setupFigures(F) {
   new CastFigure(q('w-hero'), {
     rig: () => ({}),
     world: { ...WORLD, x1: 17.5 },
-    lineHand: shootWindow(0.1),
+    // As the sim's Demo: let go 0.1 to 0.3 s after the stop.
+    lineHand: shootWindow(0.1, 0.2),
     loop: true,
     done: (res) => `Line out after the shoot: <b>${fmt(res.out)} m</b> · fly landed <b>${fmt(res.past)} m</b> past the tip`,
   });
@@ -611,7 +613,7 @@ function setupCharts(F) {
         x: { min: -0.12, max: 0.42, ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], ticksNarrow: [-0.1, 0, 0.2, 0.4], fmt: (v) => (v === 0 ? 'stop' : `${signed(v, 1)} s`), label: 'let go, from the forward stop' },
         y: { min: -12, max: 2, ticks: [-12, -9, -6, -3, 0], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
         // The two let-go times with a mean gain (the caption says so; the band is too narrow for a label).
-        shade: { x0: 0.05, x1: 0.1 },
+        shade: { x0: 0.1, x1: 0.15 },
         bars: rows.map((r) => ({ x: r.delay, lo: r.diffLo, hi: r.diffHi })),
         series: [{ pts: rows.map((r) => [r.delay, r.diff]), cls: 's-main', dots: true }],
         notes: [{ x: -0.1, y: rows[0].diff, dx: 12, dy: -10, text: 'collapsed' }],
@@ -723,9 +725,34 @@ function setupLever(Lv) {
   }
 }
 
-Promise.all([fetch('figures.json').then((r) => r.json()), fetch('lever.json').then((r) => r.json())])
-  .then(([F, Lv]) => {
+// ---- section 2: tension at the loop against mu v^2 (loop-tension.json, scripts/loop-tension.mjs)
+function setupLoopTension(LT) {
+  const S = LT.base.series; // [t after the forward stop, T at the loop, mu v^2, v, sqrt(T/mu), distance out]
+  const top = Math.ceil((Math.max(...S.map((p) => Math.max(p[1], p[2]))) * 1.15) / 0.04) * 0.04;
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += 0.04) ticks.push(Number(v.toFixed(2)));
+  addChart(document.getElementById('c-looptension'), (W) =>
+    xy(W, {
+      aria: 'Tension at the loop and the line’s mass per metre times the feed speed squared, against time after the forward stop',
+      x: { min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], ticksNarrow: [0, 0.5, 1], fmt: (v) => `${v} s`, label: 'time after the forward stop' },
+      y: { min: 0, max: top, ticks, fmt: (v) => v.toFixed(2), label: 'tension at the loop, N' },
+      series: [
+        { pts: S.map((p) => [p[0], p[2]]), cls: 's-off' },
+        { pts: S.map((p) => [p[0], p[1]]), cls: 's-main' },
+      ],
+      notes: [
+        // In the clear band above the curves' dip.
+        { x: 0.62, y: top * 0.9, anchor: 'middle', text: 'solid: the model' },
+        { x: 0.62, y: top * 0.9, dy: 20, anchor: 'middle', text: 'dashed: μv²' },
+      ],
+    }),
+  );
+}
+
+Promise.all([fetch('figures.json').then((r) => r.json()), fetch('lever.json').then((r) => r.json()), fetch('loop-tension.json').then((r) => r.json())])
+  .then(([F, Lv, LT]) => {
     setupLever(Lv);
+    setupLoopTension(LT);
     setupCharts(F);
     setupFigures(F);
   });

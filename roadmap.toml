@@ -357,3 +357,22 @@ done_when = [
   { id = "page", text = "casts/index.html lists the versions in order with their figures, measures beside published ranges, and source links." },
 ]
 
+[item.changelog]
+title = "A change log kept in the repo and shown on the site"
+kind = "docs"
+asked = "Andy, 2026-12-05: “write a what's new for Kent”, then “and integrate a change log into the web content and git repo”"
+spec = "CHANGELOG.md"
+docs = ["changelog/index.html", "scripts/changelog.mjs"]
+notes = """
+One text: CHANGELOG.md, newest first, written for a caster, with a short list of things worth
+a caster's eye in each entry. scripts/changelog.mjs writes changelog/index.html from it and a
+test fails when they differ. The sim's footer links to it. Entries say what exists; they do
+not narrate what was wrong before (Andy, same day: “beware the AI fetish with previous
+mistakes - our readers didn't see that”).
+"""
+done_when = [
+  { id = "file", text = "CHANGELOG.md in the repo, newest first." },
+  { id = "page", text = "changelog/ on the site, generated from the file and checked by a test." },
+  { id = "linked", text = "Linked from the sim." },
+]
+

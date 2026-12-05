@@ -1,14 +1,17 @@
-// Numbers quoted on the technical reference page (reference/index.html) that
-// are not already constants in the code or values in essay/figures.json.
-// Each test recomputes one group from the model and holds it to the figure the
-// page prints, so the page cannot drift from the code unnoticed. Run with
-// REFERENCE_PRINT=1 to print the values.
+// Numbers quoted on the technical reference page (reference/index.html).
+// Each test holds one group of the page's figures to its source: a generated
+// record (casts/cast-3-level/*.json, essay/figures.json) or the model itself,
+// recomputed here. The page cannot drift from the code or the records
+// unnoticed. Run with REFERENCE_PRINT=1 to print the recomputed values.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeRig, layOut, step, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js';
 import { casterCast } from '../src/caster.js';
-import { runCaster } from '../src/caster-run.js';
-import { standardOptions, standardStart } from '../src/standard.js';
+import { runBuilt } from '../src/caster-run.js';
+import { standardCast, standardOptions, standardStart, standardVersion } from '../src/standard.js';
+
+const json = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
 
 const say = (...a) => { if (process.env.REFERENCE_PRINT) console.log(...a); };
 const near = (v, want, tol, what) => assert.ok(Math.abs(v - want) <= tol, `${what}: ${v} (page says ${want}, tolerance ${tol})`);
@@ -46,7 +49,8 @@ test('reference page: the rig as discretised (nodes, masses, joint stiffness)', 
 
 // Free decay of the first mode: the rod clamped level by the grip, bent by a
 // weight on the tip-top, let go. Damping ratio from the swing lost per half
-// cycle (half cycles 2 to 7).
+// cycle (half cycles 2 to 7). Stepped at 1/240 s frames so the tip is sampled
+// finely; `substeps: 12` then gives the step every cast uses (1/60 s over 48).
 function freeDecay(grams, opts = {}) {
   const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, tipLoad: (grams / 1000) * 9.81, ...opts });
   r.hand.a = 0;
@@ -54,7 +58,7 @@ function freeDecay(grams, opts = {}) {
   const h = () => r.hand;
   const damping = r.o.rodDamping;
   r.o.rodDamping = 0.05; // settle quickly under the weight
-  for (let f = 0; f < 600; f++) step(r, 1 / 60, h);
+  for (let f = 0; f < 2400; f++) step(r, 1 / 240, h);
   for (let i = 0; i < r.n; i++) r.vx[i] = r.vy[i] = 0;
   const y0 = r.y[r.tip];
   r.o.tipLoad = 0;
@@ -73,57 +77,156 @@ function freeDecay(grams, opts = {}) {
   }
   const amps = [rest - y0, ...peaks.map((p) => Math.abs(p.a))];
   const d = Math.log(amps[2] / amps[8]) / 6;
-  return { start: amps[0], hz: 1 / (peaks[3].t - peaks[1].t), zeta: d / Math.hypot(Math.PI, d), halfCycleRatio: amps[3] / amps[2] };
+  return { start: amps[0], hz: 3 / (peaks[7].t - peaks[1].t), zeta: d / Math.hypot(Math.PI, d), halfCycleRatio: amps[3] / amps[2] };
 }
 
-test('reference page: the bare rod rings with a damping ratio near 0.12, and near 0.02 from air drag alone', () => {
-  const shipped = freeDecay(25);
-  const noDamping = freeDecay(25, { rodDamping: 0 });
+test('reference page: the bare rod rings with a damping ratio of 0.12 and a first mode of 3.0 Hz at the step casts use', () => {
+  const shipped = freeDecay(25, { substeps: 12 });
+  const quarter = freeDecay(25);
+  const noDamping = freeDecay(25, { substeps: 12, rodDamping: 0 });
   const noDrag = freeDecay(25, { rodDamping: 0, cn: 0, ct: 0 });
-  say('free decay', { shipped, noDamping, noDrag });
-  near(shipped.start, 0.39, 0.01, 'tip let go from, m');
-  near(shipped.zeta, 0.124, 0.006, 'damping ratio as shipped');
-  near(shipped.hz, 3.12, 0.08, 'first mode in free decay, Hz');
+  say('free decay', { shipped, quarter, noDamping, noDrag });
+  near(shipped.zeta, 0.12, 0.006, 'damping ratio at the shipped step');
+  near(shipped.hz, 3.0, 0.05, 'first mode at the shipped step, Hz');
+  near(shipped.halfCycleRatio, 0.67, 0.02, 'swing kept per half cycle');
+  near(quarter.zeta, 0.123, 0.006, 'damping ratio at a quarter of the shipped step');
+  near(quarter.hz, 3.13, 0.05, 'first mode at a quarter of the shipped step, Hz');
   near(noDamping.zeta, 0.023, 0.006, 'damping ratio with rodDamping 0');
   assert.ok(Math.abs(noDrag.zeta) < 0.006, `damping ratio with no damping and no air drag: ${noDrag.zeta}`);
   // Stiffness-proportional damping with relaxation time c: zeta = c * omega / 2.
   near(DEFAULTS.rodDamping * 2 * Math.PI * 3.2 / 2, 0.12, 0.002, 'c * omega / 2 at 3.2 Hz');
 });
 
-test('reference page: the standard cast at 9 m, timing against rod-straight', () => {
-  const m = runCaster(standardOptions(9));
-  say('standard cast, 9 m', m);
-  near(m.rotPeak, 344, 1, 'peak butt rotation, deg/s');
-  near(m.rotPeakBeforeRsp, 0.127, 0.003, 'peak rotation before rod-straight, s');
-  near(m.bendBeforeRsp, 0.104, 0.003, 'largest tip offset before rod-straight, s');
-  near(m.counterAfterRsp, 0.05, 0.003, 'counterflex after rod-straight, s');
-  near(m.straightAt - m.tipSpeedAt, 0.002, 0.0025, 'tip speed peak before rod-straight, s');
-  near(m.tipSpeedAtRsp, 19.7, 0.1, 'tip speed at rod-straight, m/s');
-  near(m.loadCm, 109.6, 0.5, 'rod load (tip offset), cm');
-  near(m.counterCm, 49.9, 0.5, 'counterflex (tip offset), cm');
-  near(m.counterCm / m.loadCm, 0.46, 0.01, 'counterflex over load');
-  near(m.halfCycle, 1.74, 0.01, 'back stop to forward stop, s');
-  near(m.fwdTime, 0.566, 0.002, 'forward stroke, s');
-  near(m.pause, 1.17, 1e-9, 'pause, s');
-  near(m.layout, 0.93, 0.005, 'layout');
-  near(m.loopCm, 90, 2, 'loop height, cm');
-  near(m.tipDipCm, 3.4, 0.3, 'tip path dip in the power stroke, cm');
-  near(m.peakFly, 28.4, 0.1, 'peak fly speed, m/s');
-  assert.equal(m.tailCm, 0);
-  assert.equal(m.stretch, 1); // no hand limit binds at 9 m
+// [key, plain, min, max] as the page prints them; tolerance is half the last digit shown.
+const rowsMatch = (rec, group, rows, what) => {
+  for (const [key, plain, min, max, tol] of rows) {
+    const v = rec[group][key];
+    assert.ok(v, `${what}: no ${group}.${key}`);
+    near(v.plain, plain, tol, `${what} ${key}`);
+    if (min != null) near(v.min, min, tol, `${what} ${key} min`);
+    if (max != null) near(v.max, max, tol, `${what} ${key} max`);
+  }
+};
+
+test('reference page: the event table is the level cast\'s generated records (casts/cast-3-level)', () => {
+  const r9 = json('../casts/cast-3-level/9m.json');
+  const r75 = json('../casts/cast-3-level/7.5m.json');
+  assert.equal(r9.status, 'standard');
+  assert.equal(standardVersion(9), 'cast-3-level');
+  assert.equal(standardVersion(7.5), 'cast-3-level');
+  rowsMatch(r75, 'events', [
+    ['lbMavT', -0.125, -0.127, -0.124, 0.0006], ['lbMavTip', 11.2, 10.7, 11.6, 0.06], ['lbMavPct', 57, 54, 59, 0.6],
+    ['lbMclT', -0.080, -0.088, -0.072, 0.0006], ['lbMclTip', 14.4, 14.0, 15.1, 0.06], ['lbMclPct', 73, 70, 76, 0.6], ['lbMclChordPct', 89.3, 88.4, 90.9, 0.06],
+    ['lbHalfT', -0.060, -0.065, -0.054, 0.0006], ['lbHalfTip', 16.5, 15.7, 17.3, 0.06], ['lbHalfPct', 84, 79, 88, 0.6],
+    ['lbMaxTipT', -0.013, -0.017, -0.002, 0.0006], ['lbRspTip', 19.7, 19.3, 20.4, 0.06],
+    ['lbMcfT', 0.053, 0.051, 0.055, 0.0006], ['lbMcfTip', 2.2, 1.8, 2.2, 0.06], ['lbMcfChordPct', 98.2, 97.8, 98.4, 0.06],
+    ['lbButtMinAfterRsp', 14.9, 11.9, 17.3, 0.06], ['lbButtSecondPeak', 47.6, 45.4, 49.3, 0.06],
+    ['lbIlsT', -0.123, -0.124, -0.122, 0.0006], ['lbIlsSpeed', 16.6, 15.3, 17.8, 0.06], ['lbIlsPct', 84, 77, 90, 0.6],
+  ], '7.5 m');
+  rowsMatch(r9, 'events', [
+    ['lbMavT', -0.126, -0.129, -0.124, 0.0006], ['lbMavTip', 12.9, 12.3, 13.3, 0.06], ['lbMavPct', 58, 57, 59, 0.6],
+    ['lbMclT', -0.088, -0.101, -0.082, 0.0006], ['lbMclTip', 16.2, 15.1, 16.8, 0.06], ['lbMclPct', 73, 69, 76, 0.6], ['lbMclChordPct', 86.5, 85.8, 88.1, 0.06],
+    ['lbHalfT', -0.058, -0.062, -0.053, 0.0006], ['lbHalfTip', 19.1, 18.8, 19.6, 0.06], ['lbHalfPct', 87, 85, 90, 0.6],
+    ['lbMaxTipT', -0.008, -0.017, -0.002, 0.0006], ['lbRspTip', 22.1, 21.5, 22.6, 0.06],
+    ['lbMcfT', 0.055, 0.052, 0.056, 0.0006], ['lbMcfTip', 1.9, 1.7, 2.2, 0.06], ['lbMcfChordPct', 97.6, 97.4, 97.9, 0.06],
+    ['lbButtMinAfterRsp', 13.2, 10.5, 15.1, 0.06], ['lbButtSecondPeak', 45.0, 43.1, 46.4, 0.06],
+    ['lbIlsT', -0.127, -0.129, -0.126, 0.0006], ['lbIlsSpeed', 17.7, 16.4, 18.6, 0.06], ['lbIlsPct', 80, 75, 85, 0.6],
+  ], '9 m');
+  rowsMatch(r75, 'measures', [['rotPeak', 334, 308, 358, 0.6]], '7.5 m');
+  // The published ranges the page prints are the ones the records carry.
+  assert.deepEqual(r9.events.lbIlsPct.published.range, [83, 89]);
+  assert.deepEqual(r9.events.lbRspTip.published.range, [22, 26]);
+  assert.deepEqual(r9.events.lbMcfT.published.range, [0.048, 0.06]);
 });
 
-test('reference page: the standard cast lays out to 12 m of line and not beyond; the hand limits bind at 12 m', () => {
-  const at = (L) => runCaster(standardOptions(L));
-  const m12 = at(12), m13 = at(13.5), m15 = at(15);
-  say('layout', { 12: m12.layout, 13.5: m13.layout, 15: m15.layout });
-  near(m12.layout, 0.96, 0.01, 'layout at 12 m');
-  near(m13.layout, 0.63, 0.03, 'layout at 13.5 m');
-  near(m15.layout, 0.19, 0.03, 'layout at 15 m');
-  const c = casterCast(0, DEFAULTS.hand, standardOptions(12));
-  near(c.stretch.back, 1.19, 0.01, 'time stretch on the 12 m back cast');
-  near(c.stretch.forward, 1.10, 0.01, 'time stretch on the 12 m forward cast');
-  near(c.peaks.forward.handAccel, 60, 0.2, 'hand acceleration on the 12 m forward cast, m/s²');
+test('reference page: the standard cast\'s limits at 9 m are its generated record', () => {
+  const r9 = json('../casts/cast-3-level/9m.json');
+  rowsMatch(r9, 'measures', [
+    ['tipDipCm', 8.2, 3.3, 11.1, 0.06], ['loopCm', 90, 78, 110, 0.6], ['tailEarlyCm', 0, 0, 7.9, 0.06],
+    ['backClearAfterStop', 1.36, 1.08, 1.58, 0.006], ['backClear', 2.49, 1.94, 2.85, 0.006],
+    ['backSink', 0.93, 0.62, 1.26, 0.006], ['backStraightenAboveTip', 1.4, 0.96, 1.78, 0.006],
+    ['backFlyLegDeg', 13, null, null, 0.6], ['oppositeDeg', 14, 12, 16, 0.6],
+    ['strokeLeadsTurnover', 0.075, -0.05, 0.21, 0.006], ['rotPeak', 318, 293, 333, 0.6],
+    ['layout', 0.94, 0.938, 0.941, 0.0006], ['flyX', 13.84, null, null, 0.006], ['halfCycle', 1.31, null, null, 0.006],
+  ], '9 m');
+  const st = r9.stroke;
+  near(st.backStrokeS, 0.360, 0.0006, 'back cast, s');
+  near(st.pauseS, 0.932, 0.0006, 'pause, s');
+  near(st.forwardStrokeS, 0.382, 0.0006, 'forward cast, s');
+  near(st.forwardArcDeg, 55.7, 0.06, 'forward arc, deg');
+  near(st.backHandTravelCm, 50, 0.06, 'back hand travel, cm');
+  near(st.forwardHandTravelCm, 57.5, 0.06, 'forward hand travel, cm');
+});
+
+test('reference page: haul, shoot and loop-speed figures are essay/figures.json', () => {
+  const F = json('../essay/figures.json');
+  assert.equal(F.cast.name, 'standard');
+  near(F.haul.without.peakFly, 28.2, 0.05, 'peak fly speed, shoot alone');
+  near(F.haul.with.peakFly, 31.2, 0.05, 'peak fly speed, haul');
+  near(F.haul.withVsWithout.diff, -0.77, 0.005, 'haul against shoot alone, m');
+  assert.equal(F.haul.withVsWithout.farther, 0);
+  near(F.haul.with.out, 9.32, 0.005, 'line out after the haul');
+  near(F.haul.without.out, 9.6, 0.005, 'line out, shoot alone');
+  near(F.haul.with.straight, 0.9, 0.005, 'layout, haul');
+  near(F.haul.without.straight, 0.94, 0.005, 'layout, shoot alone');
+  const at = (d) => F.shoot.rows.find((r) => Math.abs(r.delay - d) < 1e-9);
+  for (const [d, shot, diff, farther] of [[0.05, 0.78, 0.53, 14], [0.1, 0.6, 0.54, 15], [0, 1.4, -0.17, 6]]) {
+    near(at(d).shot, shot, 0.005, `shot at ${d}`);
+    near(at(d).diff, diff, 0.005, `gain at ${d}`);
+    assert.equal(at(d).farther, farther);
+  }
+  near(at(-0.05).diff, -4.68, 0.005, 'let go 0.05 s before the stop');
+  near(at(0.2).shot, 0, 0.005, 'nothing shoots from 0.2 s');
+  near(F.base.ratioMedian, 0.51, 0.005, 'loop speed over fly-leg speed');
+  assert.equal(F.base.ratioN, 53);
+  near(F.solver.find((r) => r.rodSubsteps === 16).sag, 0.0544, 1e-4, 'sag at 16 rod substeps');
+  near(F.solver.find((r) => r.rodSubsteps === 64).sag, 0.0506, 1e-4, 'sag at 64 rod substeps');
+});
+
+const cast = (L, rig = {}) => runBuilt((t0, hand, lo) => standardCast(t0, hand, { lineOut: lo ?? L }), { lineOut: L, rig });
+
+test('reference page: layout by line length, and where the hand limits bind', () => {
+  const want = { 6: 0.89, 7.5: 0.92, 9: 0.94, 10.5: 0.94, 12: 0.97, 13.5: 0.67, 15: 0.15 };
+  const got = {};
+  for (const [L, v] of Object.entries(want)) { got[L] = cast(Number(L)).layout; near(got[L], v, 0.012, `layout at ${L} m`); }
+  say('layout', got);
+  assert.equal(standardVersion(5), 'cast-0-scripted');
+  assert.equal(standardVersion(10.5), 'cast-3-level');
+  assert.equal(standardVersion(12), 'cast-2-high-back');
+  const c9 = casterCast(0, DEFAULTS.hand, standardOptions(9));
+  assert.equal(Math.max(...Object.values(c9.stretch)), 1); // no limit binds at 9 m
+  near(c9.peaks.forward.handSpeed, 3.02, 0.01, 'hand speed, 9 m forward');
+  near(c9.peaks.forward.handAccel, 54.5, 0.1, 'hand acceleration, 9 m forward');
+  near(c9.peaks.forward.rotSpeed, 318, 1, 'rotation, 9 m forward');
+  near(c9.peaks.forward.rotAccel, 8120, 10, 'rotational acceleration, 9 m forward');
+  near(c9.peaks.back.handSpeed, 2.41, 0.01, 'hand speed, 9 m back');
+  near(c9.peaks.back.handAccel, 43.1, 0.1, 'hand acceleration, 9 m back');
+  near(c9.peaks.back.rotSpeed, 490, 1, 'rotation, 9 m back');
+  near(c9.peaks.back.rotAccel, 13190, 10, 'rotational acceleration, 9 m back');
+  const c105 = casterCast(0, DEFAULTS.hand, standardOptions(10.5));
+  near(c105.stretch.back, 1.05, 0.005, 'time stretch, 10.5 m back cast');
+  near(c105.stretch.forward, 1.04, 0.005, 'time stretch, 10.5 m forward cast');
+  near(casterCast(0, DEFAULTS.hand, standardOptions(12)).stretch.back, 1.08, 0.005, 'time stretch, 12 m back cast');
+  // One stroke's rotation peak to the next.
+  const rate = (t) => (c9.at(t + 1e-4).a - c9.at(t - 1e-4).a) / 2e-4;
+  let tb = 0, wb = 0, tf = 0, wf = 0;
+  for (let t = c9.stops.liftEnd; t <= c9.stops.back; t += 1 / 960) if (rate(t) > wb) { wb = rate(t); tb = t; }
+  for (let t = c9.stops.fwdStart; t <= c9.stops.fwd; t += 1 / 960) if (-rate(t) > wf) { wf = -rate(t); tf = t; }
+  near(tf - tb, 1.31, 0.006, 'back peak to forward peak, s');
+});
+
+test('reference page: sensitivity of the standard cast to the two drag coefficients and to rod damping', () => {
+  const rows = [[{}, 1.01, 0.93, 22.1, 0.94], [{ ct: 0.01 }, 0.82, 1.11, 21.5, 0.94], [{ ct: 0.005 }, 0.74, 1.31, 20.4, 0.94], [{ cn: 0.5 }, 0.89, 1.41, 23.3, 0.93], [{ cn: 2 }, 1.22, 0.43, 20.6, 0.81]];
+  for (const [rig, unroll, sink, tip, layout] of rows) {
+    const m = cast(9, rig);
+    const what = JSON.stringify(rig);
+    say('drag', what, m.backUnrollTime, m.backSink, m.tipSpeedAtRsp, m.layout);
+    near(m.backUnrollTime, unroll, 0.012, `${what} back cast straightens after, s`);
+    near(m.backSink, sink, 0.012, `${what} sink, m`);
+    near(m.tipSpeedAtRsp, tip, 0.06, `${what} tip speed at rod-straight`);
+    near(m.layout, layout, 0.006, `${what} layout`);
+  }
+  near(cast(9, { rodDamping: 0.002 }).tipSpeedAtRsp, 23.6, 0.06, 'tip speed at rod-straight with rodDamping 0.002');
 });
 
 test('reference page: the standard cast starts from a line at rest', () => {
@@ -137,28 +240,8 @@ test('reference page: the standard cast starts from a line at rest', () => {
   say('fastest line node after settling, m/s', v);
   assert.ok(v < 0.01, `fastest line node after 90 settling frames: ${v} m/s`);
   near((s.a * 180) / Math.PI, -19.2, 0.1, 'start angle, deg');
-});
-
-test('reference page: on the standard cast the fly passes 10 cm above the water behind the caster', () => {
-  const lowest = (pauseAdd) => {
-    const r = makeRig({});
-    const s = standardStart(r.o.hand, lineOutOf(r));
-    r.hand = { ...s };
-    layOut(r);
-    for (let f = 0; f < 90; f++) step(r, 1 / 60, () => s);
-    const c = casterCast(r.time + 0.05, r.o.hand, { ...standardOptions(lineOutOf(r), { pauseAdd }) });
-    let low = Infinity, at = NaN;
-    while (r.time < c.end + 1.5) {
-      step(r, 1 / 60, c.at);
-      const fly = r.n - 1;
-      if (r.time > c.stops.back && r.x[fly] < -0.5 && r.y[fly] < low) { low = r.y[fly]; at = r.time - c.stops.fwd; }
-    }
-    return { low, at, tipY: r.y[r.tip] };
-  };
-  const base = lowest(0), late = lowest(0.08);
-  say('fly behind the caster', { base, late });
-  near(base.low, 0.095, 0.02, 'lowest fly height behind the caster, m');
-  near(base.at, 0.27, 0.04, 'when, s after the forward stop');
-  assert.ok(late.low < 0.005, `with the pause 0.08 s longer the fly touches the water: ${late.low} m`);
-  near(base.tipY, 1.6, 0.05, 'tip height at the end of the cast, m');
+  // Where the tip ends, for the layout measure's ceiling.
+  const m = runBuilt((t0, hand, lo) => standardCast(t0, hand, { lineOut: lo ?? 9 }), { lineOut: 9, record: true });
+  const last = m.frames.at(-1);
+  near(last.y[last.tip], 1.6, 0.05, 'tip height at the end of the cast, m');
 });

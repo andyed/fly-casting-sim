@@ -227,3 +227,30 @@ test('running line: shot line starts from rest, shoots, and the cast still lays 
   assert.ok(shot.past > held.past + 0.5, `fly ${held.past.toFixed(2)} -> ${shot.past.toFixed(2)} m`);
   assert.ok(shot.straight > 0.85, `turned over ${shot.straight.toFixed(2)}`);
 });
+
+// A line let go on a still rod. Nothing in the default shoot holds it: the
+// belly hanging from the tip-top outweighs the thin running line inside the
+// guides, and no derived force (the running line's weight lifted to the tip,
+// with capstan friction: about 0.007 N against 0.03 N) is enough. guideStick
+// is the option that holds it, from about 0.03 N.
+test('rod at rest: a let-go line runs out by default, and guideStick holds it', () => {
+  const shotIn = (opts) => {
+    const { r, h0 } = settled(opts, 360); // six seconds: the hanging line has stopped swinging
+    const out0 = lineOutOf(r);
+    r.lineHand = 'shoot';
+    for (let f = 0; f < 60; f++) step(r, 1 / 60, still(h0));
+    const shot = lineOutOf(r) - out0;
+    r.lineHand = 'hold';
+    step(r, 1 / 60, still(h0));
+    const out1 = lineOutOf(r);
+    for (let f = 0; f < 60; f++) step(r, 1 / 60, still(h0));
+    assert.equal(r.feedV, 0, 'pinched');
+    assert.equal(lineOutOf(r), out1, 'a held line does not creep');
+    return shot;
+  };
+  assert.equal(DEFAULTS.guideStick, 0);
+  assert.equal(DEFAULTS.guideSlide, 0);
+  assert.ok(shotIn({}) > 0.5, 'default: the line runs out');
+  assert.equal(shotIn({ guideStick: 0.05 }), 0);
+  assert.equal(shotIn(LUMP_LINE_HAND), 0);
+});

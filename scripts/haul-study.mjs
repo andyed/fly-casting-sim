@@ -7,6 +7,7 @@
 //   node scripts/haul-study.mjs --lines 9  one line length
 //   node scripts/haul-study.mjs --cast=cast-0-scripted   another registered cast (src/casts.js)
 //   node scripts/haul-study.mjs --json out.json
+//   node scripts/haul-study.mjs --friction-sweep   the haul's gain against the frictions the default leaves at zero
 // The cast is the standard cast unless --cast names another version; the gate
 // reads the figures file figures.mjs writes for that version.
 // Deterministic (fixed 1/60 s frames). Jobs run in child processes.
@@ -248,6 +249,40 @@ const SHIPPED = JSON.parse(readFileSync(FIGURES_URL, 'utf8'));
   if (argv.includes('--gate')) process.exit(0);
 }
 
+// ---- 1b. the friction sweep -----------------------------------------------------
+// The haul's gain at 9 m depends on how freely a let-go line runs. The default
+// shoot has no break-loose force and no sliding drag (rodline.js DEFAULTS:
+// guideStick, guideSlide) and a hand that stops dead (stripStop 0). Each row
+// changes one of them; hauls are paired against the unhauled shoot of the
+// same row.
+const FRAGILE = 'The haul\'s gain on this cast depends on guide friction and break-loose force, which the default leaves at zero: node scripts/haul-study.mjs --friction-sweep';
+if (argv.includes('--friction-sweep')) {
+  const ROWS = {
+    'default: the running line alone': {},
+    'hand slows to rest over 0.08 s (stripStop)': { stripStop: 0.08 },
+    '0.02 N to break a resting line loose (guideStick)': { guideStick: 0.02 },
+    '0.02 N of drag, at rest and sliding (guideStick, guideSlide)': { guideStick: 0.02, guideSlide: 0.02 },
+    '0.005 N of drag, at rest and sliding': { guideStick: 0.005, guideSlide: 0.005 },
+    'guide friction coefficient halved (guideMu 0.075)': { guideMu: 0.075 },
+    'guide friction coefficient doubled (guideMu 0.3)': { guideMu: 0.3 },
+  };
+  const conds = ['none', 'pub', 'build', 'thru'];
+  const list = [];
+  for (const [name, opts] of Object.entries(ROWS)) for (const cond of conds) list.push({ name, job: { model: 'new', lineOut: 9, cond, opts } });
+  const res = await pool(list.map((j) => j.job));
+  const of = (name, cond) => res[list.findIndex((j) => j.name === name && j.job.cond === cond)];
+  const cell = (runs, ref) => { const d = runs.map((r, i) => r.past - ref[i].past); return `${r2(mean(d)) >= 0 ? '+' : ''}${r2(mean(d)).toFixed(2)} (${r2(Math.min(...d))}..${r2(Math.max(...d))}; ${d.filter((v) => v > 0).length}/15)`; };
+  const table = {};
+  for (const name of Object.keys(ROWS)) {
+    const none = of(name, 'none');
+    table[name] = { 'line shot, no haul (m)': r2(mean(none.map((r) => r.shot))), 'published haul': cell(of(name, 'pub'), none), 'builds to the stop': cell(of(name, 'build'), none), 'through, let go at straight': cell(of(name, 'thru'), none) };
+  }
+  console.log(`\n== Friction sweep, ${ID}, 9 m: haul minus the unhauled shoot (0.1 to 0.4 s), m: mean (min..max; strokes of fifteen farther)`);
+  console.table(table);
+  if (arg('--json')) writeFileSync(arg('--json'), JSON.stringify(table, null, 1));
+  process.exit(0);
+}
+
 // ---- 2. the study -----------------------------------------------------------------
 const LINES = (arg('--lines') || '9,12,15').split(',').map(Number);
 const MAIN = ['hold', 'none', 'noneRS', 'noneFree', 'pub', 'build', 'thru', 'thruFree'];
@@ -280,6 +315,7 @@ jobs.forEach((j, i) => {
   for (const r of results[i]) (starts[k] ??= new Set()).add(r.start);
 });
 console.log(`\n${jobs.length} jobs, ${jobs.length * FAMILY.length} strokes, ${((Date.now() - t1) / 1000).toFixed(0)} s`);
+console.log(FRAGILE);
 console.log('Start states per set (must be 1):', Object.entries(starts).map(([k, v]) => `${k}: ${v.size}`).join('; '));
 if (Object.values(starts).some((v) => v.size !== 1)) process.exit(1);
 

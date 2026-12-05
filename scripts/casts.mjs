@@ -3,6 +3,7 @@
 // record of its stroke and measures, a manifest, and the page that shows them.
 //   node scripts/casts.mjs [--jobs=N]   ->  casts/<id>/<length>m.svg and .json,
 //                                           casts/casts.json, casts/index.html
+//   node scripts/casts.mjs --page       ->  casts/index.html only, from the files above
 // Deterministic: fixed 1/60 s frames, no wall clock, no randomness. Every cast
 // is run on a freshly made rig with the same 90 settling frames; each measure
 // is given for the plain stroke and over the fifteen strokes of
@@ -178,7 +179,7 @@ export function page(manifest, records, pin) {
   const plays = (id) => {
     const out = [];
     let from = 0;
-    for (const r of manifest.standardPlan) { if (r.id === id) out.push(r.below == null ? `from ${from} m up` : from === 0 ? `under ${r.below} m` : `${from} to ${r.below} m`); from = r.below; }
+    for (const r of manifest.standardPlan) { const to = r.below == null ? null : Number(r.below.toFixed(2)); if (r.id === id) out.push(to == null ? `above ${from} m` : from === 0 ? `under ${to} m` : `from ${from} to ${to} m`); from = to; }
     return out;
   };
   let h = `<!doctype html>
@@ -212,9 +213,9 @@ nav, .lengths { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 nav { margin-top: 10px; }
 nav a, .lengths a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-code { font: 600 0.95rem/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--cream); background: var(--raised); border: 1px solid var(--rule); border-radius: 5px; padding: 2px 8px; overflow-wrap: anywhere; }
+code { font: 600 1rem/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--cream); background: var(--raised); border: 1px solid var(--rule); border-radius: 5px; padding: 2px 8px; overflow-wrap: anywhere; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.chip { font: 700 0.95rem/1 "Figtree", system-ui, sans-serif; color: var(--cream); background: var(--raised); border: 2px solid var(--rule); border-radius: 999px; padding: 7px 12px; white-space: nowrap; }
+.chip { font: 700 1rem/1 "Figtree", system-ui, sans-serif; color: var(--cream); background: var(--raised); border: 2px solid var(--rule); border-radius: 999px; padding: 7px 12px; white-space: nowrap; }
 .chip.standard { border-color: var(--accent); }
 .chip.what-if { border-style: dashed; border-color: var(--cream); }
 .muted { color: var(--muted); }
@@ -296,6 +297,16 @@ if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process
   const commit = git('rev-parse', '--short', 'HEAD') + (dirty ? '+uncommitted' : '');
   // Source links are pinned to a commit GitHub serves: origin/main's.
   const pin = arg('pin', git('rev-parse', 'origin/main'));
+  // --page: rebuild casts/index.html from the committed manifest and records
+  // (a change to the page alone; no casts are run).
+  if (process.argv.includes('--page')) {
+    const manifest = JSON.parse(readFileSync(new URL('casts/casts.json', root), 'utf8'));
+    const records = {};
+    for (const c of manifest.casts) for (const f of c.files) records[`${c.id}/${f.lineOut}`] = JSON.parse(readFileSync(new URL(`casts/${f.json}`, root), 'utf8'));
+    writeFileSync(new URL('casts/index.html', root), page(manifest, records, pin));
+    console.log('casts/index.html rebuilt');
+    process.exit(0);
+  }
   const jobs = Number(arg('jobs', Math.max(1, Math.min(8, os.availableParallelism() - 4))));
 
   const tasks = [];

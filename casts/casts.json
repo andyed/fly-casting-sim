@@ -1,0 +1,374 @@
+{
+ "scheme": "cast-<n>-<slug>: a cast of the sim as shipped, numbered in the order it was made. whatif-<n>-<slug>: a stroke searched under other physics. Ids are never reused or renumbered.",
+ "generated": {
+  "commit": "023f403",
+  "platform": "darwin-arm64",
+  "node": "v26.8.2"
+ },
+ "family": {
+  "power": [
+   0.85,
+   0.92,
+   1,
+   1.08,
+   1.15
+  ],
+  "pauseAdd": [
+   -0.08,
+   0,
+   0.08
+  ]
+ },
+ "published": {
+  "strokeLeadsTurnover": {
+   "about": 0.23,
+   "source": "Ekander, reference cast against a measured stroke, 12.5 m of line"
+  },
+  "halfCycle": {
+   "range": [
+    1.1,
+    1.3
+   ],
+   "source": "Ekander reference cast (1.10 s) and the range used in the search"
+  },
+  "tipSpeedAtRsp": {
+   "range": [
+    22,
+    26
+   ],
+   "source": "Løvoll and Borger, 500 fps, 9 ft 5-weights, 10 m of line"
+  },
+  "rotPeak": {
+   "range": [
+    310,
+    410
+   ],
+   "source": "Ekander (310), Løvoll (380), Anderson, Perkins and Richards (about 390 for this line)"
+  },
+  "rotPeakBeforeRsp": {
+   "range": [
+    0.117,
+    0.159
+   ],
+   "source": "Løvoll and Borger"
+  },
+  "bendBeforeRsp": {
+   "range": [
+    0.072,
+    0.093
+   ],
+   "source": "Løvoll and Borger"
+  },
+  "counterAfterRsp": {
+   "range": [
+    0.048,
+    0.06
+   ],
+   "source": "Løvoll and Borger"
+  }
+ },
+ "standardPlan": [
+  {
+   "below": 5.25,
+   "id": "cast-0-scripted",
+   "why": "too little line for any searched stroke to beat the scripted cast"
+  },
+  {
+   "below": 10.500001,
+   "id": "cast-3-level",
+   "why": "the level cast, at its presets and interpolated between them"
+  },
+  {
+   "below": null,
+   "id": "cast-2-high-back",
+   "why": "no level cast found that is turned over at power-on; this version has the most clearance after the stop"
+  }
+ ],
+ "casts": [
+  {
+   "id": "cast-0-scripted",
+   "aliases": [
+    "old"
+   ],
+   "name": "The scripted overhead cast",
+   "fn": "overheadCast",
+   "file": "src/stroke.js",
+   "preset": null,
+   "lengths": [
+    6,
+    7.5,
+    9,
+    10.5,
+    12
+   ],
+   "physics": {},
+   "status": "superseded",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "0e963c8"
+   },
+   "why": "The first cast: five keyframed moves, enough to get a loop out and write the essay.",
+   "wrong": "Its forward stroke starts on a back cast a third unrolled, the fly leg drops about 90 cm below the rod leg, and only the pause changes with line length.",
+   "files": [
+    {
+     "lineOut": 6,
+     "svg": "cast-0-scripted/6m.svg",
+     "json": "cast-0-scripted/6m.json",
+     "svgSha256": "62439dfde06a78f1c85c80a473aa09554105be0b363457d3204a2cffded39c09"
+    },
+    {
+     "lineOut": 7.5,
+     "svg": "cast-0-scripted/7.5m.svg",
+     "json": "cast-0-scripted/7.5m.json",
+     "svgSha256": "9254cd6173dfcf7a6ceb273c0d29ea5c5c3ef6cf0cb42a54c590c12409213105"
+    },
+    {
+     "lineOut": 9,
+     "svg": "cast-0-scripted/9m.svg",
+     "json": "cast-0-scripted/9m.json",
+     "svgSha256": "abcdd79c3c3998487fb41f1969a19d2d28c518deac8ea1c1b93390cc24dceca3"
+    },
+    {
+     "lineOut": 10.5,
+     "svg": "cast-0-scripted/10.5m.svg",
+     "json": "cast-0-scripted/10.5m.json",
+     "svgSha256": "324eaaff11541c84a32dc451f16c9d83f8e7db378ad81bf25d3726b4c1bd3ac3"
+    },
+    {
+     "lineOut": 12,
+     "svg": "cast-0-scripted/12m.svg",
+     "json": "cast-0-scripted/12m.json",
+     "svgSha256": "152c55caf6c238698f687271e4eaf961d588651516f5b058ae9195645856c5d4"
+    }
+   ]
+  },
+  {
+   "id": "cast-1-clean-loop",
+   "aliases": [
+    "v1"
+   ],
+   "name": "First searched cast: a clean forward loop",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "REFERENCE_V1",
+   "lengths": [
+    6,
+    7.5,
+    9,
+    10.5,
+    12
+   ],
+   "physics": {},
+   "status": "superseded",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "812f19a"
+   },
+   "why": "Searched for a forward cast with no tail, a straight tip path and a line that lays out; it was the standard cast from 76d98aa.",
+   "wrong": "Nothing in its score looked at the back cast, which sags through a 1.2 s pause until the fly touches the water behind the caster on 6 of 15 strokes.",
+   "files": [
+    {
+     "lineOut": 6,
+     "svg": "cast-1-clean-loop/6m.svg",
+     "json": "cast-1-clean-loop/6m.json",
+     "svgSha256": "ec9142c8812b806ab01971edc200c552918e9d2bb48086f23520a2363fe0e64e"
+    },
+    {
+     "lineOut": 7.5,
+     "svg": "cast-1-clean-loop/7.5m.svg",
+     "json": "cast-1-clean-loop/7.5m.json",
+     "svgSha256": "f9d31d3d97ecbe209151645e6cbed7ef92872fcd5c4d1615b9990b1fc727993d"
+    },
+    {
+     "lineOut": 9,
+     "svg": "cast-1-clean-loop/9m.svg",
+     "json": "cast-1-clean-loop/9m.json",
+     "svgSha256": "65290e4651e9ec74bce7a2d3995c8e2846facb8ece279a8c3360a1029100d7f5"
+    },
+    {
+     "lineOut": 10.5,
+     "svg": "cast-1-clean-loop/10.5m.svg",
+     "json": "cast-1-clean-loop/10.5m.json",
+     "svgSha256": "668465e3102d5ab11e11316af6b8671124340e99b4c8ca9e0eb5c9907d3e897e"
+    },
+    {
+     "lineOut": 12,
+     "svg": "cast-1-clean-loop/12m.svg",
+     "json": "cast-1-clean-loop/12m.json",
+     "svgSha256": "88a3c6eae60e959d7ae07dfa595d23f5dba1861122fabc18afdee2d46c2f62cf"
+    }
+   ]
+  },
+  {
+   "id": "cast-2-high-back",
+   "aliases": [],
+   "name": "Back cast kept up by throwing it high",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "REFERENCE_HIGH_BACK",
+   "lengths": [
+    6,
+    6.75,
+    7.5,
+    9,
+    10.5,
+    12
+   ],
+   "physics": {},
+   "status": "candidate",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "6b67cce"
+   },
+   "why": "Searched again with the back cast in the score: at least 2 m of clearance behind the caster, less sink, published half-cycle time.",
+   "wrong": "It gets its clearance with a steeple cast: the back cast goes 24° up, the fly turns over 9 m high and the forward cast is thrown down at the water.",
+   "files": [
+    {
+     "lineOut": 6,
+     "svg": "cast-2-high-back/6m.svg",
+     "json": "cast-2-high-back/6m.json",
+     "svgSha256": "e3e0f39061b23ab899868186a926e65f1515b0aa3c3d4fa43f832129b6f4c6b2"
+    },
+    {
+     "lineOut": 6.75,
+     "svg": "cast-2-high-back/6.75m.svg",
+     "json": "cast-2-high-back/6.75m.json",
+     "svgSha256": "7bb64e1c1ba725d27acbf11bf5abf8de1e4283a47c25db1c59b9b5fd470d7e0d"
+    },
+    {
+     "lineOut": 7.5,
+     "svg": "cast-2-high-back/7.5m.svg",
+     "json": "cast-2-high-back/7.5m.json",
+     "svgSha256": "dbe37ce35f0c03aee5ec5ea7da5031241fc329307c90bf281201a0a823e027c8"
+    },
+    {
+     "lineOut": 9,
+     "svg": "cast-2-high-back/9m.svg",
+     "json": "cast-2-high-back/9m.json",
+     "svgSha256": "eeea9ddd96bd06154c4d4cf786ddf3f2348e08acf0f433b39f5056bf77d647a1"
+    },
+    {
+     "lineOut": 10.5,
+     "svg": "cast-2-high-back/10.5m.svg",
+     "json": "cast-2-high-back/10.5m.json",
+     "svgSha256": "f9e72cae76fe97a0190f85cbdd75d4f25b756baf7e45a7e83a09b3f11d6e8d67"
+    },
+    {
+     "lineOut": 12,
+     "svg": "cast-2-high-back/12m.svg",
+     "json": "cast-2-high-back/12m.json",
+     "svgSha256": "aa4cc0dfd2dbe7ba7fd2c17e96a5c934cdb5eb3cb55a3aca1b0b46f2514d7078"
+    }
+   ]
+  },
+  {
+   "id": "cast-3-level",
+   "aliases": [
+    "level"
+   ],
+   "name": "Level back cast",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "REFERENCE_LEVEL",
+   "lengths": [
+    6,
+    7.5,
+    9,
+    10.5
+   ],
+   "physics": {},
+   "status": "standard",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "ff7f7d1"
+   },
+   "why": "Searched with the trajectory held to an overhead cast: back cast between level and 20° up, forward cast in line with it, nothing behind the caster under 1 m.",
+   "wrong": "The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres.",
+   "files": [
+    {
+     "lineOut": 6,
+     "svg": "cast-3-level/6m.svg",
+     "json": "cast-3-level/6m.json",
+     "svgSha256": "9f3c946700fb3bb4eb4c69df5035c8a95cc47ae20f149848570a0c966aa8f13f"
+    },
+    {
+     "lineOut": 7.5,
+     "svg": "cast-3-level/7.5m.svg",
+     "json": "cast-3-level/7.5m.json",
+     "svgSha256": "3b473fcc6201d60ed976846431296158be96b9b7b176b30abce42d5ace135b50"
+    },
+    {
+     "lineOut": 9,
+     "svg": "cast-3-level/9m.svg",
+     "json": "cast-3-level/9m.json",
+     "svgSha256": "b882e5ac1ac2775a3ccfc998ca3b14932f5ada12eb74195433689f3c04c0cfd2"
+    },
+    {
+     "lineOut": 10.5,
+     "svg": "cast-3-level/10.5m.svg",
+     "json": "cast-3-level/10.5m.json",
+     "svgSha256": "fc42c81d3804ddff21a60e7ba26b799c43f5c170c733a770301e69376a9fef61"
+    }
+   ]
+  },
+  {
+   "id": "whatif-1-low-line-drag",
+   "aliases": [],
+   "name": "What if the line slid through the air more easily",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "WHATIF_LOW_LINE_DRAG",
+   "lengths": [
+    9
+   ],
+   "physics": {
+    "ct": 0.005
+   },
+   "status": "what-if",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "ff7f7d1"
+   },
+   "why": "The level search with the line's tangential drag at a quarter of the shipped guess, the one setting that speeds the back cast's unroll.",
+   "wrong": "It is not the shipped sim, and its tip is still slower at rod-straight (19 m/s) than measured casts (22 to 26).",
+   "files": [
+    {
+     "lineOut": 9,
+     "svg": "whatif-1-low-line-drag/9m.svg",
+     "json": "whatif-1-low-line-drag/9m.json",
+     "svgSha256": "d712ac817d0f809b2301b80b39582c22602ad4e5d81d7c12e1ecc72fbefcdc44"
+    }
+   ]
+  },
+  {
+   "id": "whatif-2-low-drag-low-damping",
+   "aliases": [],
+   "name": "What if the line slid more easily and the rod rang longer",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "WHATIF_LOW_DRAG_LOW_DAMPING",
+   "lengths": [
+    9
+   ],
+   "physics": {
+    "ct": 0.005,
+    "rodDamping": 0.002
+   },
+   "status": "what-if",
+   "introduced": {
+    "date": "2026-12-04",
+    "commit": "ff7f7d1"
+   },
+   "why": "The same search with rod damping cut as well, the pair a convergence study found brings tip speed into the published range.",
+   "wrong": "No clean cast was found: the back cast is three-quarters unrolled when the power comes on and the loop tails 7 to 28 cm.",
+   "files": [
+    {
+     "lineOut": 9,
+     "svg": "whatif-2-low-drag-low-damping/9m.svg",
+     "json": "whatif-2-low-drag-low-damping/9m.json",
+     "svgSha256": "da7f5f994d7af299757e0328023e890b8fcebc3724da1507314ce1d648611832"
+    }
+   ]
+  }
+ ]
+}

@@ -134,7 +134,7 @@ const base = run();
 // samples at 480 Hz. The two must agree to within 4 ms, and in tip speed to
 // within 0.4 m/s plus what the tip's speed changes in one sample of the
 // record (1/480 s) at that event, or one of them has changed. Only maximum
-// counterflex needs the second term: the tip is shedding about 100 m/s every
+// counterflex needs the second term: the tip is shedding about 250 m/s every
 // second there, so the two sample grids read it a few tenths apart.
 const diffs = {};
 let bad = false;

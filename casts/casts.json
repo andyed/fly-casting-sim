@@ -1,7 +1,7 @@
 {
  "scheme": "cast-<n>-<slug>: a cast of the sim as shipped, numbered in the order it was made. whatif-<n>-<slug>: a stroke searched under other physics. Ids are never reused or renumbered.",
  "generated": {
-  "commit": "39b6f3b",
+  "commit": "e2f8a98",
   "platform": "darwin-arm64",
   "node": "v26.8.2"
  },
@@ -121,31 +121,31 @@
      "lineOut": 6,
      "svg": "cast-0-scripted/6m.svg",
      "json": "cast-0-scripted/6m.json",
-     "svgSha256": "cc69ea2cfb7243edf024b80766466a6758dd4154cca9b41c1e4c234c83ae19c7"
+     "svgSha256": "27fe95c3e5d7b045d5127abe6fb14a4cb14a3b517a422bdfbb475c39082f8920"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-0-scripted/7.5m.svg",
      "json": "cast-0-scripted/7.5m.json",
-     "svgSha256": "662a50c38f87deafbdc47cf79db55216455ce929dd12edb39cc9fafa599a288e"
+     "svgSha256": "34c7ac593332db0751ebb962ad2f845b8598460646d5bdf4083d2e06d69eb361"
     },
     {
      "lineOut": 9,
      "svg": "cast-0-scripted/9m.svg",
      "json": "cast-0-scripted/9m.json",
-     "svgSha256": "39c973d535790f69d31ff0bede5d472b8c3c2233967e99d9fe5598f7f958776b"
+     "svgSha256": "0b25134b5979df7f4a994e0e1c45df086e43e166653971c31dcd991129b96324"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-0-scripted/10.5m.svg",
      "json": "cast-0-scripted/10.5m.json",
-     "svgSha256": "7f153d3749b86b900c5790f95235ab66fbbcedb2e4e3a0045cab3fc33ea012a9"
+     "svgSha256": "2e6bd3b9eb1cae5f8e9c1a2bbd503e9383771002f3a41c9280fa89db13db97b8"
     },
     {
      "lineOut": 12,
      "svg": "cast-0-scripted/12m.svg",
      "json": "cast-0-scripted/12m.json",
-     "svgSha256": "1add10ef256b947b944b39c7ab725c198ab1357888549a79571f9874efb317df"
+     "svgSha256": "b99d9b80e53f923ffb9f889090ffd2702ccc40111332975d67c1af1679b1bc89"
     }
    ]
   },
@@ -178,31 +178,31 @@
      "lineOut": 6,
      "svg": "cast-1-clean-loop/6m.svg",
      "json": "cast-1-clean-loop/6m.json",
-     "svgSha256": "0eb8c7c724b4ff60d208502893359549992187847bc57d092853ea24ae4ddc09"
+     "svgSha256": "c1e941742f0d91bc6a74989a36e17045ab5b0ae4babbd748178e8c51e3b8b31f"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-1-clean-loop/7.5m.svg",
      "json": "cast-1-clean-loop/7.5m.json",
-     "svgSha256": "2a6c686e9c2a47078c93d223d8e1818183a02671d7d8632f83cf4d1bfe7db711"
+     "svgSha256": "dc84e1b9b092a9e1f4719f9946b6e44fa797fd7d364649acb5b14e95d64bfea1"
     },
     {
      "lineOut": 9,
      "svg": "cast-1-clean-loop/9m.svg",
      "json": "cast-1-clean-loop/9m.json",
-     "svgSha256": "fea542c94b2bb07c59bf4ca2ddb61f96339a4559f013bb636583742b868f3958"
+     "svgSha256": "93f8d3234a57c0aaa8eddea81db368371e26235bd6dd0a1aa65d82170d9bd3c5"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-1-clean-loop/10.5m.svg",
      "json": "cast-1-clean-loop/10.5m.json",
-     "svgSha256": "532191577dbd515f08d9ca611968c021179fe227eec45bebbed58510b1599a8b"
+     "svgSha256": "48b267e7ddc6ef170a27f96ed7c9f86e7464dd14b90b86a5bbea45ae016ca92d"
     },
     {
      "lineOut": 12,
      "svg": "cast-1-clean-loop/12m.svg",
      "json": "cast-1-clean-loop/12m.json",
-     "svgSha256": "31528f0f7b6a4170ecaf497a856e11322263f689cc7b8fc8fc90ec3d434e9870"
+     "svgSha256": "fe09a70c833ad24adc4725650f13d2003fbe1af415d95c91794f5c8afa0bc247"
     }
    ]
   },
@@ -234,37 +234,37 @@
      "lineOut": 6,
      "svg": "cast-2-high-back/6m.svg",
      "json": "cast-2-high-back/6m.json",
-     "svgSha256": "5ceb007dc4b0c91895f6cccd1c47da707c8765efe5f93363bad21fc53ad06aa9"
+     "svgSha256": "e1a74957182937044ee594502540359caacaf232a6ede2e2a31e26135806eb92"
     },
     {
      "lineOut": 6.75,
      "svg": "cast-2-high-back/6.75m.svg",
      "json": "cast-2-high-back/6.75m.json",
-     "svgSha256": "355c9bdb73eb6567dc7f8cc57001824c45462a7973af5f3c9a2098a1ba95db60"
+     "svgSha256": "4c17d5e795509b715a4d0f54264e6073b7cb1cdd43f0c05ce27b657676cdd2fc"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-2-high-back/7.5m.svg",
      "json": "cast-2-high-back/7.5m.json",
-     "svgSha256": "6db8af2054daa15d173b947a02bc3fd0daf10938dacb1c28b7d75f9103231f73"
+     "svgSha256": "318a7944952a242daa87b49b7b3e8f55ba41ab634d1a2a9c5b3923180b01010d"
     },
     {
      "lineOut": 9,
      "svg": "cast-2-high-back/9m.svg",
      "json": "cast-2-high-back/9m.json",
-     "svgSha256": "a8151d61577b809c296e493b21a0b7ee5363408e8bfdaac890a94c7396d50a7e"
+     "svgSha256": "f7242e038ef30b588bd0281126986cc83b33079719d8a4bd8d6eca167bb8b588"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-2-high-back/10.5m.svg",
      "json": "cast-2-high-back/10.5m.json",
-     "svgSha256": "6ff4dc843956b63765d80aa6199eb82a6ca584336d4e86d81fae0d831809543e"
+     "svgSha256": "dd48167ea7647e5605b994354af8004bfdd089af9869a4566d477ea4b553d6ba"
     },
     {
      "lineOut": 12,
      "svg": "cast-2-high-back/12m.svg",
      "json": "cast-2-high-back/12m.json",
-     "svgSha256": "64be04ac18ca597156eeba56ec50206fc32b57aecb938970f587e526ddae55d0"
+     "svgSha256": "a7f17af3ac701027328f5214f092b89b00e14c12663c2370bd94026a4c4963c2"
     }
    ]
   },
@@ -279,6 +279,7 @@
    "preset": "REFERENCE_LEVEL",
    "lengths": [
     6,
+    6.75,
     7.5,
     9,
     10.5
@@ -296,25 +297,31 @@
      "lineOut": 6,
      "svg": "cast-3-level/6m.svg",
      "json": "cast-3-level/6m.json",
-     "svgSha256": "30c88e00d576c1de5aacd16ce24b4e4798d2f6c9b46d1a72cd225fd149384fef"
+     "svgSha256": "180596e6c415a631767ba3318c9d5c8acc8b101cfe75dd1d05390bc287826016"
+    },
+    {
+     "lineOut": 6.75,
+     "svg": "cast-3-level/6.75m.svg",
+     "json": "cast-3-level/6.75m.json",
+     "svgSha256": "ea5a87c7c4955f1882e7e8bd581e286397791d8ec650d19051a5f1775297f777"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-3-level/7.5m.svg",
      "json": "cast-3-level/7.5m.json",
-     "svgSha256": "e630988dbac96996e8620f369bb790fc298f391534e4e5bb187ff334864a8e0e"
+     "svgSha256": "df14bc300bbe15d8efef5d8da75c918ed5ed3db5cdc741d7f042c5ee4810f3c5"
     },
     {
      "lineOut": 9,
      "svg": "cast-3-level/9m.svg",
      "json": "cast-3-level/9m.json",
-     "svgSha256": "0ad67c62dc54b2ee63366a33c002b252df0be697587f3558199c4c344c5b8931"
+     "svgSha256": "2a40546e353f57447e4b853ec25ab3f17b9840fb0b38f462d5f7d8d880ec7ea7"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-3-level/10.5m.svg",
      "json": "cast-3-level/10.5m.json",
-     "svgSha256": "d03e7700432752b7d410ec848b0274f44cd5399bfb3ef189fc5538545656bbe2"
+     "svgSha256": "238fa649efb9799cef8a44620817082bd7e5358745fdac85bda47fac74cb5ab2"
     }
    ]
   },
@@ -343,7 +350,7 @@
      "lineOut": 9,
      "svg": "whatif-1-low-line-drag/9m.svg",
      "json": "whatif-1-low-line-drag/9m.json",
-     "svgSha256": "2d7440954b8da2aff11e24f848d0eb4022eb26e38c437c503cc43b4d17a9cb84"
+     "svgSha256": "5f78baa42704fa5260c3c0824ce2f3aa8f8ed312ad1cb61fc121120d4d1282db"
     }
    ]
   },
@@ -373,7 +380,7 @@
      "lineOut": 9,
      "svg": "whatif-2-low-drag-low-damping/9m.svg",
      "json": "whatif-2-low-drag-low-damping/9m.json",
-     "svgSha256": "a4ba19c735bb7119dbcaaf34ad488294300335f658ec213b17b3d5569f1622f9"
+     "svgSha256": "74b64256fdd49e44e4627b4976196f89d96c4cfbdf246f049c4842965b674a1b"
     }
    ]
   }

@@ -1,38 +1,83 @@
 // The casting-fault gallery: every fault in src/faults.js run on the sim's
-// default rig, measured against the clean reference cast, and drawn.
-// Deterministic: fixed 1/60 s frames, no wall clock, no randomness.
-//   node scripts/faults.mjs  ->  faults/faults.json, faults/svg/*.svg, faults/index.html
-// Takes a few minutes (about 450 casts).
-//
-// PENDING RE-BASE. The sim's standard cast is now the clean reference stroke
-// (src/standard.js). The faults here are still departures from the OLD
-// keyframed stroke (stroke.js overheadCast), and "clean" and "the reference"
-// in this file mean that old cast, which itself tails by about 94 cm. They
-// are to be rewritten as departures from the standard cast; until then this
-// file, scripts/faults.mjs and their tests run against the old cast as before.
-import { writeFileSync, mkdirSync } from 'node:fs';
+// default rig, measured against the sim's standard cast, and drawn.
+// Deterministic: fixed 1/60 s frames, no wall clock, no randomness; the casts
+// are spread over worker threads but each is a pure function of its job.
+//   node scripts/faults.mjs              ->  faults/faults.json, faults/svg/*.svg, faults/index.html
+//   node scripts/faults.mjs --draw-only  ->  the drawings and the page again, numbers read from faults.json
+// About 700 casts; a few minutes on eight threads.
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { FAULTS, FAMILY, CLEAN, withStroke } from '../src/faults.js';
+import { standardOptions } from '../src/standard.js';
 import { runCast, flat } from '../src/measure.js';
 
+const RUNNING = { runningLine: true }; // the opt-in running-line model (rodline.js)
+const fault = (id) => FAULTS.find((f) => f.id === id);
+const strip = (res) => { const { rec, settled, ...rest } = res; return rest; };
+
+// A job names a cast; the worker rebuilds its spec from src/faults.js.
+//   { id, level, st, ref, rl }: fault id (null = the standard cast), severity
+//   level, family index (null = the plain stroke), ref: the fault's reference
+//   line hand instead of its own, rl: running-line model, std: the standard
+//   stroke for that length of line.
+function runJob(j) {
+  const f = j.id ? fault(j.id) : null;
+  let spec = f && !j.ref ? f.spec(j.level) : {};
+  if (j.std != null) spec = { lineOut: j.std };
+  if (j.st != null) spec = withStroke(spec, FAMILY[j.st]);
+  const lineHand = !f ? [] : j.ref ? f.refLineHand ?? [] : f.windows(j.level);
+  return strip(runCast(spec, { lineHand, rig: j.rl ? RUNNING : {} }));
+}
+
+if (!isMainThread) {
+  parentPort.on('message', (j) => parentPort.postMessage({ key: j.key, res: runJob(j) }));
+}
+
+function runAll(jobs) {
+  const nw = Math.max(1, Math.min(Number(process.env.FAULTS_THREADS) || 8, availableParallelism() - 1, jobs.length));
+  return new Promise((resolve, reject) => {
+    const out = new Map();
+    let next = 0, done = 0;
+    const workers = [];
+    const feed = (w) => { if (next < jobs.length) w.postMessage(jobs[next++]); };
+    for (let i = 0; i < nw; i++) {
+      const w = new Worker(fileURLToPath(import.meta.url), { workerData: {} });
+      w.on('message', ({ key, res }) => {
+        out.set(key, res);
+        done++;
+        if (done % 50 === 0) process.stderr.write(`${done}/${jobs.length}\n`);
+        if (done === jobs.length) { for (const x of workers) x.terminate(); resolve(out); } else feed(w);
+      });
+      w.on('error', reject);
+      workers.push(w);
+      feed(w);
+    }
+  });
+}
+
+if (isMainThread) await main();
+
+async function main() {
 const OUT = new URL('../faults/', import.meta.url);
 mkdirSync(new URL('svg/', OUT), { recursive: true });
+const drawOnly = process.argv.includes('--draw-only');
 
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const r2 = (v, d = 2) => (v == null || !Number.isFinite(v) ? null : Number(v.toFixed(d)));
 
 // The numbers summarised over the stroke family.
 const KEYS = [
-  'tip.dipCm', 'tip.domeCm', 'tip.belowChordCm', 'tip.launchDeg', 'tip.speedAtStraight',
+  'tip.dipCm', 'tip.dipWholeCm', 'tip.domeCm', 'tip.belowChordCm', 'tip.aimDeg', 'tip.peakSpeed',
   'rod.loadCm', 'rod.loadAt', 'rod.counterflexCm', 'rod.peakTensionN', 'rod.peakTensionAt',
   'line.loopHeightCm', 'line.tailCm', 'line.tailFrames', 'line.flyLegDipCm', 'line.rodLegWaveCm', 'line.rodLegTensionN',
   'line.straight', 'line.flyX', 'line.peakFly', 'line.shot',
-  'back.reach', 'back.straightAtFwdStart', 'back.lowestBehind', 'back.groundBehindM', 'back.peakFly',
+  'back.reach', 'back.unrollAtFwdStart', 'back.unrollAtPower', 'back.turnoverBeforePower', 'back.peakFly',
+  'back.lowInPause', 'back.lowEarlyInPause', 'back.lowAtFwdStart', 'back.dropInPause', 'back.lowAfterFwdStart', 'back.flyLowBehind', 'back.flyLowBehindX', 'back.flyLowBehindDt',
+  'back.lowestBehind', 'back.groundBehindM',
 ];
 
-const strip = (res) => { const { rec, settled, ...rest } = res; return rest; };
-function family(spec, lineHand) {
-  return FAMILY.map((st) => flat(runCast(withStroke(spec, st), { lineHand })));
-}
 // Fault against reference, paired stroke by stroke. A metric that is null on
 // either side of a pair (no loop to measure, say) drops that pair; n says how
 // many pairs are left.
@@ -47,56 +92,110 @@ function versus(runs, ref) {
       diff: r2(mean(d)), diffMin: r2(Math.min(...d)), diffMax: r2(Math.max(...d)),
       up: d.filter((v) => v > 0).length, down: d.filter((v) => v < 0).length, n: pairs.length,
       faultMin: r2(Math.min(...pairs.map((p) => p[0]))), faultMax: r2(Math.max(...pairs.map((p) => p[0]))),
+      refMin: r2(Math.min(...pairs.map((p) => p[1]))), refMax: r2(Math.max(...pairs.map((p) => p[1]))),
     };
   }
   return o;
 }
 
 // ---- run everything ----------------------------------------------------------
-const log = (...a) => process.stderr.write(a.join(' ') + '\n');
-const cleanRec = runCast({}, { record: true });
-const cleanAgain = runCast({});
-const J = {
-  note: 'All casts: makeRig({ lineOut: 9 }) with default rod, line and leader (the line-length fault changes lineOut only), 90 settling frames, then the stroke. Lengths in cm or m as named, angles in degrees, times in seconds, tension in newtons, speeds in m/s. Family = 5 powers x 3 pause offsets, paired with the reference stroke by stroke.',
-  clean: strip(cleanRec),
-  // The same cast run twice must give the same numbers: nothing carries over.
-  cleanRepeatIdentical: JSON.stringify(strip(cleanRec)) === JSON.stringify(strip(cleanAgain)),
-  settled: cleanRec.settled,
-  faults: {},
-};
-const famCache = new Map();
-const refFamily = (key, spec, lineHand) => {
-  if (!famCache.has(key)) famCache.set(key, family(spec, lineHand));
-  return famCache.get(key);
-};
-J.cleanFamily = versus(refFamily('clean', {}, []), refFamily('clean', {}, []));
-
-const drawn = [];
-for (const f of FAULTS) {
-  log(f.id);
-  const refSpec = f.refLevel != null ? f.spec(f.refLevel) : {};
-  const refHand = f.refLineHand ?? [];
-  const refKey = f.refLevel != null ? `${f.id}:ref` : f.refLineHand ? JSON.stringify(f.refLineHand) : 'clean';
-  const levels = f.levels.map((v) => ({ level: v, ...strip(runCast(f.spec(v), { lineHand: f.windows(v) })) }));
-  const fam = family(f.spec(f.show), f.windows(f.show));
-  const ref = refFamily(refKey, refSpec, refHand);
-  const shown = runCast(f.spec(f.show), { lineHand: f.windows(f.show), record: true });
-  const refRec = refKey === 'clean' ? cleanRec : runCast(refSpec, { lineHand: refHand, record: true });
-  J.faults[f.id] = {
-    title: f.title, expect: f.expect, motion: f.motion, pattern: f.pattern, verdict: f.verdict, confidence: f.confidence,
-    param: f.param, show: f.show, reference: refKey === 'clean' ? 'the clean cast' : f.refLevel != null ? `level ${f.refLevel}` : 'the well-timed line hand',
-    shown: strip(shown), referenceCast: strip(refRec), levels, family: versus(fam, ref),
+const hasHand = (f) => !!f.lineHand;
+const refKeyOf = (f, rl) => (hasHand(f) ? `ref:${JSON.stringify(f.refLineHand)}:${rl ? 'rl' : ''}` : 'clean');
+let J;
+if (drawOnly) {
+  J = JSON.parse(readFileSync(new URL('faults.json', OUT), 'utf8'));
+} else {
+  const jobs = [];
+  const add = (key, j) => { if (!jobs.some((x) => x.key === key)) jobs.push({ key, ...j }); return key; };
+  const fam = (prefix, j) => FAMILY.map((_, i) => add(`${prefix}#${i}`, { ...j, st: i }));
+  add('clean', { id: null });
+  add('clean2', { id: null }); // the same cast again, queued last: nothing may carry over
+  fam('clean', { id: null });
+  const plan = {};
+  for (const f of FAULTS) {
+    const p = (plan[f.id] = {});
+    p.levels = f.levels.map((v) => add(`${f.id}@${v}`, { id: f.id, level: v }));
+    p.fam = fam(`${f.id}@${f.show}`, { id: f.id, level: f.show });
+    p.ref = hasHand(f) ? fam(refKeyOf(f, false), { id: f.id, ref: true }) : fam('clean', { id: null });
+    if (hasHand(f)) {
+      // The same fault and reference with the running-line model.
+      p.famRl = fam(`${f.id}@${f.show}:rl`, { id: f.id, level: f.show, rl: true });
+      p.refRl = fam(refKeyOf(f, true), { id: f.id, ref: true, rl: true });
+      p.levelsRl = f.levels.map((v) => add(`${f.id}@${v}:rl`, { id: f.id, level: v, rl: true }));
+    }
+    if (f.lineOut) p.std = f.levels.map((v) => add(`std@${v}`, { id: null, std: v }));
+  }
+  jobs.push(jobs.splice(jobs.findIndex((j) => j.key === 'clean2'), 1)[0]);
+  const R = await runAll(jobs);
+  const get = (keys) => keys.map((k) => flat(R.get(k)));
+  const cleanFam = get(FAMILY.map((_, i) => `clean#${i}`));
+  J = {
+    note: 'All casts: makeRig({ lineOut: 9 }) with default rod, line and leader (the line-length fault changes lineOut only; runningLine blocks add the opt-in running-line model), laid out from the cast\'s own start pose, 90 settling frames, then the stroke. The reference is the sim\'s standard cast (src/standard.js). Lengths in cm or m as named, angles in degrees, times in seconds, tension in newtons, speeds in m/s. Family = 5 powers x 3 pause offsets, paired with the reference stroke by stroke.',
+    clean: R.get('clean'),
+    // The same cast run first and last must give the same numbers: nothing carries over.
+    cleanRepeatIdentical: JSON.stringify(R.get('clean')) === JSON.stringify(R.get('clean2')),
+    cleanFamily: versus(cleanFam, cleanFam),
+    // What an instructor would fault in the standard cast itself, over the family.
+    standardCast: {
+      strokes: cleanFam.length,
+      // The fly behind the caster after the forward stroke starts: how low, and on how many strokes it reaches the water.
+      flyLowBehindM: cleanFam.map((c) => c['back.flyLowBehind']),
+      flyTouchesWaterBehind: cleanFam.filter((c) => c['back.flyLowBehind'] <= 0.01).length,
+      flyWithin20cmOfWaterBehind: cleanFam.filter((c) => c['back.flyLowBehind'] <= 0.2).length,
+      // The back cast's lowest point 0.3 s after the back stop and when the forward stroke starts.
+      lowEarlyInPauseM: cleanFam.map((c) => c['back.lowEarlyInPause']),
+      lowAtFwdStartM: cleanFam.map((c) => c['back.lowAtFwdStart']),
+      dropInPauseM: cleanFam.map((c) => c['back.dropInPause']),
+      // Seconds the back cast has been turned over when the forward power comes on.
+      turnoverBeforePowerS: cleanFam.map((c) => c['back.turnoverBeforePower']),
+      rodLegWaveCm: cleanFam.map((c) => c['line.rodLegWaveCm']),
+    },
+    faults: {},
   };
-  drawn.push({ f, shown, refRec, refIsClean: refKey === 'clean' });
+  for (const f of FAULTS) {
+    const p = plan[f.id];
+    const d = (J.faults[f.id] = {
+      title: f.title, expect: f.expect, motion: f.motion, pattern: f.pattern, verdict: f.verdict, was: f.was, confidence: f.confidence,
+      param: f.param, show: f.show, reference: hasHand(f) ? 'the standard cast with the well-timed line hand' : 'the standard cast',
+      shown: R.get(`${f.id}@${f.show}`),
+      levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levels[i]) })),
+      family: versus(get(p.fam), get(p.ref)),
+    });
+    if (hasHand(f)) {
+      d.referenceVsHold = versus(get(p.ref), cleanFam); // the well-timed line hand against no line hand at all
+      d.runningLine = {
+        family: versus(get(p.famRl), get(p.refRl)),
+        levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levelsRl[i]) })),
+      };
+    }
+    if (f.lineOut) d.standardAtLength = f.levels.map((v, i) => ({ level: v, ...R.get(p.std[i]) }));
+  }
+  writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
 }
-writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
+// Text comes from src/faults.js, so a draw-only run picks up edits to it.
+for (const f of FAULTS) Object.assign(J.faults[f.id], { title: f.title, motion: f.motion, pattern: f.pattern, verdict: f.verdict, was: f.was });
+if (drawOnly) writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
+
+// The casts the figures draw, recorded here (they repeat casts already measured).
+const cleanRec = runCast({}, { record: true });
+const refRecs = new Map();
+const drawn = FAULTS.map((f) => {
+  const shown = runCast(f.spec(f.show), { lineHand: f.windows(f.show), record: true });
+  let refRec = cleanRec;
+  if (hasHand(f)) {
+    const k = refKeyOf(f, false);
+    if (!refRecs.has(k)) refRecs.set(k, runCast({}, { lineHand: f.refLineHand, record: true }));
+    refRec = refRecs.get(k);
+  }
+  return { f, shown, refRec, refIsClean: !hasHand(f) };
+});
 
 // ---- drawing -----------------------------------------------------------------
 // White ground, near-black text (#111 on #fff is 18.9:1); every label is 14 px
 // or larger at natural size. Colour carries the line's time order only, and
 // each colour is named in the legend in black text.
 const INK = '#111111';
-const TIMES = [0.1, 0.25, 0.4, 0.6, 0.85]; // s after the forward stop
+const TIMES = [0.15, 0.4, 0.7, 1.0, 1.3]; // s after the forward stop
 const COLS = ['#1b4f9c', '#0b7a75', '#6a3fb0', '#a85a00', '#a8123e'];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const text = (x, y, s, { size = 14, bold = false, anchor = 'start' } = {}) =>
@@ -143,7 +242,8 @@ function strokePanel(res, x0, y0, w, h, title, clipId, view) {
   // Tip path: solid to the rod-straight instant, dashed through the counterflex.
   const tEnd = rec.rspT ?? m.fwdStop + 0.15;
   const tAfter = (rec.counterT ?? tEnd) + 0.02;
-  s += poly(rec.tipS.filter((p) => p.t >= m.fwdStart && p.t <= tEnd).map((p) => [X(p.x), Y(p.y)]), 'stroke="#a8123e" stroke-width="3"');
+  s += poly(rec.tipS.filter((p) => p.t >= m.fwdStart && p.t <= rec.powerT).map((p) => [X(p.x), Y(p.y)]), 'stroke="#a8123e" stroke-width="1.5"');
+  s += poly(rec.tipS.filter((p) => p.t >= rec.powerT && p.t <= tEnd).map((p) => [X(p.x), Y(p.y)]), 'stroke="#a8123e" stroke-width="3.5"');
   s += poly(rec.tipS.filter((p) => p.t >= tEnd && p.t <= tAfter).map((p) => [X(p.x), Y(p.y)]), 'stroke="#a8123e" stroke-width="2" stroke-dasharray="3 4"');
   // Hand path over the forward stroke.
   const hp = [];
@@ -154,14 +254,14 @@ function strokePanel(res, x0, y0, w, h, title, clipId, view) {
   tags.sort((a, b) => a.x - b.x);
   let lastX = -Infinity;
   for (const t of tags) {
-    let tx = Math.max(t.x, lastX + 18);
+    let tx = Math.max(t.x, lastX + 24);
     tx = Math.min(x0 + w - 12, Math.max(x0 + 12, tx));
     const ty = Math.max(y0 + 44, Math.min(y0 + h - 60, t.y - 10));
     s += `<circle cx="${tx.toFixed(1)}" cy="${(ty - 5).toFixed(1)}" r="10" fill="#ffffff" stroke="${INK}"/>` + text(tx, ty, String(t.i + 1), { anchor: 'middle', bold: true });
     lastX = tx;
   }
   s += text(x0 + 10, y0 + 22, title, { size: 16, bold: true });
-  s += text(x0 + 10, y0 + h - 30, `tip path dips ${res.tip.dipCm} cm, domes ${res.tip.domeCm} cm`);
+  s += text(x0 + 10, y0 + h - 30, `power stroke: tip dips ${res.tip.dipCm} cm, domes ${res.tip.domeCm} cm`);
   s += text(x0 + 10, y0 + h - 10, `bend ${res.rod.loadCm} cm, counterflex ${res.rod.counterflexCm ?? 'none'}${res.rod.counterflexCm == null ? '' : ' cm'}`);
   return s;
 }
@@ -199,14 +299,14 @@ function rotChart(ref, shown, x0, y0, w, h, refName) {
 // after the stop.
 function linePanel(res, x0, y0, w, title, extra, clipId) {
   const { rec } = res;
-  const vx0 = -13.2, vx1 = 15.8, vy1 = 7.5;
+  const vx0 = -16.2, vx1 = 17.4, vy1 = 8.0;
   const sc = w / (vx1 - vx0);
   const h = vy1 * sc + 26;
   const X = (x) => x0 + (x - vx0) * sc;
   const Y = (y) => y0 + (vy1 - y) * sc;
   let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h.toFixed(1)}" fill="#ffffff" stroke="#444444"/>`;
   s += `<line x1="${x0}" x2="${x0 + w}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="${INK}" stroke-width="1.5"/>`;
-  for (let x = -12; x <= 14; x += 2) {
+  for (let x = -14; x <= 16; x += 2) {
     s += `<line x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Y(0).toFixed(1)}" y2="${(Y(0) + 5).toFixed(1)}" stroke="${INK}"/>` + text(X(x), Y(0) + 20, String(x), { anchor: 'middle' });
   }
   for (const yv of [2, 4, 6]) {
@@ -230,7 +330,7 @@ function linePanel(res, x0, y0, w, title, extra, clipId) {
 
 function figure({ f, shown, refRec, refIsClean }) {
   const W = 1280;
-  const refName = refIsClean ? 'clean' : f.refLevel != null ? 'tip at the water' : 'well timed';
+  const refName = refIsClean ? 'standard' : 'well timed';
   const RefName = refName[0].toUpperCase() + refName.slice(1);
   const lv = `${f.show}${f.unit ?? ''}`;
   let s = '';
@@ -243,10 +343,10 @@ function figure({ f, shown, refRec, refIsClean }) {
   s += rotChart(refRec, shown, 20 + 2 * (pw + 14), top, W - 40 - 2 * (pw + 14), ph, refName);
   let y = top + ph + 24;
   s += `<line x1="20" x2="54" y1="${y - 5}" y2="${y - 5}" stroke="#111111" stroke-width="5" stroke-linecap="round"/>` + text(62, y, 'hand path');
-  s += `<line x1="160" x2="194" y1="${y - 5}" y2="${y - 5}" stroke="#a8123e" stroke-width="3"/>` + text(202, y, 'rod tip path (dotted after the rod straightens)');
-  s += `<line x1="560" x2="594" y1="${y - 5}" y2="${y - 5}" stroke="#555555" stroke-width="2"/>` + text(602, y, 'rod at: 1 stroke start, 2 hardest bend, 3 rod straight, 4 deepest counterflex');
+  s += `<line x1="160" x2="194" y1="${y - 5}" y2="${y - 5}" stroke="#a8123e" stroke-width="3"/>` + text(202, y, 'rod tip path: thin before the power, dotted after rod-straight');
+  s += `<line x1="600" x2="634" y1="${y - 5}" y2="${y - 5}" stroke="#555555" stroke-width="2"/>` + text(642, y, 'rod at: 1 stroke start, 2 hardest bend, 3 rod straight, 4 deepest counterflex');
   y += 22;
-  const extra = f.id.startsWith('pickup');
+  const extra = f.id.startsWith('pickup') || f.id === 'old-scripted-cast';
   const a = linePanel(refRec, 20, y, W - 40, `${RefName}: the line`, extra, 'c3');
   s += a.s;
   y += a.h + 14;
@@ -266,6 +366,8 @@ function figure({ f, shown, refRec, refIsClean }) {
   s += key('#333333', '8 5', 'forward stroke start', 186);
   TIMES.forEach((dt, i) => { s += key(COLS[i], null, `${dt.toFixed(2)} s`, 92); });
   s += text(lx + 4, y, 'after the forward stop');
+  y += 24;
+  s += text(20, y, 'Thin grey: the rod at each instant.');
   const H = y + 18;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"><title>${esc(f.title)}: ${esc(refName)} cast and fault</title><rect width="${W}" height="${H}" fill="#ffffff"/>${s}</svg>\n`;
 }
@@ -315,9 +417,15 @@ ${items.join('\n')}
 writeFileSync(new URL('index.html', OUT), page);
 
 // A brief table on stdout.
-const row = (id, d) => {
-  const g = (k) => { const v = d.family[k]; return v && v.n ? `${v.ref}>${v.fault} [${v.diffMin},${v.diffMax}] ${v.up}/${v.n}` : 'n/a'; };
-  return `${id.padEnd(22)} dip ${g('tip.dipCm')} | dome ${g('tip.domeCm')} | cf ${g('rod.counterflexCm')} | loopH ${g('line.loopHeightCm')} | tail ${g('line.tailCm')} | wave ${g('line.rodLegWaveCm')} | legT ${g('line.rodLegTensionN')} | straight ${g('line.straight')} | flyX ${g('line.flyX')} | pkFly ${g('line.peakFly')} | shot ${g('line.shot')} | reach ${g('back.reach')} | lowBehind ${g('back.lowestBehind')} | gnd ${g('back.groundBehindM')}`;
-};
+const g = (v) => (v && v.n ? `${v.ref}>${v.fault} [${v.diffMin},${v.diffMax}] ${v.up}/${v.n}` : 'n/a');
+const COLS_OUT = [['dip', 'tip.dipCm'], ['dome', 'tip.domeCm'], ['aim', 'tip.aimDeg'], ['load', 'rod.loadCm'], ['cf', 'rod.counterflexCm'], ['loopH', 'line.loopHeightCm'], ['tail', 'line.tailCm'], ['flyDip', 'line.flyLegDipCm'], ['wave', 'line.rodLegWaveCm'], ['legT', 'line.rodLegTensionN'], ['straight', 'line.straight'], ['flyX', 'line.flyX'], ['pkFly', 'line.peakFly'], ['shot', 'line.shot'], ['reach', 'back.reach'], ['unroll', 'back.unrollAtPower'], ['lowPause', 'back.lowInPause'], ['lowBehind', 'back.lowestBehind'], ['gnd', 'back.groundBehindM']];
+const row = (id, fam) => `${id.padEnd(24)} ${COLS_OUT.map(([n, k]) => `${n} ${g(fam[k])}`).join(' | ')}`;
 console.log(`clean repeat identical: ${J.cleanRepeatIdentical}`);
-for (const [id, d] of Object.entries(J.faults)) console.log(row(id, d));
+console.log('standard cast:', JSON.stringify(J.standardCast));
+console.log('standard cast family:', ['line.tailCm', 'tip.dipCm', 'line.straight', 'line.loopHeightCm', 'back.unrollAtPower', 'back.lowEarlyInPause', 'back.lowAtFwdStart', 'back.dropInPause', 'back.flyLowBehind', 'back.flyLowBehindX', 'back.flyLowBehindDt', 'back.lowAfterFwdStart'].map((k) => `${k} ${J.cleanFamily[k].ref} [${J.cleanFamily[k].refMin},${J.cleanFamily[k].refMax}]`).join(' | '));
+for (const [id, d] of Object.entries(J.faults)) {
+  console.log(row(id, d.family));
+  if (d.runningLine) console.log(row(`${id} (running line)`, d.runningLine.family));
+  if (d.referenceVsHold) console.log(row(`${id} ref vs hold`, d.referenceVsHold));
+}
+}

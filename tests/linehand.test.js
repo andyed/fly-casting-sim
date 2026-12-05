@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRig, step, lineOutOf, lineProps, rodBend, DEFAULTS } from '../src/rodline.js';
+import { makeRig, step, lineOutOf, lineProps, rodBend, DEFAULTS, LUMP_LINE_HAND } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
 
 const still = (h) => () => ({ x: h.x, y: h.y, a: h.a });
@@ -32,22 +32,24 @@ function castWith(opts, setup, frame, each) {
   return { r, stop, out, past: r.x[r.n - 1] - r.x[r.tip], straight: (r.x[r.n - 1] - r.x[r.tip]) / (out + r.o.leader) };
 }
 
-// The line-hand options were built and measured on the old overhead cast; its
-// published numbers are essay/figures-old-cast.json (figures.mjs --cast=old)
-// now that essay/figures.json holds the standard cast's.
-test('defaults: the new options are off and the old cast\'s published base cast comes out the same', () => {
+// These tests cast the old overhead cast; its published numbers are
+// essay/figures-old-cast.json (figures.mjs --cast=old). essay/figures.json
+// holds the standard cast's.
+test('defaults: the line hand is the running line, the lump is an option, and the old cast\'s published base cast comes out the same', () => {
+  assert.equal(DEFAULTS.runningLine, true);
+  assert.equal(DEFAULTS.releaseCarry, true);
   assert.equal(DEFAULTS.stripStop, 0);
-  assert.equal(DEFAULTS.releaseCarry, false);
-  assert.equal(DEFAULTS.runningLine, false);
+  assert.deepEqual(LUMP_LINE_HAND, { runningLine: false, releaseCarry: false });
+  assert.equal(makeRig(LUMP_LINE_HAND).gFx, null);
   const shipped = JSON.parse(readFileSync(new URL('../essay/figures-old-cast.json', import.meta.url), 'utf8')).base;
   const c = castWith({});
-  assert.equal(c.r.gFx, null);
+  assert.ok(c.r.gFx instanceof Float64Array);
   assert.equal(Number(c.past.toFixed(2)), shipped.past);
   assert.equal(Number(c.out.toFixed(2)), shipped.out);
 });
 
 test('fresh rigs start from the same state', () => {
-  for (const opts of [{}, { runningLine: true }]) {
+  for (const opts of [{}, LUMP_LINE_HAND]) {
     const a = settled(opts).r;
     const b = settled(opts).r;
     assert.equal(a.n, b.n);
@@ -139,14 +141,14 @@ test('release at rod-straight: fires just after the forward stop, as the rod unb
 
 test('releaseCarry: line let go mid-haul keeps its inward speed until tension turns it round', () => {
   const run = (releaseCarry) => {
-    const { r, h0 } = settled({ stripSpeed: 3, releaseCarry });
+    const { r, h0 } = settled({ ...LUMP_LINE_HAND, stripSpeed: 3, releaseCarry });
     r.lineHand = 'strip';
     for (let f = 0; f < 12; f++) step(r, 1 / 60, still(h0));
     r.lineHand = 'shoot';
     step(r, 1 / 60 / r.o.substeps / 1, still(h0)); // a short frame: 48 line steps of 7 microseconds
     return r;
   };
-  assert.ok(run(false).feedV >= 0, 'default: stopped at once');
+  assert.ok(run(false).feedV >= 0, 'lump, no carry: stopped at once');
   const r = run(true);
   assert.ok(r.feedV < -2, `still moving in, ${r.feedV.toFixed(2)} m/s`);
   const h0 = { ...r.hand };
@@ -155,7 +157,7 @@ test('releaseCarry: line let go mid-haul keeps its inward speed until tension tu
 });
 
 test('running line: its mass rides on the rod between the stripping guide and the tip', () => {
-  const a = makeRig({ lineOut: 10 });
+  const a = makeRig({ lineOut: 10, runningLine: false });
   const b = makeRig({ lineOut: 10, runningLine: true });
   assert.ok(b.guide0 >= 2 && b.guide0 < b.tip);
   let butt = 0;
@@ -224,4 +226,31 @@ test('running line: shot line starts from rest, shoots, and the cast still lays 
   assert.ok(shot.out - held.out > 0.8, `shot ${(shot.out - held.out).toFixed(2)} m`);
   assert.ok(shot.past > held.past + 0.5, `fly ${held.past.toFixed(2)} -> ${shot.past.toFixed(2)} m`);
   assert.ok(shot.straight > 0.85, `turned over ${shot.straight.toFixed(2)}`);
+});
+
+// A line let go on a still rod. Nothing in the default shoot holds it: the
+// belly hanging from the tip-top outweighs the thin running line inside the
+// guides, and no derived force (the running line's weight lifted to the tip,
+// with capstan friction: about 0.007 N against 0.03 N) is enough. guideStick
+// is the option that holds it, from about 0.03 N.
+test('rod at rest: a let-go line runs out by default, and guideStick holds it', () => {
+  const shotIn = (opts) => {
+    const { r, h0 } = settled(opts, 360); // six seconds: the hanging line has stopped swinging
+    const out0 = lineOutOf(r);
+    r.lineHand = 'shoot';
+    for (let f = 0; f < 60; f++) step(r, 1 / 60, still(h0));
+    const shot = lineOutOf(r) - out0;
+    r.lineHand = 'hold';
+    step(r, 1 / 60, still(h0));
+    const out1 = lineOutOf(r);
+    for (let f = 0; f < 60; f++) step(r, 1 / 60, still(h0));
+    assert.equal(r.feedV, 0, 'pinched');
+    assert.equal(lineOutOf(r), out1, 'a held line does not creep');
+    return shot;
+  };
+  assert.equal(DEFAULTS.guideStick, 0);
+  assert.equal(DEFAULTS.guideSlide, 0);
+  assert.ok(shotIn({}) > 0.5, 'default: the line runs out');
+  assert.equal(shotIn({ guideStick: 0.05 }), 0);
+  assert.equal(shotIn(LUMP_LINE_HAND), 0);
 });

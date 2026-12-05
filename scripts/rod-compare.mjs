@@ -77,7 +77,7 @@ const res = RODS.map((rod) => {
 function pointAt(rod, g) { return benchOne(rod, g); }
 function benchOne(rod, g) {
   const settleOne = (load) => {
-    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, tipLoad: (load / 1000) * 9.81, rod });
+    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, tipLoad: (load / 1000) * 9.81, rod });
     r.hand.a = 0;
     layOut(r);
     const h = held({ ...r.hand });

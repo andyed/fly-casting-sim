@@ -1,11 +1,11 @@
 {
  "id": "cast-3-level",
  "name": "Level back cast",
- "status": "standard",
+ "status": "superseded",
  "lineOut": 9,
  "physics": {},
  "generated": {
-  "commit": "39b6f3b"
+  "commit": "07abcf4"
  },
  "figure": {
   "file": "9m.svg",
@@ -55,82 +55,82 @@
   "backFlyLegDeg": {
    "label": "Back cast launch: fly leg's travel above level",
    "unit": "°",
-   "plain": 12.953,
-   "mean": 13.061,
-   "min": 12.531,
-   "max": 13.572,
+   "plain": 13.216,
+   "mean": 13.165,
+   "min": 12.689,
+   "max": 13.792,
    "n": 15
   },
   "backApexDeg": {
    "label": "Back cast launch: rod tip to loop front above level",
    "unit": "°",
-   "plain": 7.704,
-   "mean": 7.865,
-   "min": 5.325,
-   "max": 10.736,
+   "plain": 8.814,
+   "mean": 8.542,
+   "min": 6.5,
+   "max": 10.248,
    "n": 15
   },
   "fwdFlyLegDeg": {
    "label": "Forward cast launch: fly leg's travel (minus is down)",
    "unit": "°",
-   "plain": 0.847,
-   "mean": 0.811,
-   "min": -1.388,
-   "max": 2.713,
+   "plain": 0.687,
+   "mean": 0.621,
+   "min": -1.697,
+   "max": 2.641,
    "n": 15
   },
   "oppositeDeg": {
    "label": "Off a straight line through the caster (180° rule)",
    "unit": "°",
-   "plain": 13.8,
-   "mean": 13.872,
-   "min": 12.075,
-   "max": 15.778,
+   "plain": 13.903,
+   "mean": 13.785,
+   "min": 11.855,
+   "max": 15.671,
    "n": 15
   },
   "backStraightenAboveTip": {
    "label": "Back cast straightens above the rod tip",
    "unit": "m",
-   "plain": 1.4,
-   "mean": 1.381,
-   "min": 0.957,
-   "max": 1.78,
+   "plain": 1.415,
+   "mean": 1.418,
+   "min": 0.959,
+   "max": 1.812,
    "n": 15
   },
   "flyYAtFwdTurnover": {
    "label": "Leader straightens at this height",
    "unit": "m",
-   "plain": 3.167,
-   "mean": 3.089,
-   "min": 2.55,
-   "max": 3.602,
+   "plain": 3.078,
+   "mean": 3.065,
+   "min": 2.554,
+   "max": 3.5,
    "n": 15
   },
   "backClear": {
    "label": "Lowest point behind the caster, back stop to forward stop",
    "unit": "m",
-   "plain": 2.489,
-   "mean": 2.451,
-   "min": 1.944,
-   "max": 2.845,
+   "plain": 2.472,
+   "mean": 2.446,
+   "min": 1.954,
+   "max": 2.835,
    "n": 15
   },
   "backClearAfterStop": {
    "label": "Lowest point behind the caster after the forward stop",
    "unit": "m",
-   "plain": 1.364,
-   "mean": 1.324,
-   "min": 1.075,
-   "max": 1.581,
+   "plain": 1.329,
+   "mean": 1.302,
+   "min": 1.052,
+   "max": 1.552,
    "n": 15
   },
   "backSink": {
    "label": "Back cast sinks from its apex until the power comes on",
    "unit": "m",
-   "plain": 0.934,
-   "mean": 0.946,
-   "min": 0.617,
-   "max": 1.256,
+   "plain": 0.915,
+   "mean": 0.928,
+   "min": 0.591,
+   "max": 1.246,
    "n": 15
   },
   "backUnrollAtPower": {
@@ -146,7 +146,7 @@
    "label": "Forward stroke starts before back-cast turnover",
    "unit": "s",
    "plain": 0.075,
-   "mean": 0.077,
+   "mean": 0.073,
    "min": -0.048,
    "max": 0.208,
    "n": 15,
@@ -176,10 +176,10 @@
   "tipSpeedAtRsp": {
    "label": "Tip speed at rod-straight",
    "unit": "m/s",
-   "plain": 22.087,
-   "mean": 22.064,
-   "min": 21.494,
-   "max": 22.55,
+   "plain": 21.915,
+   "mean": 22.021,
+   "min": 21.415,
+   "max": 22.811,
    "n": 15,
    "published": {
     "range": [
@@ -210,9 +210,9 @@
   "rotPeakBeforeRsp": {
    "label": "Peak rotation before rod-straight",
    "unit": "s",
-   "plain": 0.126,
-   "mean": 0.127,
-   "min": 0.124,
+   "plain": 0.128,
+   "mean": 0.128,
+   "min": 0.126,
    "max": 0.129,
    "n": 15,
    "published": {
@@ -227,9 +227,9 @@
   "bendBeforeRsp": {
    "label": "Maximum rod bend before rod-straight",
    "unit": "s",
-   "plain": 0.112,
+   "plain": 0.114,
    "mean": 0.113,
-   "min": 0.107,
+   "min": 0.109,
    "max": 0.118,
    "n": 15,
    "published": {
@@ -245,9 +245,9 @@
    "label": "Counterflex peak after rod-straight",
    "unit": "s",
    "plain": 0.055,
-   "mean": 0.054,
-   "min": 0.052,
-   "max": 0.056,
+   "mean": 0.055,
+   "min": 0.053,
+   "max": 0.057,
    "n": 15,
    "published": {
     "range": [
@@ -262,35 +262,35 @@
    "label": "Tail: fly leg below the rod leg",
    "unit": "cm",
    "plain": 0,
-   "mean": 2.235,
+   "mean": 2.591,
    "min": 0,
-   "max": 7.901,
+   "max": 8.806,
    "n": 15
   },
   "tipDipCm": {
    "label": "Tip-path dip in the power stroke",
    "unit": "cm",
-   "plain": 8.232,
-   "mean": 7.506,
-   "min": 3.306,
-   "max": 11.052,
+   "plain": 9.426,
+   "mean": 8.561,
+   "min": 3.779,
+   "max": 12.389,
    "n": 15
   },
   "loopCm": {
    "label": "Loop height",
    "unit": "cm",
-   "plain": 89.698,
-   "mean": 92.141,
-   "min": 77.5,
-   "max": 110.333,
+   "plain": 89.394,
+   "mean": 93.139,
+   "min": 78.256,
+   "max": 108.292,
    "n": 15
   },
   "layout": {
    "label": "Laid out: fly past the tip over line plus leader",
    "unit": "",
    "plain": 0.94,
-   "mean": 0.94,
-   "min": 0.938,
+   "mean": 0.939,
+   "min": 0.937,
    "max": 0.941,
    "n": 15
   },
@@ -306,10 +306,10 @@
   "flyX": {
    "label": "Fly lands this far out",
    "unit": "m",
-   "plain": 13.844,
-   "mean": 13.84,
-   "min": 13.821,
-   "max": 13.852,
+   "plain": 13.843,
+   "mean": 13.837,
+   "min": 13.814,
+   "max": 13.853,
    "n": 15
   }
  },
@@ -317,10 +317,10 @@
   "lbMavT": {
    "label": "MAV, the butt's peak rotation rate: time from rod-straight",
    "unit": "s",
-   "plain": -0.126,
-   "mean": -0.127,
+   "plain": -0.128,
+   "mean": -0.128,
    "min": -0.129,
-   "max": -0.124,
+   "max": -0.126,
    "n": 15,
    "published": {
     "range": [
@@ -333,10 +333,10 @@
   "lbMavTip": {
    "label": "Tip speed at MAV",
    "unit": "m/s",
-   "plain": 12.888,
-   "mean": 12.778,
-   "min": 12.328,
-   "max": 13.275,
+   "plain": 12.883,
+   "mean": 12.645,
+   "min": 12.272,
+   "max": 13.166,
    "n": 15,
    "published": {
     "range": [
@@ -349,10 +349,10 @@
   "lbMavPct": {
    "label": "Tip speed at MAV, share of its speed at rod-straight",
    "unit": "%",
-   "plain": 58.354,
-   "mean": 57.911,
-   "min": 56.819,
-   "max": 58.909,
+   "plain": 58.786,
+   "mean": 57.424,
+   "min": 56.181,
+   "max": 58.786,
    "n": 15,
    "published": {
     "range": [
@@ -366,9 +366,9 @@
    "label": "MCL, the deepest bend: time from rod-straight",
    "unit": "s",
    "plain": -0.088,
-   "mean": -0.09,
+   "mean": -0.089,
    "min": -0.101,
-   "max": -0.082,
+   "max": -0.08,
    "n": 15,
    "published": {
     "range": [
@@ -381,10 +381,10 @@
   "lbMclTip": {
    "label": "Tip speed at MCL",
    "unit": "m/s",
-   "plain": 16.219,
-   "mean": 16.078,
-   "min": 15.092,
-   "max": 16.788,
+   "plain": 16.075,
+   "mean": 15.946,
+   "min": 14.936,
+   "max": 16.658,
    "n": 15,
    "published": {
     "range": [
@@ -397,10 +397,10 @@
   "lbMclPct": {
    "label": "Tip speed at MCL, share of rod-straight",
    "unit": "%",
-   "plain": 73.432,
-   "mean": 72.856,
-   "min": 69.406,
-   "max": 76.283,
+   "plain": 73.351,
+   "mean": 72.414,
+   "min": 69.026,
+   "max": 76.159,
    "n": 15,
    "published": {
     "range": [
@@ -413,10 +413,10 @@
   "lbMclChordPct": {
    "label": "Chord at MCL, share of the straight rod",
    "unit": "%",
-   "plain": 86.509,
-   "mean": 86.712,
-   "min": 85.801,
-   "max": 88.084,
+   "plain": 86.436,
+   "mean": 86.686,
+   "min": 85.754,
+   "max": 88.073,
    "n": 15,
    "published": {
     "about": 88.7,
@@ -427,9 +427,9 @@
   "lbHalfT": {
    "label": "MAV/2, butt fallen to half its peak rate: time from rod-straight",
    "unit": "s",
-   "plain": -0.058,
-   "mean": -0.058,
-   "min": -0.062,
+   "plain": -0.06,
+   "mean": -0.059,
+   "min": -0.064,
    "max": -0.053,
    "n": 15,
    "published": {
@@ -438,15 +438,15 @@
      -0.059
     ]
    },
-   "verdict": "outside"
+   "verdict": "inside"
   },
   "lbHalfTip": {
    "label": "Tip speed at MAV/2",
    "unit": "m/s",
-   "plain": 19.143,
-   "mean": 19.263,
-   "min": 18.808,
-   "max": 19.617,
+   "plain": 18.793,
+   "mean": 18.972,
+   "min": 18.299,
+   "max": 19.488,
    "n": 15,
    "published": {
     "range": [
@@ -459,10 +459,10 @@
   "lbHalfPct": {
    "label": "Tip speed at MAV/2, share of rod-straight",
    "unit": "%",
-   "plain": 86.671,
-   "mean": 87.32,
-   "min": 84.536,
-   "max": 89.824,
+   "plain": 85.754,
+   "mean": 86.167,
+   "min": 83.66,
+   "max": 89.174,
    "n": 15,
    "published": {
     "range": [
@@ -475,10 +475,10 @@
   "lbRspTip": {
    "label": "Tip speed at rod-straight (RSP)",
    "unit": "m/s",
-   "plain": 22.087,
-   "mean": 22.064,
-   "min": 21.494,
-   "max": 22.55,
+   "plain": 21.915,
+   "mean": 22.021,
+   "min": 21.415,
+   "max": 22.811,
    "n": 15,
    "published": {
     "range": [
@@ -491,8 +491,8 @@
   "lbMaxTipT": {
    "label": "Tip at its fastest: time from rod-straight",
    "unit": "s",
-   "plain": -0.008,
-   "mean": -0.008,
+   "plain": -0.015,
+   "mean": -0.009,
    "min": -0.017,
    "max": -0.002,
    "n": 15,
@@ -508,9 +508,9 @@
    "label": "MCF, maximum counterflex: time from rod-straight",
    "unit": "s",
    "plain": 0.055,
-   "mean": 0.054,
-   "min": 0.052,
-   "max": 0.056,
+   "mean": 0.055,
+   "min": 0.053,
+   "max": 0.057,
    "n": 15,
    "published": {
     "range": [
@@ -523,10 +523,10 @@
   "lbMcfTip": {
    "label": "Tip speed at MCF",
    "unit": "m/s",
-   "plain": 1.898,
-   "mean": 1.991,
-   "min": 1.658,
-   "max": 2.22,
+   "plain": 2.089,
+   "mean": 1.992,
+   "min": 1.673,
+   "max": 2.26,
    "n": 15,
    "published": {
     "range": [
@@ -539,24 +539,24 @@
   "lbMcfChordPct": {
    "label": "Chord at MCF, share of the straight rod",
    "unit": "%",
-   "plain": 97.649,
-   "mean": 97.618,
-   "min": 97.374,
-   "max": 97.855,
+   "plain": 97.48,
+   "mean": 97.449,
+   "min": 97.155,
+   "max": 97.731,
    "n": 15,
    "published": {
     "about": 94.5,
     "within": 3
    },
-   "verdict": "outside"
+   "verdict": "inside"
   },
   "lbIlsT": {
    "label": "ILS, a rigid lever's peak tip speed: time from rod-straight",
    "unit": "s",
-   "plain": -0.127,
-   "mean": -0.127,
-   "min": -0.129,
-   "max": -0.126,
+   "plain": -0.129,
+   "mean": -0.129,
+   "min": -0.13,
+   "max": -0.127,
    "n": 15,
    "published": {
     "range": [
@@ -585,10 +585,10 @@
   "lbIlsPct": {
    "label": "ILS, share of the real tip's speed at rod-straight",
    "unit": "%",
-   "plain": 80.355,
-   "mean": 79.913,
-   "min": 75.25,
-   "max": 84.588,
+   "plain": 80.986,
+   "mean": 80.085,
+   "min": 74.852,
+   "max": 85.106,
    "n": 15,
    "published": {
     "range": [
@@ -601,10 +601,10 @@
   "lbButtMinAfterRsp": {
    "label": "Butt's slowest rotation in the 0.1 s after rod-straight",
    "unit": "°/s",
-   "plain": 13.171,
-   "mean": 13.091,
-   "min": 10.527,
-   "max": 15.071,
+   "plain": 13.945,
+   "mean": 13.504,
+   "min": 10.534,
+   "max": 15.831,
    "n": 15,
    "published": {
     "about": 15,
@@ -615,10 +615,10 @@
   "lbButtSecondPeak": {
    "label": "Butt's second peak before +0.1 s",
    "unit": "°/s",
-   "plain": 45.005,
-   "mean": 44.944,
-   "min": 43.077,
-   "max": 46.382,
+   "plain": 45.567,
+   "mean": 45.244,
+   "min": 43.081,
+   "max": 46.931,
    "n": 15,
    "published": {
     "about": 160,

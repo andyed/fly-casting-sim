@@ -6,7 +6,7 @@ import { overheadCast } from '../src/stroke.js';
 const still = (h) => () => ({ x: h.x, y: h.y, a: h.a });
 
 test('rod: held level, sags a few centimetres and rings at a few hertz', () => {
-  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7 });
+  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false });
   r.hand.a = 0;
   layOut(r);
   const h = still(r.hand);
@@ -31,7 +31,7 @@ test('rod: held level, sags a few centimetres and rings at a few hertz', () => {
 
 test('rod: stiffness is converged, not set by the step count', () => {
   const sagAt = (rodSubsteps) => {
-    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, rodSubsteps });
+    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, rodSubsteps });
     r.hand.a = 0;
     layOut(r);
     for (let f = 0; f < 300; f++) step(r, 1 / 60, still(r.hand));

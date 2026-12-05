@@ -21,18 +21,21 @@
 // (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=9e03e9d9f5';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
-import { standardCast, standardStart } from './standard.js?v=fca36fae61';
-import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
+import { standardCast, standardStart } from './standard.js?v=08160074f9';
+import { castById, buildCast, castStart } from './casts.js?v=19f1780a69';
 import { makePanel } from './panel.js?v=57fa226697';
-import { makeFilmstrip } from './filmstrip.js?v=d27afae7fd';
+import { makeFilmstrip } from './filmstrip.js?v=7428aa007f';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
 const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
+// The line between the line hand and the tip-top is threaded through the
+// guides; ?linehand=lump casts with the one-lump model instead (docs/models.md).
+const lineHandOpts = params.get('linehand') === 'lump' ? LUMP_LINE_HAND : {};
 // Demo's cast: the standard cast, or with ?cast=<id> a registered version by
 // its id or alias (an unknown id plays the standard cast).
 const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
@@ -114,7 +117,7 @@ const laidOut = new Map();
 function freshRig(pose = null) {
   const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
   if (!laidOut.has(key)) {
-    const r = makeRig({ lineOut, rod: rodName, ...(demoEntry ? demoEntry.physics : {}) });
+    const r = makeRig({ lineOut, rod: rodName, ...lineHandOpts, ...(demoEntry ? demoEntry.physics : {}) });
     if (pose) {
       r.hand = { x: pose.x, y: pose.y, a: pose.a };
       layOut(r);
@@ -178,10 +181,11 @@ function startDemo() {
     : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
-  // again 0.3 s later: a short shoot that still turns the leader over. The
+  // again 0.2 s later: a short shoot (about 0.9 m at 9 m of line) that still
+  // turns the leader over; held 0.1 s longer the line outruns the loop. The
   // stop is the cast's own forward stop.
   const stop = s.stops.fwd;
-  scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
+  scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.3 ? 'shoot' : 'hold');
   demoEnd = s.end;
   probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
 }

@@ -1,7 +1,7 @@
 {
  "scheme": "cast-<n>-<slug>: a cast of the sim as shipped, numbered in the order it was made. whatif-<n>-<slug>: a stroke searched under other physics. Ids are never reused or renumbered.",
  "generated": {
-  "commit": "39b6f3b",
+  "commit": "07abcf4",
   "platform": "darwin-arm64",
   "node": "v26.8.2"
  },
@@ -82,7 +82,7 @@
   },
   {
    "below": 10.500001,
-   "id": "cast-3-level",
+   "id": "cast-4-level",
    "why": "the level cast, at its presets and interpolated between them"
   },
   {
@@ -121,31 +121,31 @@
      "lineOut": 6,
      "svg": "cast-0-scripted/6m.svg",
      "json": "cast-0-scripted/6m.json",
-     "svgSha256": "cc69ea2cfb7243edf024b80766466a6758dd4154cca9b41c1e4c234c83ae19c7"
+     "svgSha256": "1daba64132267e612c2adfac56b4bf1b6396bbec537c7e54916b880cb235a931"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-0-scripted/7.5m.svg",
      "json": "cast-0-scripted/7.5m.json",
-     "svgSha256": "662a50c38f87deafbdc47cf79db55216455ce929dd12edb39cc9fafa599a288e"
+     "svgSha256": "fa15a35d089cd5c92e4b47c0a0b6a6636fc0205f01cf3cd35a82ec3b812d8210"
     },
     {
      "lineOut": 9,
      "svg": "cast-0-scripted/9m.svg",
      "json": "cast-0-scripted/9m.json",
-     "svgSha256": "39c973d535790f69d31ff0bede5d472b8c3c2233967e99d9fe5598f7f958776b"
+     "svgSha256": "08ec42ec233035b2640a539943ee8ddb58666429a654154e0115f27c020b27b0"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-0-scripted/10.5m.svg",
      "json": "cast-0-scripted/10.5m.json",
-     "svgSha256": "7f153d3749b86b900c5790f95235ab66fbbcedb2e4e3a0045cab3fc33ea012a9"
+     "svgSha256": "a84602a5f6f0c02cfe89602f2b7372b1639e80bd842ffaa41793760789361c64"
     },
     {
      "lineOut": 12,
      "svg": "cast-0-scripted/12m.svg",
      "json": "cast-0-scripted/12m.json",
-     "svgSha256": "1add10ef256b947b944b39c7ab725c198ab1357888549a79571f9874efb317df"
+     "svgSha256": "c3919fefd642985d18941da735768a508cab83a31349fbe2d9ea2d6a011b7cc1"
     }
    ]
   },
@@ -178,31 +178,31 @@
      "lineOut": 6,
      "svg": "cast-1-clean-loop/6m.svg",
      "json": "cast-1-clean-loop/6m.json",
-     "svgSha256": "0eb8c7c724b4ff60d208502893359549992187847bc57d092853ea24ae4ddc09"
+     "svgSha256": "d82ab39814fcfdc81a2758171ab023c9652761e2edabb0b5a5b6fe2ecb889735"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-1-clean-loop/7.5m.svg",
      "json": "cast-1-clean-loop/7.5m.json",
-     "svgSha256": "2a6c686e9c2a47078c93d223d8e1818183a02671d7d8632f83cf4d1bfe7db711"
+     "svgSha256": "a7b9c26bcd00e1e0d8352bbc226ab2dc1667b6aa4294c3d28544d65c7113561f"
     },
     {
      "lineOut": 9,
      "svg": "cast-1-clean-loop/9m.svg",
      "json": "cast-1-clean-loop/9m.json",
-     "svgSha256": "fea542c94b2bb07c59bf4ca2ddb61f96339a4559f013bb636583742b868f3958"
+     "svgSha256": "eaad947cc6931e1c5f13cf4242738826c0bf56a1c3f233e781724369f69a0653"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-1-clean-loop/10.5m.svg",
      "json": "cast-1-clean-loop/10.5m.json",
-     "svgSha256": "532191577dbd515f08d9ca611968c021179fe227eec45bebbed58510b1599a8b"
+     "svgSha256": "15d8c60da244b77c9d6bc80e8781d4ff39abb4d5b22b07a8d2e0280a1df25fbe"
     },
     {
      "lineOut": 12,
      "svg": "cast-1-clean-loop/12m.svg",
      "json": "cast-1-clean-loop/12m.json",
-     "svgSha256": "31528f0f7b6a4170ecaf497a856e11322263f689cc7b8fc8fc90ec3d434e9870"
+     "svgSha256": "a0a60b8b440016e2725449facf85ee79d2838910c6e7ac67def7d1329d306496"
     }
    ]
   },
@@ -234,37 +234,37 @@
      "lineOut": 6,
      "svg": "cast-2-high-back/6m.svg",
      "json": "cast-2-high-back/6m.json",
-     "svgSha256": "5ceb007dc4b0c91895f6cccd1c47da707c8765efe5f93363bad21fc53ad06aa9"
+     "svgSha256": "04371edd68bb1d7f974f1e6b5fbcb5701983ffa12def78690fe2528e14cb9b34"
     },
     {
      "lineOut": 6.75,
      "svg": "cast-2-high-back/6.75m.svg",
      "json": "cast-2-high-back/6.75m.json",
-     "svgSha256": "355c9bdb73eb6567dc7f8cc57001824c45462a7973af5f3c9a2098a1ba95db60"
+     "svgSha256": "5be8046b404849d0b309707d2a43f0eac0394077550e4f79352ff4f2a50432cf"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-2-high-back/7.5m.svg",
      "json": "cast-2-high-back/7.5m.json",
-     "svgSha256": "6db8af2054daa15d173b947a02bc3fd0daf10938dacb1c28b7d75f9103231f73"
+     "svgSha256": "c53f14b469ceda26b6571256475051e1f74a62bf639f14b21b911268e0caaf11"
     },
     {
      "lineOut": 9,
      "svg": "cast-2-high-back/9m.svg",
      "json": "cast-2-high-back/9m.json",
-     "svgSha256": "a8151d61577b809c296e493b21a0b7ee5363408e8bfdaac890a94c7396d50a7e"
+     "svgSha256": "54d1e8cf5ebd8a8b99216eb9b98c963dd6e786170a60eca525f27af60e86824f"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-2-high-back/10.5m.svg",
      "json": "cast-2-high-back/10.5m.json",
-     "svgSha256": "6ff4dc843956b63765d80aa6199eb82a6ca584336d4e86d81fae0d831809543e"
+     "svgSha256": "9d74850f6f712fcdd2f5283cd16cd09259f493e8188fe7c3f07ef91adb8f4be7"
     },
     {
      "lineOut": 12,
      "svg": "cast-2-high-back/12m.svg",
      "json": "cast-2-high-back/12m.json",
-     "svgSha256": "64be04ac18ca597156eeba56ec50206fc32b57aecb938970f587e526ddae55d0"
+     "svgSha256": "03f08af500ada5f575d9cd9da7280a4b085e081b5f746430c1918a4933db259c"
     }
    ]
   },
@@ -284,37 +284,92 @@
     10.5
    ],
    "physics": {},
-   "status": "standard",
+   "status": "superseded",
    "introduced": {
     "date": "2026-12-04",
     "commit": "ff7f7d1"
    },
    "why": "Searched with the trajectory held to an overhead cast: back cast between level and 20° up, forward cast in line with it, nothing behind the caster under 1 m.",
-   "wrong": "The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres.",
+   "wrong": "The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres. At 7.5 and 8.25 m the leader fails to turn over on some of the fifteen strokes.",
    "files": [
     {
      "lineOut": 6,
      "svg": "cast-3-level/6m.svg",
      "json": "cast-3-level/6m.json",
-     "svgSha256": "30c88e00d576c1de5aacd16ce24b4e4798d2f6c9b46d1a72cd225fd149384fef"
+     "svgSha256": "6af466109faba54386d8d1ae419dd9f1e6ab0f39a7ebdfbbc2dc9a3eb4d37590"
     },
     {
      "lineOut": 7.5,
      "svg": "cast-3-level/7.5m.svg",
      "json": "cast-3-level/7.5m.json",
-     "svgSha256": "e630988dbac96996e8620f369bb790fc298f391534e4e5bb187ff334864a8e0e"
+     "svgSha256": "851e352f3362f9954d8a503af40d3b8e76b4d159e297e1a0fe2cba057a6d981e"
     },
     {
      "lineOut": 9,
      "svg": "cast-3-level/9m.svg",
      "json": "cast-3-level/9m.json",
-     "svgSha256": "0ad67c62dc54b2ee63366a33c002b252df0be697587f3558199c4c344c5b8931"
+     "svgSha256": "d3300085cbaf6358aa66b351ee2c102f619a6e4886e865e05ab1052e6663a416"
     },
     {
      "lineOut": 10.5,
      "svg": "cast-3-level/10.5m.svg",
      "json": "cast-3-level/10.5m.json",
-     "svgSha256": "d03e7700432752b7d410ec848b0274f44cd5399bfb3ef189fc5538545656bbe2"
+     "svgSha256": "54ade9feb844abfce0035ca5eff89ee21ec19e58452b9559b7fae3310d767f4c"
+    }
+   ]
+  },
+  {
+   "id": "cast-4-level",
+   "aliases": [],
+   "name": "Level back cast, searched with the running line",
+   "fn": "casterCast",
+   "file": "src/caster.js",
+   "preset": "REFERENCE_LEVEL_RUNNING",
+   "lengths": [
+    6,
+    6.75,
+    7.5,
+    9,
+    10.5
+   ],
+   "physics": {},
+   "status": "standard",
+   "introduced": {
+    "date": "2026-12-05",
+    "commit": "7474a5d"
+   },
+   "why": "The level search with the line threaded through the guides: strokes at 6.75 and 7.5 m that turn the leader over on all fifteen strokes, with cast-3-level's own strokes at 6, 9 and 10.5 m.",
+   "wrong": "Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight.",
+   "files": [
+    {
+     "lineOut": 6,
+     "svg": "cast-4-level/6m.svg",
+     "json": "cast-4-level/6m.json",
+     "svgSha256": "a1235542baf73bd032cdeb48a6aa0bae9a2cdb01843588ec5032e8243cf4534f"
+    },
+    {
+     "lineOut": 6.75,
+     "svg": "cast-4-level/6.75m.svg",
+     "json": "cast-4-level/6.75m.json",
+     "svgSha256": "774865d687c5c258ca092d12653f263ad7b9a76526cb78552eba2815b98a1713"
+    },
+    {
+     "lineOut": 7.5,
+     "svg": "cast-4-level/7.5m.svg",
+     "json": "cast-4-level/7.5m.json",
+     "svgSha256": "4166d7cd35905bf1fde6fa530612ede13dd4edc08a9c173026366787e0a8b5df"
+    },
+    {
+     "lineOut": 9,
+     "svg": "cast-4-level/9m.svg",
+     "json": "cast-4-level/9m.json",
+     "svgSha256": "d6fcca189ef69ba7346c39bd8e738ed89850b9ff5c9815e625341f350750102d"
+    },
+    {
+     "lineOut": 10.5,
+     "svg": "cast-4-level/10.5m.svg",
+     "json": "cast-4-level/10.5m.json",
+     "svgSha256": "d88accf1b03e3fc94bfb20f4cf43ebd1467629ab2258b1669fcbbfb999f16618"
     }
    ]
   },
@@ -343,7 +398,7 @@
      "lineOut": 9,
      "svg": "whatif-1-low-line-drag/9m.svg",
      "json": "whatif-1-low-line-drag/9m.json",
-     "svgSha256": "2d7440954b8da2aff11e24f848d0eb4022eb26e38c437c503cc43b4d17a9cb84"
+     "svgSha256": "69a6d32b4f815510fa299f9cf31a461a5c122209f12506f4f404715cda27c067"
     }
    ]
   },
@@ -373,7 +428,7 @@
      "lineOut": 9,
      "svg": "whatif-2-low-drag-low-damping/9m.svg",
      "json": "whatif-2-low-drag-low-damping/9m.json",
-     "svgSha256": "a4ba19c735bb7119dbcaaf34ad488294300335f658ec213b17b3d5569f1622f9"
+     "svgSha256": "2fb0d72cf60f16d202d0e99c8f8eb32a63861f06e8a1ac298d24bbad586cfd00"
     }
    ]
   }

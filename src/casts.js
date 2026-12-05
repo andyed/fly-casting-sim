@@ -15,8 +15,8 @@
 // scripts/casts.mjs draws every entry at every length it covers and writes
 // its measures to casts/; tests/casts.test.js fails when this file, those
 // files and the code drift apart.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=5255481533';
-import { presetOptions, oldCast } from './standard.js?v=fca36fae61';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=d6df6c6442';
+import { presetOptions, oldCast } from './standard.js?v=08160074f9';
 
 export const CASTS = [
   {
@@ -62,10 +62,22 @@ export const CASTS = [
     fn: 'casterCast', file: 'src/caster.js', preset: 'REFERENCE_LEVEL', presets: REFERENCE_LEVEL,
     lengths: Object.keys(REFERENCE_LEVEL).map(Number).sort((a, b) => a - b),
     physics: {},
-    status: 'standard',
+    status: 'superseded',
     introduced: { date: '2026-12-04', commit: 'ff7f7d1' },
     why: 'Searched with the trajectory held to an overhead cast: back cast between level and 20° up, forward cast in line with it, nothing behind the caster under 1 m.',
-    wrong: 'The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres.',
+    wrong: 'The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres. At 7.5 and 8.25 m the leader fails to turn over on some of the fifteen strokes.',
+  },
+  {
+    id: 'cast-4-level',
+    aliases: [],
+    name: 'Level back cast, searched with the running line',
+    fn: 'casterCast', file: 'src/caster.js', preset: 'REFERENCE_LEVEL_RUNNING', presets: REFERENCE_LEVEL_RUNNING,
+    lengths: Object.keys(REFERENCE_LEVEL_RUNNING).map(Number).sort((a, b) => a - b),
+    physics: {},
+    status: 'standard',
+    introduced: { date: '2026-12-05', commit: '7474a5d' },
+    why: 'The level search with the line threaded through the guides: strokes at 6.75 and 7.5 m that turn the leader over on all fifteen strokes, with cast-3-level\'s own strokes at 6, 9 and 10.5 m.',
+    wrong: 'Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight.',
   },
   {
     id: 'whatif-1-low-line-drag',

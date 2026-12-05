@@ -89,8 +89,13 @@ function run(castOpts = {}) {
     // The lever's own peak speed, and it as a percentage of the bending rod's tip speed at RSP.
     ILS: { t: r3(ils.t - rsp.t), v: r2(ils.vl), pct: r1((100 * ils.vl) / rsp.v) },
   };
+  // How fast the tip's speed is changing at each event (m/s per s, over 6 ms),
+  // for the cross-check's tolerance.
+  const slope = (s) => { const i = S.indexOf(s); const a = S[Math.max(0, i - 3)], b = S[Math.min(S.length - 1, i + 3)]; return Math.abs(b.v - a.v) / (b.t - a.t); };
+  const slopes = { MAV: slope(mav), MCL: slope(mcl), 'MAV/2': half ? slope(half) : 0, RSP: slope(rsp), MCF: slope(mcf), ILS: 0 };
   return {
     events,
+    slopes,
     peakTip: { t: r3(peak.t - rsp.t), v: r2(peak.v) },
     strokeStart: r3(fwdStart - rsp.t), stop: r3(stop - rsp.t), rodLength: L,
     // Every 5 ms, for the figure: time from RSP, the bending rod's tip speed,
@@ -126,15 +131,19 @@ family.rate = { plain: r1(M.rotPeak.plain), min: r1(M.rotPeak.min), max: r1(M.ro
 
 const base = run();
 // This run samples at 1000 Hz and differences the tip over 2 ms; the record
-// samples at 480 Hz. The two must agree to within a few milliseconds and a
-// few tenths of a metre a second, or one of them has changed.
+// samples at 480 Hz. The two must agree to within 4 ms, and in tip speed to
+// within 0.4 m/s plus what the tip's speed changes in one sample of the
+// record (1/480 s) at that event, or one of them has changed. Only maximum
+// counterflex needs the second term: the tip is shedding about 250 m/s every
+// second there, so the two sample grids read it a few tenths apart.
 const diffs = {};
 let bad = false;
 for (const name of Object.keys(KEYS)) {
   const dt = Math.abs(base.events[name].t - events[name].t);
   const dv = Math.abs(base.events[name].v - events[name].v);
-  diffs[name] = { dt: r3(dt), dv: r2(dv) };
-  if (dt > 0.004 || dv > 0.4) bad = true;
+  const tolV = 0.4 + base.slopes[name] / 480;
+  diffs[name] = { dt: r3(dt), dv: r2(dv), tolV: r2(tolV) };
+  if (dt > 0.004 || dv > tolV) bad = true;
 }
 
 // Løvoll and Borger's four casts, transcribed from Table 1 of the reprint in

@@ -1,11 +1,13 @@
 // Does a haul add distance? The published haul experiment (figures.mjs,
-// section 6), rerun with the opt-in line-hand kinematics and the running-line
-// model, at three lengths of line.
+// section 6) beside hauls with a speed profile and a let-go timed to
+// rod-straight, with the default line hand (the running line, 'new') and the
+// lump ('old'), at three lengths of line.
 //   node scripts/haul-study.mjs            gate, then the whole study
 //   node scripts/haul-study.mjs --gate     the reproduction gate only
 //   node scripts/haul-study.mjs --lines 9  one line length
 //   node scripts/haul-study.mjs --cast=cast-0-scripted   another registered cast (src/casts.js)
 //   node scripts/haul-study.mjs --json out.json
+//   node scripts/haul-study.mjs --friction-sweep   the haul's gain against the frictions the default leaves at zero
 // The cast is the standard cast unless --cast names another version; the gate
 // reads the figures file figures.mjs writes for that version.
 // Deterministic (fixed 1/60 s frames). Jobs run in child processes.
@@ -13,7 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeRig, step, lineOutOf, speed, rodBend, layOut } from '../src/rodline.js';
+import { makeRig, step, lineOutOf, speed, rodBend, layOut, LUMP_LINE_HAND } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
 import { castById, buildCast, castStart, STANDARD_ID } from '../src/casts.js';
 
@@ -41,8 +43,8 @@ const SHOOT = 0.3; // s the line is let go for
 
 // ---- line models --------------------------------------------------------------
 const MODELS = {
-  old: {}, // the 2 g lump
-  new: { runningLine: true },
+  old: LUMP_LINE_HAND, // the 2 g lump
+  new: {}, // the default: the line threaded through the guides
 };
 
 // ---- conditions ---------------------------------------------------------------
@@ -218,8 +220,8 @@ function pool(jobs) {
 }
 
 // ---- 1. the reproduction gate ---------------------------------------------------
-// The defaults (old model, 9 m) must give the haul numbers in this cast's
-// figures file exactly.
+// The defaults (9 m) must give the haul numbers in this cast's figures file
+// exactly.
 const FIGURES_URL = new URL(`../essay/${FIGURES}`, import.meta.url);
 if (!existsSync(FIGURES_URL)) {
   console.log(`GATE FAIL: no essay/${FIGURES} for ${ID}. Write it with: node scripts/figures.mjs --cast=${ID}`);
@@ -227,7 +229,7 @@ if (!existsSync(FIGURES_URL)) {
 }
 const SHIPPED = JSON.parse(readFileSync(FIGURES_URL, 'utf8'));
 {
-  const [hold, none, pub] = await pool(['hold', 'none', 'pub'].map((cond) => ({ model: 'old', lineOut: 9, cond })));
+  const [hold, none, pub] = await pool(['hold', 'none', 'pub'].map((cond) => ({ model: 'new', lineOut: 9, cond })));
   const fig = (runs, ref) => {
     const d = runs.map((r, i) => r.past - ref[i].past);
     return { past: r2(mean(runs.map((r) => r.past))), straight: r2(mean(runs.map((r) => r2(r.straight)))), peakFly: r2(mean(runs.map((r) => r.peakFly)), 1),
@@ -245,6 +247,40 @@ const SHIPPED = JSON.parse(readFileSync(FIGURES_URL, 'utf8'));
   if (!ok || arg('--gate') !== undefined || argv.includes('--gate')) console.log(lines.join('\n'));
   if (!ok) process.exit(1);
   if (argv.includes('--gate')) process.exit(0);
+}
+
+// ---- 1b. the friction sweep -----------------------------------------------------
+// The haul's gain at 9 m depends on how freely a let-go line runs. The default
+// shoot has no break-loose force and no sliding drag (rodline.js DEFAULTS:
+// guideStick, guideSlide) and a hand that stops dead (stripStop 0). Each row
+// changes one of them; hauls are paired against the unhauled shoot of the
+// same row.
+const FRAGILE = 'The haul\'s gain on this cast depends on guide friction and break-loose force, which the default leaves at zero: node scripts/haul-study.mjs --friction-sweep';
+if (argv.includes('--friction-sweep')) {
+  const ROWS = {
+    'default: the running line alone': {},
+    'hand slows to rest over 0.08 s (stripStop)': { stripStop: 0.08 },
+    '0.02 N to break a resting line loose (guideStick)': { guideStick: 0.02 },
+    '0.02 N of drag, at rest and sliding (guideStick, guideSlide)': { guideStick: 0.02, guideSlide: 0.02 },
+    '0.005 N of drag, at rest and sliding': { guideStick: 0.005, guideSlide: 0.005 },
+    'guide friction coefficient halved (guideMu 0.075)': { guideMu: 0.075 },
+    'guide friction coefficient doubled (guideMu 0.3)': { guideMu: 0.3 },
+  };
+  const conds = ['none', 'pub', 'build', 'thru'];
+  const list = [];
+  for (const [name, opts] of Object.entries(ROWS)) for (const cond of conds) list.push({ name, job: { model: 'new', lineOut: 9, cond, opts } });
+  const res = await pool(list.map((j) => j.job));
+  const of = (name, cond) => res[list.findIndex((j) => j.name === name && j.job.cond === cond)];
+  const cell = (runs, ref) => { const d = runs.map((r, i) => r.past - ref[i].past); return `${r2(mean(d)) >= 0 ? '+' : ''}${r2(mean(d)).toFixed(2)} (${r2(Math.min(...d))}..${r2(Math.max(...d))}; ${d.filter((v) => v > 0).length}/15)`; };
+  const table = {};
+  for (const name of Object.keys(ROWS)) {
+    const none = of(name, 'none');
+    table[name] = { 'line shot, no haul (m)': r2(mean(none.map((r) => r.shot))), 'published haul': cell(of(name, 'pub'), none), 'builds to the stop': cell(of(name, 'build'), none), 'through, let go at straight': cell(of(name, 'thru'), none) };
+  }
+  console.log(`\n== Friction sweep, ${ID}, 9 m: haul minus the unhauled shoot (0.1 to 0.4 s), m: mean (min..max; strokes of fifteen farther)`);
+  console.table(table);
+  if (arg('--json')) writeFileSync(arg('--json'), JSON.stringify(table, null, 1));
+  process.exit(0);
 }
 
 // ---- 2. the study -----------------------------------------------------------------
@@ -279,6 +315,7 @@ jobs.forEach((j, i) => {
   for (const r of results[i]) (starts[k] ??= new Set()).add(r.start);
 });
 console.log(`\n${jobs.length} jobs, ${jobs.length * FAMILY.length} strokes, ${((Date.now() - t1) / 1000).toFixed(0)} s`);
+console.log(FRAGILE);
 console.log('Start states per set (must be 1):', Object.entries(starts).map(([k, v]) => `${k}: ${v.size}`).join('; '));
 if (Object.values(starts).some((v) => v.size !== 1)) process.exit(1);
 

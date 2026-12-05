@@ -166,7 +166,7 @@ if (!OLD) {
 {
   const rows = [];
   for (const rs of [1, 2, 4, 8, 16, 32, 64]) {
-    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, rodSubsteps: rs });
+    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, rodSubsteps: rs });
     r.hand.a = 0; layOut(r);
     for (let f = 0; f < 300; f++) step(r, 1 / 60, still({ ...r.hand }));
     rows.push({ rodSubsteps: rs, steps: 48 * rs * 60, sag: r2(r.hand.y - r.y[r.tip], 4) });
@@ -176,7 +176,7 @@ if (!OLD) {
 
 // 2b. The model's rod held level: sag, and the first mode's frequency.
 {
-  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7 });
+  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false });
   r.hand.a = 0; layOut(r);
   const h = still({ ...r.hand });
   for (let f = 0; f < 300; f++) step(r, 1 / 60, h);
@@ -198,7 +198,7 @@ F.familyBase = versus(REF, REF);
   // Five rods: the model's stiffness profile scaled from a quarter to four times.
   for (const ei of [0.25, 0.5, 1, 2, 4]) {
     const runs = ei === 1 ? REF : family({ eiScale: ei });
-    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, eiScale: ei });
+    const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, eiScale: ei });
     r.hand.a = 0; layOut(r); for (let f = 0; f < 300; f++) step(r, 1 / 60, still({ ...r.hand }));
     rows.push({ eiScale: ei, sag: r2(r.hand.y - r.y[r.tip], 3), ...versus(runs, REF),
       pastLo: r2(q(runs.map((x) => x.past), 0.1)), pastHi: r2(q(runs.map((x) => x.past), 0.9)), pastMin: r2(Math.min(...runs.map((x) => x.past))), pastMax: r2(Math.max(...runs.map((x) => x.past))) });

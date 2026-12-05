@@ -1,7 +1,7 @@
 // The standard cast: the stroke the demo, the essay's figures and
 // scripts/figures.mjs all cast, for any length of line the sim carries.
-// It is the level cast (cast-3-level in src/casts.js: caster.js
-// REFERENCE_LEVEL) wherever a level cast was found that stays clean, and
+// It is the level cast (cast-4-level in src/casts.js: caster.js
+// REFERENCE_LEVEL_RUNNING) wherever a level cast was found that stays clean, and
 // another registered version elsewhere: STANDARD_PLAN says which plays at
 // which length, and why. The old keyframed cast is still stroke.js's
 // overheadCast, unchanged.
@@ -16,7 +16,7 @@
 //   for (let f = 0; f < 90; f++) step(rig, 1 / 60, () => rig.hand);
 //   const cast = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
 //   // step(rig, 1 / 60, cast.at) ... cast.stops.fwd is the forward stop.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL } from './caster.js?v=5255481533';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING } from './caster.js?v=d6df6c6442';
 import { overheadCast } from './stroke.js?v=b9c8dfa768';
 
 // The rig's rod angle at rest (rodline.js makeRig), for the scripted cast's start.
@@ -59,7 +59,7 @@ export const FALLBACK_BELOW = 5.25;
 // stop, and among those the cleaner forward loop.
 export const STANDARD_PLAN = [
   { below: FALLBACK_BELOW, id: 'cast-0-scripted', presets: null, why: 'too little line for any searched stroke to beat the scripted cast' },
-  { below: 10.500001, id: 'cast-3-level', presets: REFERENCE_LEVEL, why: 'the level cast, at its presets and interpolated between them' },
+  { below: 10.500001, id: 'cast-4-level', presets: REFERENCE_LEVEL_RUNNING, why: 'the level cast, at its presets and interpolated between them' },
   { below: Infinity, id: 'cast-2-high-back', presets: REFERENCE_HIGH_BACK, why: 'no level cast found that is turned over at power-on; this version has the most clearance after the stop' },
 ];
 const rowFor = (lineOut) => STANDARD_PLAN.find((r) => lineOut < r.below) ?? STANDARD_PLAN[STANDARD_PLAN.length - 1];
@@ -70,7 +70,7 @@ export const standardVersion = (lineOut = 9) => rowFor(Number.isFinite(lineOut) 
 // stroke) or 'old' (the scripted cast).
 export const standardKind = (lineOut = 9) => (rowFor(Number.isFinite(lineOut) ? lineOut : 9).presets ? 'reference' : 'old');
 // The lengths the standard version itself has presets for.
-export const STANDARD_LENGTHS = Object.keys(REFERENCE_LEVEL).map(Number).sort((a, b) => a - b);
+export const STANDARD_LENGTHS = Object.keys(REFERENCE_LEVEL_RUNNING).map(Number).sort((a, b) => a - b);
 
 // casterCast options for the standard cast at a length of line, or null where
 // the scripted cast is used instead.
@@ -108,4 +108,4 @@ export function oldCast(t0, hand, { lineOut = 9, power = 1, pauseAdd = 0 } = {})
 }
 
 // Presets by name, for the registry and anything that reads STANDARD_PLAN.
-export const PRESETS = { REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL };
+export const PRESETS = { REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING };

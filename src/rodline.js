@@ -70,18 +70,26 @@ export const DEFAULTS = {
   flyCdA: 4e-5, // m²
   waterDrag: 25, // 1/s, how hard the water holds line lying on it
   // The line hand. Stripping pulls line in through the guides; letting go
-  // lets the line in flight pull more out (shooting), against the inertia
-  // of the line set moving behind the tip and friction in the guides.
+  // lets the line in flight pull more out (shooting). The line between the
+  // hand and the tip-top is a body threaded through the guides (threadLine());
+  // LUMP_LINE_HAND selects the one-lump model instead.
   stripSpeed: 1.5, // m/s, reached in stripRamp seconds
   stripRamp: 0.08,
-  feedMass: 0.002, // kg: line between the reel and the tip, set moving by a shoot
-  guideFriction: 0.25, // share of tip tension lost in the guides
-  guideDrag: 0.02, // N
-  // Opt-in line-hand and running-line models (docs in feed() and threadLine()).
-  // At these defaults the line hand behaves as it always has.
   stripStop: 0, // s for a full-speed strip to come to rest when the hand holds; 0 = at once
-  releaseCarry: false, // true: line let go while it is being pulled in keeps moving until tension turns it round
-  runningLine: false, // true: the line from the line hand to the tip-top is a body threaded through the guides
+  releaseCarry: true, // line let go while it is being pulled in keeps moving until tension turns it round; false = it stops at once
+  runningLine: true, // the line from the line hand to the tip-top is a body threaded through the guides; false = one lump
+  // Two frictions the running line's shoot leaves at zero, because any value
+  // would be a guess and the haul's gain on the standard cast hangs on them:
+  // the pull at the tip-top after the forward stop is about 0.05 N, so 0.02 N
+  // of either turns a haul that lands 0.35 m farther (12 of 15 strokes) into
+  // one that lands short (node scripts/haul-study.mjs --friction-sweep).
+  // With both at zero the heavy belly outside the tip-top outweighs the thin
+  // running line inside, and a line let go on a still rod runs out.
+  guideStick: 0, // N to break a resting line loose in the guides when it is let go; about 0.03 holds a line hanging from a still rod
+  guideSlide: 0, // N of drag on a let-go line while it slides, whatever its tension
+  guideDrag: 0.02, // N
+  feedMass: 0.002, // kg
+  guideFriction: 0.25, // share of tip tension lost in the guides
   guideMu: 0.15, // friction coefficient, fly line on a guide ring (guessed)
   stripGuide: 0.75, // m from the butt to the stripping guide (typical; snapped to the nearest rod node)
   handLine: 0.5, // m of line between the stripping guide and the line hand (guessed)
@@ -90,6 +98,11 @@ export const DEFAULTS = {
   rodSubsteps: 16, // inner rod steps per line step (see step())
   tipLoad: 0, // N, a dead weight on the tip-top: only the rod bench uses it
 };
+
+// makeRig options for the lump line hand: one 2 g mass behind the tip-top and
+// a let-go that zeroes the feed. The sim page takes
+// it as ?linehand=lump.
+export const LUMP_LINE_HAND = { runningLine: false, releaseCarry: false };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -434,9 +447,8 @@ function checkRelease(rig) {
 // carried down the blank.
 //
 // Left out: stretch of the line inside the rod, the line's weight and
-// centrifugal pull along the rod, guides' own friction beyond the capstan
-// rule, the line hand's position (it rides with the rod hand, on the grip's
-// axis), tangles and line slap.
+// centrifugal pull along the rod, the line hand's position (it rides with the
+// rod hand, on the grip's axis), tangles and line slap.
 
 // Wrap angles and unit tangents along the path, from the stripping guide up.
 // Returns the total wrap; fills rig.runPhi[i] (turn at node i) for i = guide0..tip.
@@ -493,9 +505,11 @@ function shootThreaded(rig, h) {
   const v = rig.feedV;
   const dir = v < 0 ? -1 : 1; // at rest, try to move out
   const muShot = lineProps(o, lineOutOf(rig) + o.rodLength)[0];
-  // Tension at the hand end of the path: nothing holds a line that is moving
-  // in; loose line resists one that is moving out.
-  const R = dir > 0 ? muShot * (v * v + G * o.shotHang) : 0;
+  // Force at the hand end of the path: nothing holds a line that is moving
+  // in; loose line resists one that is moving out. guideStick is what it takes
+  // to break a resting line loose and guideSlide a drag once it slides (both
+  // zero by default: see DEFAULTS); otherwise only the capstan friction acts.
+  const R = dir > 0 ? muShot * (v * v + G * o.shotHang) + (v === 0 ? o.guideStick : o.guideSlide) : -o.guideSlide;
   // Tension is A + B * a going up the path; at the tip-top it must equal the
   // flying line's pull.
   let A = R;

@@ -26,7 +26,7 @@ import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
 import { makePanel } from './panel.js?v=57fa226697';
-import { makeFilmstrip } from './filmstrip.js?v=302e342d44';
+import { makeFilmstrip } from './filmstrip.js?v=31c895ef40';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;

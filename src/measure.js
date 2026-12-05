@@ -5,13 +5,13 @@
 // standard cast picks up with the tip at the water), the same 90 settling
 // frames, and then the stroke. Nothing is carried between casts. The rig's
 // physics are never changed here; the only rig fields written are the start
-// pose and the line hand (hold / strip / shoot and the strip speed, which is
-// how hard the caster's line hand pulls). `rig` options (the opt-in
-// running-line model) are passed through to makeRig when a caller asks.
+// pose and the line hand (hold / haul / shoot, and the speed the hand hauls
+// at). `rig` options (the other line-hand model, LUMP_LINE_HAND) are passed
+// through to makeRig when a caller asks.
 //
 // Frame: x forward, y up, metres; the hand rests at (0, 1.3).
 import { makeRig, step, layOut, lineOutOf, speed } from './rodline.js';
-import { castScript, lineHandFrom } from './faults.js';
+import { castScript, applyLineHand } from './faults.js';
 
 export const FRAME = 1 / 60;
 export const SETTLE_FRAMES = 90;
@@ -202,8 +202,7 @@ export function runCast(spec = {}, { lineHand = [], record = false, rig = {} } =
     return cat(t);
   };
 
-  for (const w of lineHand) if (w.speed) r.o.stripSpeed = w.speed;
-  const handAt = lineHandFrom(lineHand, stop);
+  const handAt = applyLineHand(r, lineHand, stop);
   const frames = [];
   const loops = [];
   let peakFly = 0, peakFlyBack = 0, minFlyX = Infinity, maxOut = 0, minOut = Infinity;

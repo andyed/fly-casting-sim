@@ -6,10 +6,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRig, step, layOut, lineOutOf } from '../src/rodline.js';
+import { makeRig, step, layOut, lineOutOf, LUMP_LINE_HAND } from '../src/rodline.js';
 import { standardCast, standardVersion } from '../src/standard.js';
 import { buildCast, STANDARD_ID } from '../src/casts.js';
-import { castScript, prepare, FAULTS, CLEAN, REFERENCE_CAST, STANDARD } from '../src/faults.js';
+import { castScript, prepare, FAULTS, CLEAN, REFERENCE_CAST, STANDARD, judge } from '../src/faults.js';
 import { runCast, hollowDepth, FRAME, SETTLE_FRAMES } from '../src/measure.js';
 
 const fault = (id) => FAULTS.find((f) => f.id === id);
@@ -195,9 +195,31 @@ test('underpowered: at 0.45 of the standard power the cast lands short', () => {
   assert.ok(f.line.flyX < clean.line.flyX - 2 && f.line.straight < 0.75, `fly lands ${f.line.flyX} m out, ${f.line.straight} straight`);
 });
 
-test('line hand (low confidence): early shoot collapses, late shoot shoots little, with both line models', () => {
+test('verdicts are what the committed numbers give: no written verdict can drift from faults/faults.json', () => {
+  const J = JSON.parse(readFileSync(new URL('../faults/faults.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(J.faults), FAULTS.map((f) => f.id));
+  assert.equal(J.standardCast.id, STANDARD, 'faults.json was generated against the standard cast');
+  for (const f of FAULTS) {
+    const d = J.faults[f.id];
+    assert.equal(judge(f.id, d), f.verdict, `${f.id}: the numbers give ${judge(f.id, d)}`);
+    assert.equal(d.verdict, f.verdict, `${f.id}: faults.json carries another verdict`);
+    assert.equal(d.pattern, f.pattern, `${f.id}: faults.json carries other wording; rerun scripts/faults.mjs`);
+  }
+});
+
+test('the well-timed haul adds distance on the default line hand, and an early one gives some back', () => {
+  const f = fault('haul-timing');
+  const shootOnly = runCast({}, { lineHand: fault('shoot-early').refLineHand });
+  const timed = runCast({}, { lineHand: f.refLineHand });
+  const early = runCast({}, { lineHand: f.windows(-0.55) });
+  assert.ok(timed.line.flyX > shootOnly.line.flyX + 0.3, `haul ${timed.line.flyX} vs shoot alone ${shootOnly.line.flyX} m`);
+  assert.ok(early.line.flyX < timed.line.flyX - 0.5, `early haul ${early.line.flyX} m`);
+  assert.ok(early.line.minOut < 8.8, 'the haul takes line in');
+});
+
+test('line hand (low confidence): early shoot collapses, late shoot shoots little, with both line-hand options', () => {
   const s = fault('shoot-early');
-  for (const rig of [{}, { runningLine: true }]) {
+  for (const rig of [{}, LUMP_LINE_HAND]) {
     const good = runCast({}, { lineHand: s.refLineHand, rig });
     const tooEarly = shown('shoot-early', rig);
     const tooLate = shown('shoot-late', rig);

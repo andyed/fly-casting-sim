@@ -9,21 +9,22 @@ import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { FAULTS, FAMILY, CLEAN, withStroke } from '../src/faults.js';
+import { FAULTS, FAMILY, CLEAN, withStroke, judge } from '../src/faults.js';
+import { LUMP_LINE_HAND } from '../src/rodline.js';
 import { standardVersion } from '../src/standard.js';
 import { runCast, flat } from '../src/measure.js';
 import { castScript } from '../src/faults.js';
 import { runBuilt } from '../src/caster-run.js';
 import { strobeSvg } from './strobe.mjs';
 
-const RUNNING = { runningLine: true }; // the opt-in running-line model (rodline.js)
+const LUMP = LUMP_LINE_HAND; // the other line-hand option: one lump of line behind the tip (rodline.js)
 const fault = (id) => FAULTS.find((f) => f.id === id);
 const strip = (res) => { const { rec, settled, ...rest } = res; return rest; };
 
 // A job names a cast; the worker rebuilds its spec from src/faults.js.
 //   { id, level, st, ref, rl }: fault id (null = the standard cast), severity
 //   level, family index (null = the plain stroke), ref: the fault's reference
-//   line hand instead of its own, rl: running-line model, std: the standard
+//   line hand instead of its own, rl: the lump line hand, std: the standard
 //   stroke for that length of line.
 function runJob(j) {
   const f = j.id ? fault(j.id) : null;
@@ -31,7 +32,7 @@ function runJob(j) {
   if (j.std != null) spec = { lineOut: j.std };
   if (j.st != null) spec = withStroke(spec, FAMILY[j.st]);
   const lineHand = !f ? [] : j.ref ? f.refLineHand ?? [] : f.windows(j.level);
-  const res = strip(runCast(spec, { lineHand, rig: j.rl ? RUNNING : {} }));
+  const res = strip(runCast(spec, { lineHand, rig: j.rl ? LUMP : {} }));
   Object.assign(res.back, backMeasures(spec, lineHand.length > 0));
   return res;
 }
@@ -166,7 +167,7 @@ if (drawOnly) {
     p.fam = fam(`${f.id}@${f.show}`, { id: f.id, level: f.show });
     p.ref = hasHand(f) ? fam(refKeyOf(f, false), { id: f.id, ref: true }) : fam('clean', { id: null });
     if (hasHand(f)) {
-      // The same fault and reference with the running-line model.
+      // The same fault and reference with the other line-hand option.
       p.famRl = fam(`${f.id}@${f.show}:rl`, { id: f.id, level: f.show, rl: true });
       p.refRl = fam(refKeyOf(f, true), { id: f.id, ref: true, rl: true });
       p.levelsRl = f.levels.map((v) => add(`${f.id}@${v}:rl`, { id: f.id, level: v, rl: true }));
@@ -178,7 +179,7 @@ if (drawOnly) {
   const get = (keys) => keys.map((k) => flat(R.get(k)));
   const cleanFam = get(FAMILY.map((_, i) => `clean#${i}`));
   J = {
-    note: 'All casts: makeRig({ lineOut: 9 }) with default rod, line and leader (the line-length fault changes lineOut only; runningLine blocks add the opt-in running-line model), laid out from the cast\'s own start pose, 90 settling frames, then the stroke. The reference is the sim\'s standard cast (src/standard.js). Lengths in cm or m as named, angles in degrees, times in seconds, tension in newtons, speeds in m/s. Family = 5 powers x 3 pause offsets, paired with the reference stroke by stroke.',
+    note: 'All casts: makeRig({ lineOut: 9 }) with default rod, line, leader and line hand (the line-length fault changes lineOut only; lumpLineHand blocks repeat a line-hand fault with the other line-hand option, one lump of line behind the tip), laid out from the cast\'s own start pose, 90 settling frames, then the stroke. The reference is the sim\'s standard cast (src/standard.js). Lengths in cm or m as named, angles in degrees, times in seconds, tension in newtons, speeds in m/s. Family = 5 powers x 3 pause offsets, paired with the reference stroke by stroke.',
     clean: R.get('clean'),
     // The same cast run first and last must give the same numbers: nothing carries over.
     cleanRepeatIdentical: JSON.stringify(R.get('clean')) === JSON.stringify(R.get('clean2')),
@@ -199,7 +200,7 @@ if (drawOnly) {
     });
     if (hasHand(f)) {
       d.referenceVsHold = versus(get(p.ref), cleanFam); // the well-timed line hand against no line hand at all
-      d.runningLine = {
+      d.lumpLineHand = {
         family: versus(get(p.famRl), get(p.refRl)),
         crossing: { fault: shapes(get(p.famRl)), reference: shapes(get(p.refRl)) },
         levels: f.levels.map((v, i) => ({ level: v, ...R.get(p.levelsRl[i]) })),
@@ -209,9 +210,21 @@ if (drawOnly) {
   }
   writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
 }
+// The verdict each fault's numbers give (src/faults.js judge). A written
+// verdict that disagrees stops the run unless FAULTS_DRAFT is set.
+const disagree = [];
+for (const f of FAULTS) {
+  const v = judge(f.id, J.faults[f.id]);
+  J.faults[f.id].verdictFromNumbers = v;
+  if (v !== f.verdict) disagree.push(`${f.id}: written ${f.verdict}, numbers give ${v}`);
+}
+if (disagree.length) {
+  console.error(`verdicts disagree with the numbers:\n  ${disagree.join('\n  ')}`);
+  if (!process.env.FAULTS_DRAFT) process.exit(1);
+}
 // Text comes from src/faults.js, so a draw-only run picks up edits to it.
 for (const f of FAULTS) Object.assign(J.faults[f.id], { title: f.title, motion: f.motion, pattern: f.pattern, verdict: f.verdict, castVersion: f.castVersion ?? null });
-if (drawOnly) writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
+writeFileSync(new URL('faults.json', OUT), JSON.stringify(J, null, 1));
 
 // The casts the figures draw, recorded here (they repeat casts already measured).
 const cleanRec = runCast({}, { record: true });
@@ -372,7 +385,7 @@ function figure({ f, shown, refRec, refIsClean }) {
   const lv = `${f.show}${f.unit ?? ''}`;
   let s = '';
   s += text(20, 32, `${f.title}`, { size: 22, bold: true });
-  s += text(20, 58, `Shown: ${f.param} = ${lv}${f.confidence === 'low' ? '. Low confidence: the line hand model is crude.' : ''}`, { size: 15 });
+  s += text(20, 58, `Shown: ${f.param} = ${lv}${f.confidence === 'low' ? '. Low confidence: guide friction is a guess.' : ''}`, { size: 15 });
   const pw = 400, ph = 300, top = 76;
   const view = strokeView([refRec.rec, shown.rec], pw, ph);
   s += strokePanel(refRec, 20, top, pw, ph, `${RefName}: forward stroke`, 'c1', view);
@@ -507,7 +520,7 @@ const page = `<!doctype html>
 <body>
 <div class="masthead">
   <a class="brand" href="../">casting model</a>
-  <nav aria-label="Site"><a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Try the cast</a><a href="../essay/">Essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+  <nav aria-label="Site"><a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../reference/">Reference</a><a href="../changelog/">Changelog</a><a href="../">Try the cast</a><a href="../essay/">Essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
 </div>
 <main id="main">
   <header class="title">
@@ -530,7 +543,7 @@ ${openFaults.map(card).join('\n')}
   </div></section>` : ''}
 </main>
 <footer>
-  <a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../">Cast it yourself</a><a href="../essay/">Read the essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
+  <a href="./videos.html">The faults on video</a><a href="../casts/">Cast versions</a><a href="../controls/">Controls</a><a href="../reference/">Reference</a><a href="../changelog/">Changelog</a><a href="../">Cast it yourself</a><a href="../essay/">Read the essay</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>
 </footer>
 </body>
 </html>
@@ -546,7 +559,7 @@ console.log('standard cast:', J.standardCast.note);
 console.log('standard cast family:', ['line.tailCm', 'tip.dipCm', 'line.straight', 'line.loopHeightCm', 'back.unrollAtPower', 'back.clear', 'back.clearAfterStop', 'back.sink', 'back.launchDeg', 'back.fwdLaunchDeg', 'back.leadS', 'rod.counterflexCm', 'line.rodLegWaveCm'].map((k) => `${k} ${J.cleanFamily[k].ref} [${J.cleanFamily[k].refMin},${J.cleanFamily[k].refMax}]`).join(' | '));
 for (const [id, d] of Object.entries(J.faults)) {
   console.log(row(id, d.family, d.crossing));
-  if (d.runningLine) console.log(row(`${id} (running line)`, d.runningLine.family, d.runningLine.crossing));
+  if (d.lumpLineHand) console.log(row(`${id} (lump line hand)`, d.lumpLineHand.family, d.lumpLineHand.crossing));
   if (d.referenceVsHold) console.log(row(`${id} ref vs hold`, d.referenceVsHold));
 }
 }

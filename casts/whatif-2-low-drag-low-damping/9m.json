@@ -8,7 +8,7 @@
   "rodDamping": 0.002
  },
  "generated": {
-  "commit": "023f403"
+  "commit": "39b6f3b"
  },
  "figure": {
   "file": "9m.svg",
@@ -155,7 +155,8 @@
    "n": 15,
    "published": {
     "about": 0.23,
-    "source": "Ekander, reference cast against a measured stroke, 12.5 m of line"
+    "kind": "simulated",
+    "source": "Ekander's 50 ft overhead reference cast, a simulation (a stroke set to match a benchmark), 12.5 m of line"
    }
   },
   "halfCycle": {
@@ -171,7 +172,8 @@
      1.1,
      1.3
     ],
-    "source": "Ekander reference cast (1.10 s) and the range used in the search"
+    "kind": "band",
+    "source": "Ekander's simulated reference cast (1.10 s) and the range used in the search"
    }
   },
   "tipSpeedAtRsp": {
@@ -187,7 +189,8 @@
      22,
      26
     ],
-    "source": "Løvoll and Borger, 500 fps, 9 ft 5-weights, 10 m of line"
+    "kind": "measured",
+    "source": "Løvoll and Borger, filmed at 500 fps, 9 ft 5-weights, 10 m of line"
    }
   },
   "rotPeak": {
@@ -203,7 +206,8 @@
      310,
      410
     ],
-    "source": "Ekander (310), Løvoll (380), Anderson, Perkins and Richards (about 390 for this line)"
+    "kind": "band",
+    "source": "From Ekander's simulated reference cast (310) to the search's cap (410); measured inside it: Løvoll and Borger, filmed (380); Anderson, Perkins and Richards, rate gyro (about 390 for this line)"
    }
   },
   "rotPeakBeforeRsp": {
@@ -219,7 +223,8 @@
      0.117,
      0.159
     ],
-    "source": "Løvoll and Borger"
+    "kind": "measured",
+    "source": "Løvoll and Borger, filmed"
    }
   },
   "bendBeforeRsp": {
@@ -235,7 +240,8 @@
      0.072,
      0.093
     ],
-    "source": "Løvoll and Borger"
+    "kind": "measured",
+    "source": "Løvoll and Borger, filmed"
    }
   },
   "counterAfterRsp": {
@@ -251,7 +257,8 @@
      0.048,
      0.06
     ],
-    "source": "Løvoll and Borger"
+    "kind": "measured",
+    "source": "Løvoll and Borger, filmed"
    }
   },
   "tailEarlyCm": {

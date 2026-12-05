@@ -25,17 +25,22 @@ const DEG = 180 / Math.PI;
 export const FAMILY15 = [];
 for (const pm of [0.85, 0.92, 1, 1.08, 1.15]) for (const pauseAdd of [-0.08, 0, 0.08]) FAMILY15.push({ pm, pauseAdd });
 
-// Published measurements the timing is set beside (notes on each are in the
-// search script, scripts/backcast-search.mjs, and the page).
+// Published values the timing is set beside (notes on each are in the search
+// script, scripts/backcast-search.mjs, and the page). `kind` keeps three
+// things apart: 'measured' is from filmed or gyro-instrumented casts,
+// 'simulated' is from Ekander's 50 ft overhead reference cast (a simulated
+// stroke set to match a benchmark), and 'band' is a range whose ends are not
+// both measurements. The page prints 'measured' in its own column.
 export const PUBLISHED = {
-  strokeLeadsTurnover: { about: 0.23, source: 'Ekander, reference cast against a measured stroke, 12.5 m of line' },
-  halfCycle: { range: [1.1, 1.3], source: 'Ekander reference cast (1.10 s) and the range used in the search' },
-  tipSpeedAtRsp: { range: [22, 26], source: 'Løvoll and Borger, 500 fps, 9 ft 5-weights, 10 m of line' },
-  rotPeak: { range: [310, 410], source: 'Ekander (310), Løvoll (380), Anderson, Perkins and Richards (about 390 for this line)' },
-  rotPeakBeforeRsp: { range: [0.117, 0.159], source: 'Løvoll and Borger' },
-  bendBeforeRsp: { range: [0.072, 0.093], source: 'Løvoll and Borger' },
-  counterAfterRsp: { range: [0.048, 0.06], source: 'Løvoll and Borger' },
+  strokeLeadsTurnover: { about: 0.23, kind: 'simulated', source: 'Ekander\'s 50 ft overhead reference cast, a simulation (a stroke set to match a benchmark), 12.5 m of line' },
+  halfCycle: { range: [1.1, 1.3], kind: 'band', source: 'Ekander\'s simulated reference cast (1.10 s) and the range used in the search' },
+  tipSpeedAtRsp: { range: [22, 26], kind: 'measured', source: 'Løvoll and Borger, filmed at 500 fps, 9 ft 5-weights, 10 m of line' },
+  rotPeak: { range: [310, 410], kind: 'band', source: 'From Ekander\'s simulated reference cast (310) to the search\'s cap (410); measured inside it: Løvoll and Borger, filmed (380); Anderson, Perkins and Richards, rate gyro (about 390 for this line)' },
+  rotPeakBeforeRsp: { range: [0.117, 0.159], kind: 'measured', source: 'Løvoll and Borger, filmed' },
+  bendBeforeRsp: { range: [0.072, 0.093], kind: 'measured', source: 'Løvoll and Borger, filmed' },
+  counterAfterRsp: { range: [0.048, 0.06], kind: 'measured', source: 'Løvoll and Borger, filmed' },
 };
+export const KIND_LABEL = { measured: 'Measured cast', simulated: 'Simulation', band: 'Band, not a measurement' };
 
 // [key in runBuilt's result, label, unit, decimals]
 export const MEASURES = [
@@ -175,7 +180,10 @@ function sourceLink(pin, file, fn) {
 export function page(manifest, records, pin) {
   const P = PALETTE;
   const fmt = (v, d) => (v == null ? 'n/a' : Number(v).toFixed(d));
-  const pub = (k, d) => { const p = PUBLISHED[k]; return !p ? '' : p.range ? `${fmt(p.range[0], d)} to ${fmt(p.range[1], d)}` : `about ${fmt(p.about, d)}`; };
+  // A published value for one of the two columns: measured casts, or
+  // simulations and bands.
+  const pubValue = (p, d) => (p.range ? `${fmt(p.range[0], d)} to ${fmt(p.range[1], d)}` : `about ${fmt(p.about, d)}`);
+  const pub = (k, d, measured) => { const p = PUBLISHED[k]; return !p || (p.kind === 'measured') !== measured ? '' : pubValue(p, d); };
   const plays = (id) => {
     const out = [];
     let from = 0;
@@ -251,9 +259,9 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="lengths" aria-label="${esc(c.id)}: figures, records and the sim by line length"><a href="${c.id}/${lm(L0)}.svg">Open the ${L0} m figure full size</a><a href="../?cast=${c.id}&amp;line=${L0}">Play it in the sim</a>${c.lengths.map((L) => `<a href="${c.id}/${lm(L)}.svg">${L} m figure</a><a href="${c.id}/${lm(L)}.json">${L} m numbers</a>`).join('')}</div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="${esc(c.id)} measures at ${L0} m; scrolls sideways on a narrow screen">
     <table>
-      <thead><tr><th>At ${L0} m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Published</th></tr></thead>
+      <thead><tr><th>At ${L0} m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
-${MEASURES.map(([k, label, unit, d]) => { const m = rec.measures[k]; return `        <tr><td>${esc(label)}${unit ? `, ${esc(unit)}` : ''}</td><td class="n">${fmt(m.plain, d)}</td><td class="n">${m.min == null ? 'n/a' : `${fmt(m.min, d)} to ${fmt(m.max, d)}`}</td><td class="n">${pub(k, d)}</td></tr>`; }).join('\n')}
+${MEASURES.map(([k, label, unit, d]) => { const m = rec.measures[k]; return `        <tr><td>${esc(label)}${unit ? `, ${esc(unit)}` : ''}</td><td class="n">${fmt(m.plain, d)}</td><td class="n">${m.min == null ? 'n/a' : `${fmt(m.min, d)} to ${fmt(m.max, d)}`}</td><td class="n">${pub(k, d, true)}</td><td class="n">${pub(k, d, false)}</td></tr>`; }).join('\n')}
       </tbody>
     </table>
     </div>
@@ -269,6 +277,18 @@ ${EVENTS.map(([k, label, unit, d, p]) => { const m = rec.events[k]; const their 
 `;
   }
   h += `
+  <section id="published">
+    <h2>Where the published values come from</h2>
+    <p class="muted">Measured values are from filmed or gyro-instrumented casts. Ekander's 50 ft overhead reference cast is a simulation, a stroke set to match a benchmark, and its values are not measurements.</p>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="Published values by kind and source; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>Measure</th><th class="n">Value</th><th>Kind</th><th>Source</th></tr></thead>
+      <tbody>
+${MEASURES.filter(([k]) => PUBLISHED[k]).map(([k, label, unit, d]) => `        <tr><td>${esc(label)}${unit ? `, ${esc(unit)}` : ''}</td><td class="n">${pubValue(PUBLISHED[k], d)}</td><td>${esc(KIND_LABEL[PUBLISHED[k].kind])}</td><td>${esc(PUBLISHED[k].source)}</td></tr>`).join('\n')}
+      </tbody>
+    </table>
+    </div>
+  </section>
   <section id="measured">
     <h2>The measured casts the events are set beside</h2>
     <p class="muted">${esc(LOVOLL)}. Times are from rod-straight (RSP); tip speeds are whole m/s in the source. Chord and butt-rate values come from their Figure 1, one cast; their chord is measured from the handle, the model's from the hand, so chords are compared as a share of the straight rod. ILS here is computed from the grip's path alone.</p>

@@ -74,7 +74,7 @@ All are off by default, and off in every essay figure. With them off the sim's l
 | `handLine` = 0.5 m | Line between the stripping guide and the line hand | guessed |
 | `shotHang` = 1.0 m | Loose line hanging below the hand, lifted as it shoots | guessed |
 
-Left out of the running line: stretch inside the rod, the line's weight and centrifugal pull along the rod, the line hand's own position (it rides on the grip's axis), tangles and line slap. `scripts/haul-study.mjs` compares the two line models on cast-0-scripted.
+Left out of the running line: stretch inside the rod, the line's weight and centrifugal pull along the rod, the line hand's own position (it rides on the grip's axis), tangles and line slap. `scripts/haul-study.mjs` compares the two line models on the standard cast, or on another registered version with `--cast=<id>`.
 
 ## Numbers
 
@@ -109,7 +109,7 @@ Status words: **measured** (taken from a measurement of the real thing), **deriv
 
 ## The rod on a bench
 
-Ekander measured a 9 ft 5-weight (ELN 5.0) on a bench: held level by the handle, weights hung from the tip-top ([willmanco.se, Verification fly rod](https://www.willmanco.se/verif_rod.htm)). `scripts/rod-bench.mjs` puts the model's rods on the same bench, at the sim's own solver settings (a 1/60 s frame and the default substeps; with one constraint pass per substep the rod is slightly softer than a fully converged one, and this is the rod a caster sees).
+Ekander measured a 9 ft 5-weight (ELN 5.0) on a bench: held level by the handle, weights hung from the tip-top ([willmanco.se, Verification fly rod](https://www.willmanco.se/verif_rod.htm)). `scripts/rod-bench.mjs` puts the model's rods on the same bench, at the sim's own solver settings (a 1/60 s frame and the default substeps; at these the damping term makes the rod slightly softer than its written stiffness, and this is the rod a caster sees).
 
 | | Measured | Tube rod | Fitted rod |
 |---|---|---|---|

@@ -17,7 +17,7 @@
 // ?cast=cast-0-scripted is the old keyframed overhead cast, ?cast=v1 the first
 // searched one. A what-if version brings its own physics with it.
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=3a1ddc359d';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=9e03e9d9f5';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';

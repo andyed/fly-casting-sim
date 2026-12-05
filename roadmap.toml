@@ -403,3 +403,23 @@ done_when = [
   { id = "strip", text = "The tension strip spans the line's reach and has a labelled colour key and distance ticks." },
   { id = "phone", text = "On a phone in portrait the cast fills a usable share of the screen." },
 ]
+
+[item.film-strip]
+title = "A film strip of each cast's key moments, in a panel that can be resized and switched between tension and pictures"
+kind = "feature"
+asked = "Andy, 2026-12-05: “for the visual could we create a film strip of key moments in each cast and flow them through... make the visualziation panel scalable and configurable -- so hide show tension vs rendering pic”"
+relates = ["sim-ui", "cast-versions"]
+notes = """
+The sim's lower panel shows line tension over time. This adds a second view of the same cast:
+small pictures of the rod and line at its key moments (back stop, back cast straight, peak
+rotation, deepest bend, rod-straight, counterflex, loop in flight, turnover, touchdown), filling
+in as the cast reaches each one. The panel's height is adjustable and each view can be shown
+or hidden, so a phone in portrait can give the scene more room. Touches src/main.js, which the
+sim-ui item also works in.
+"""
+done_when = [
+  { id = "moments", text = "Key moments are detected from the cast as it runs, for the demo and for casts made by hand, and each is drawn as a labelled frame." },
+  { id = "panel", text = "The tension view and the film strip can each be shown or hidden and the panel resized, and the choice persists." },
+  { id = "phone", text = "On a phone in portrait the controls stay put, targets are at least 44 px and the scene gains height when a view is hidden." },
+]
+

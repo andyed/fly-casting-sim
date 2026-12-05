@@ -58,6 +58,8 @@ done_when = [
 [item.fault-gallery]
 title = "Common casting faults, each showing the flawed motion and the line pattern it makes, on a page of videos"
 kind = "feature"
+phase = "m1"
+rank = 10
 asked = "Andy, 2026-12-04: “one key todo: model common failure patterns illustrating both the flaws in human motion and line pattern … use the sim params as test case”, then “an html page with videos of such”"
 notes = """
 Each fault changes only the caster's motion or line hand against the sim's default rig and
@@ -75,6 +77,8 @@ done_when = [
 [item.caster-grip]
 title = "A caster's hand with its own path: pickup from the water, late rotation, travel that grows with the line"
 kind = "feature"
+phase = "m1"
+rank = 20
 asked = "Andy, 2026-12-04, on finding the caster is one point with a position and an angle: “all of the constraints of how humans move their arms are not baked in at all. So we'll go fix that.”"
 notes = """
 The scripted cast keyframes rotation and hand travel on one timing curve, ends every move at
@@ -100,7 +104,8 @@ A rerun of the fifteen strokes found that easing the haul off leaves the 1.3 m l
 that builds to the stop halves it; starting the shoot as the haul ends nearly removes it; no
 haul adds distance. About 0.2 m of the loss is line pulled in and not shot back, and 1.1 m is a
 less straight layout. The line hand's speed drops to zero in one substep on a change of state,
-and the line behind the tip is one 2 g lump. New behaviour is opt-in until Andy decides the
+and the line behind the tip is one 2 g lump. Placement (Andy, 2026-12-04, “Recommended is
+good”): M1 only if a haul comes out right; unplaced until that result is in. New behaviour is opt-in until Andy decides the
 default, because the essay's figures depend on the current one.
 """
 done_when = [
@@ -113,6 +118,8 @@ done_when = [
 [item.rod-ringing]
 title = "Find why the rod's counterflex barely changes with stroke power, and how its ringing compares with a real rod"
 kind = "experiment"
+phase = "m1"
+rank = 40
 asked = "Andy, 2026-12-04: “how do you recommend we improve the sim?”. Claude's recommendation, after a casting instructor called the sim's counterflex “pretty extreme”."
 notes = """
 On a 9 m cast the tip loads 124 cm and counterflexes 67 cm. Across stroke power 0.5 to 1.4 the
@@ -128,6 +135,8 @@ done_when = [
 [item.sim-page]
 title = "Smooth slow motion and a demo that starts from the same state every time"
 kind = "fix"
+phase = "m1"
+rank = 30
 asked = "Andy, 2026-12-04: “There's a slow mode button on here, but it's not working right”, and on the demo: “I didn't realize it was changing. I'll have to go figure out what it's doing there.”"
 done_when = [
   { id = "slow", text = "In slow motion the picture moves on nearly every frame, with the physics step unchanged." },

@@ -336,6 +336,31 @@ function fitWorld() {
 }
 let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, sideBottom: 0, stripBottom: 0, dpr: 1 };
 
+// A short touch viewport gives the cast the entire area above the hand controls.
+const compactCast = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+const pagesButton = document.getElementById('pages');
+const pages = document.getElementById('foot');
+function showPages(open) {
+  pages.hidden = compactCast.matches && !open;
+  pagesButton.setAttribute('aria-expanded', String(open));
+}
+function applyLayout() {
+  document.documentElement.classList.toggle('cast-landscape', compactCast.matches);
+  showPages(false);
+  resize();
+}
+pagesButton.addEventListener('click', () => showPages(pages.hidden));
+document.addEventListener('pointerdown', e => {
+  if (compactCast.matches && !pages.hidden && !pages.contains(e.target) && !pagesButton.contains(e.target)) showPages(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && compactCast.matches && !pages.hidden) {
+    showPages(false);
+    pagesButton.focus();
+  }
+});
+compactCast.addEventListener('change', applyLayout);
+
 // Layout, top to bottom: side view, tension strip, control band (its own
 // band, measured, so buttons never cover the scene). Landscape: the side view takes
 // most of the height. Portrait: the scene is width-bound, so the side view sits
@@ -352,12 +377,12 @@ function resize() {
   const H = WORLD.y1 - WORLD.y0;
   // The control band's height, measured (it wraps to two rows on a phone).
   const band = document.getElementById('controls').getBoundingClientRect();
-  const avail = Math.min(h - 64, band.top - 8);
+  const avail = compactCast.matches ? band.top - 4 : Math.min(h - 64, band.top - 8);
   let s, sideTop, sideHt;
   if (w >= h) {
     sideTop = 0;
-    sideHt = avail * 0.72;
-    s = Math.min(w / W, sideHt / H);
+    sideHt = compactCast.matches ? avail : avail * 0.72;
+    s = Math.min((compactCast.matches ? band.width : w) / W, sideHt / H);
   } else {
     s = w / W;
     sideTop = 150; // below the readout
@@ -366,7 +391,7 @@ function resize() {
   const sideBottom = sideTop + sideHt;
   view = {
     s,
-    ox: (w - s * W) / 2 - s * WORLD.x0,
+    ox: (compactCast.matches ? band.left + band.width / 2 : w / 2) - s * (WORLD.x0 + W / 2),
     oy: sideBottom + s * WORLD.y0, // water at the bottom of the side view
     w,
     h,
@@ -493,6 +518,8 @@ function draw(loopNode) {
     ctx.lineTo(sx(x[k + 1]), sy(y[k + 1]));
     ctx.stroke();
   }
+
+  if (compactCast.matches) return;
 
   // Tension strip: x = position along the line from rod tip (left) to fly
   // (right); time runs down, newest at top. Only the line's own reach is
@@ -761,7 +788,7 @@ addEventListener('blur', () => {
 });
 
 addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || e.target === pagesButton || pages.contains(e.target)) return;
   const rodKeys = { ArrowLeft: 'back', ArrowRight: 'forward', ArrowDown: 'down' };
   if (rodKeys[e.code]) {
     e.preventDefault();
@@ -816,6 +843,7 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
 window.__cast = probe;
 
 addEventListener('resize', resize);
-resize();
+new ResizeObserver(resize).observe(document.getElementById('controls'));
+applyLayout();
 reset();
 requestAnimationFrame(frame);

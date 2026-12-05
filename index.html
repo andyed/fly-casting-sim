@@ -69,6 +69,23 @@
     #foot a { color: var(--accent); text-decoration: none; padding: 6px 0; }
     /* Thumb-sized on touch screens. */
     @media (hover: none), (pointer: coarse) { #foot a { padding: 0; min-height: 44px; display: inline-flex; align-items: center; } }
+    #pages, #foot[hidden] { display: none; }
+    .cast-landscape #read { display: none; }
+    .cast-landscape #controls {
+      left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+      bottom: max(4px, env(safe-area-inset-bottom)); gap: 4px 8px;
+    }
+    .cast-landscape .hands { flex: 0 1 auto; gap: 8px; }
+    .cast-landscape .session { margin-left: auto; }
+    .cast-landscape .group { gap: 4px; }
+    .cast-landscape button { padding-inline: 8px; justify-content: center; }
+    .cast-landscape #pages { display: inline-flex; color: var(--accent); }
+    .cast-landscape #foot {
+      position: absolute; bottom: calc(100% + 4px); right: 0; max-width: 100%; box-sizing: border-box;
+      justify-content: flex-start; gap: 0 4px; padding: 4px;
+      background: var(--raised); border-radius: 7px;
+    }
+    .cast-landscape #foot a { padding-inline: 8px; }
     #foot a:hover, #foot a:focus-visible { text-decoration: underline; }
   </style>
 </head>
@@ -91,6 +108,7 @@
       <button id="demo" title="Watch an overhead cast with a shoot">▶ Demo <kbd>D</kbd></button>
       <button id="slow" aria-pressed="false" title="Quarter speed">Slow-mo <kbd>S</kbd></button>
       <button id="reset" aria-label="Reset the line" title="Lay the line back out">↺ <kbd>R</kbd></button>
+      <button id="pages" aria-expanded="false" aria-controls="foot">Pages</button>
     </div>
     <nav id="foot" aria-label="Pages">
       <a href="./essay/">Essay</a>
@@ -102,6 +120,6 @@
       <a href="https://github.com/andyed/fly-casting-sim">GitHub</a>
     </nav>
   </div>
-  <script type="module" src="./src/main.js?v=de051ae745"></script>
+  <script type="module" src="./src/main.js?v=1cf73a6303"></script>
 </body>
 </html>

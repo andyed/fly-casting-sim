@@ -376,3 +376,22 @@ done_when = [
   { id = "linked", text = "Linked from the sim." },
 ]
 
+
+[item.sim-ui]
+title = "A sim page whose controls match the cast: a visible casting arc, a strip sized to the line, aligned readouts"
+kind = "feature"
+asked = "Andy, 2026-12-05: “we have a kick ass fly cast mode, but a crappy sim UI”"
+relates = ["controls-page", "sim-page"]
+notes = """
+Branch feat/sim-ui. The drag-to-cast had no signifier; an arc around the grip shows the rod's
+swing with the 11 and 1 o'clock stops and a bead at the rod's angle. The tension strip drew
+23 m of columns for 9 m of line and had no colour key; it now spans the line's reach, with a
+0.01–3 N key and metre ticks from the tip. Readouts align in columns. The arrow-key hint row
+became Back / Fwd / Down buttons. Open: on a phone in portrait the scene is still only about
+120 px tall, because the view is fixed at 29.5 m wide.
+"""
+done_when = [
+  { id = "affordance", text = "The rod's swing is drawn at the grip and responds to the drag and the stroke keys." },
+  { id = "strip", text = "The tension strip spans the line's reach and has a labelled colour key and distance ticks." },
+  { id = "phone", text = "On a phone in portrait the cast fills a usable share of the screen." },
+]

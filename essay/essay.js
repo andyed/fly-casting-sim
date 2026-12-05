@@ -263,7 +263,8 @@ class CastFigure {
   }
 }
 
-const shootWindow = (d) => (s) => (s > d && s < d + 0.3 ? 'shoot' : 'hold');
+// Let go d seconds after the forward stop, for len seconds.
+const shootWindow = (d, len = 0.3) => (s) => (s > d && s < d + len ? 'shoot' : 'hold');
 const landed = (res) => `Fly landed <b>${fmt(res.past)} m</b> past the tip · line and leader <b>${pct(res.straight)}</b> straight`;
 
 function setupFigures(F) {
@@ -273,7 +274,8 @@ function setupFigures(F) {
   new CastFigure(q('w-hero'), {
     rig: () => ({}),
     world: { ...WORLD, x1: 17.5 },
-    lineHand: shootWindow(0.1),
+    // As the sim's Demo: let go 0.1 to 0.3 s after the stop.
+    lineHand: shootWindow(0.1, 0.2),
     loop: true,
     done: (res) => `Line out after the shoot: <b>${fmt(res.out)} m</b> · fly landed <b>${fmt(res.past)} m</b> past the tip`,
   });
@@ -611,7 +613,7 @@ function setupCharts(F) {
         x: { min: -0.12, max: 0.42, ticks: [-0.1, 0, 0.1, 0.2, 0.3, 0.4], ticksNarrow: [-0.1, 0, 0.2, 0.4], fmt: (v) => (v === 0 ? 'stop' : `${signed(v, 1)} s`), label: 'let go, from the forward stop' },
         y: { min: -12, max: 2, ticks: [-12, -9, -6, -3, 0], fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} m`, label: 'fly lands farther than with no shoot' },
         // The two let-go times with a mean gain (the caption says so; the band is too narrow for a label).
-        shade: { x0: 0.05, x1: 0.1 },
+        shade: { x0: 0.1, x1: 0.15 },
         bars: rows.map((r) => ({ x: r.delay, lo: r.diffLo, hi: r.diffHi })),
         series: [{ pts: rows.map((r) => [r.delay, r.diff]), cls: 's-main', dots: true }],
         notes: [{ x: -0.1, y: rows[0].diff, dx: 12, dy: -10, text: 'collapsed' }],

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeRig, layOut, step, findLoop, speed, lineOutOf } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
-import { casterCast, REFERENCE_LEVEL, REFERENCE_HIGH_BACK } from '../src/caster.js';
+import { casterCast, REFERENCE_LEVEL_RUNNING as REFERENCE_LEVEL, REFERENCE_HIGH_BACK } from '../src/caster.js';
 import { runCaster } from '../src/caster-run.js';
 import { standardCast, standardStart, standardOptions, standardKind, standardVersion, oldCast, FALLBACK_BELOW, STANDARD_LENGTHS, STANDARD_PLAN } from '../src/standard.js';
 
@@ -57,7 +57,7 @@ test('standard cast at 9 m is the level stroke, with power as a multiplier and t
   const a = standardCast(1, hand, { lineOut: 9 });
   const b = casterCast(1, hand, REFERENCE_LEVEL[9]);
   assert.equal(a.kind, 'reference');
-  assert.equal(a.id, 'cast-3-level');
+  assert.equal(a.id, 'cast-4-level');
   assert.equal(a.end, b.end);
   assert.deepEqual(a.stops, b.stops);
   for (let t = 0.9; t < a.end + 0.2; t += 0.013) assert.deepEqual(a.at(t), b.at(t));
@@ -96,7 +96,7 @@ test('standard cast: the line goes back, a loop runs out along it, it lays out s
 // Clearance is the lowest any part of the line, leader or fly more than 0.5 m
 // behind the caster gets (src/caster-run.js): from the back stop to the
 // forward stop, and after the stop while the fly leg comes through. Measured
-// (casts/cast-3-level/9m.json): clearance 1.94 to 2.85 m and 1.07 to 1.58 m,
+// (casts/cast-4-level/9m.json): clearance 1.94 to 2.85 m and 1.07 to 1.58 m,
 // back cast launched 12.5 to 13.6 degrees up, 12 to 16 degrees off a straight
 // line with the forward cast, tail 0 to 8 cm, layout 0.94, tip 21.5 to 22.6 m/s
 // at rod-straight, peak rotation 293 to 333 deg/s, half cycle 1.22 to 1.43 s.
@@ -128,8 +128,8 @@ test('standard cast is deterministic: two runs from scratch give the same landin
 
 test('line length: which version plays where, presets at their own lengths, interpolation between', () => {
   assert.deepEqual(STANDARD_LENGTHS, [6, 6.75, 7.5, 9, 10.5]);
-  assert.deepEqual(STANDARD_PLAN.map((r) => [r.below, r.id]), [[FALLBACK_BELOW, 'cast-0-scripted'], [10.500001, 'cast-3-level'], [Infinity, 'cast-2-high-back']]);
-  for (const [L, id] of [[3, 'cast-0-scripted'], [5.25, 'cast-3-level'], [6, 'cast-3-level'], [9, 'cast-3-level'], [10.5, 'cast-3-level'], [10.6, 'cast-2-high-back'], [12, 'cast-2-high-back'], [18, 'cast-2-high-back']]) {
+  assert.deepEqual(STANDARD_PLAN.map((r) => [r.below, r.id]), [[FALLBACK_BELOW, 'cast-0-scripted'], [10.500001, 'cast-4-level'], [Infinity, 'cast-2-high-back']]);
+  for (const [L, id] of [[3, 'cast-0-scripted'], [5.25, 'cast-4-level'], [6, 'cast-4-level'], [9, 'cast-4-level'], [10.5, 'cast-4-level'], [10.6, 'cast-2-high-back'], [12, 'cast-2-high-back'], [18, 'cast-2-high-back']]) {
     assert.equal(standardVersion(L), id, `${L} m`);
   }
   for (const L of STANDARD_LENGTHS) {

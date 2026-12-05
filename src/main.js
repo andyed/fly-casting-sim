@@ -23,8 +23,8 @@
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
-import { standardCast, standardStart } from './standard.js?v=fa8e84b5db';
-import { castById, buildCast, castStart } from './casts.js?v=64806873f2';
+import { standardCast, standardStart } from './standard.js?v=08160074f9';
+import { castById, buildCast, castStart } from './casts.js?v=19f1780a69';
 import { makePanel } from './panel.js?v=57fa226697';
 import { makeFilmstrip } from './filmstrip.js?v=76efb7a379';
 

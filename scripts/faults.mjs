@@ -3,6 +3,13 @@
 // Deterministic: fixed 1/60 s frames, no wall clock, no randomness.
 //   node scripts/faults.mjs  ->  faults/faults.json, faults/svg/*.svg, faults/index.html
 // Takes a few minutes (about 450 casts).
+//
+// PENDING RE-BASE. The sim's standard cast is now the clean reference stroke
+// (src/standard.js). The faults here are still departures from the OLD
+// keyframed stroke (stroke.js overheadCast), and "clean" and "the reference"
+// in this file mean that old cast, which itself tails by about 94 cm. They
+// are to be rewritten as departures from the standard cast; until then this
+// file, scripts/faults.mjs and their tests run against the old cast as before.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { FAULTS, FAMILY, CLEAN, withStroke } from '../src/faults.js';
 import { runCast, flat } from '../src/measure.js';

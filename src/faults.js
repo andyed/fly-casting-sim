@@ -1,6 +1,13 @@
 // Casting faults: a stroke builder with more freedom than overheadCast, and a
 // set of common faults written as changes to the caster's motion or line hand.
 //
+// PENDING RE-BASE. The sim's standard cast is now the clean reference stroke
+// (src/standard.js). The faults here are still departures from the OLD
+// keyframed stroke (stroke.js overheadCast), and "clean" and "the reference"
+// in this file mean that old cast, which itself tails by about 94 cm. They
+// are to be rewritten as departures from the standard cast; until then this
+// file, scripts/faults.mjs and their tests run against the old cast as before.
+//
 // overheadCast (stroke.js) moves rotation and hand travel on one timing curve
 // and ends every move at zero speed. A fault needs them apart: where in the
 // stroke the speed peaks, how far the stops are, whether the rod drifts in

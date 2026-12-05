@@ -52,7 +52,7 @@ test('reference page: the rig as discretised (nodes, masses, joint stiffness)', 
 // cycle (half cycles 2 to 7). Stepped at 1/240 s frames so the tip is sampled
 // finely; `substeps: 12` then gives the step every cast uses (1/60 s over 48).
 function freeDecay(grams, opts = {}) {
-  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, tipLoad: (grams / 1000) * 9.81, ...opts });
+  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, tipLoad: (grams / 1000) * 9.81, ...opts });
   r.hand.a = 0;
   layOut(r);
   const h = () => r.hand;

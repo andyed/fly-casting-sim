@@ -43,7 +43,7 @@ const held = (h) => () => ({ x: h.x, y: h.y, a: h.a });
 export const AS_CAST = { secs: 14, dt: 1 / 60 };
 export const CONVERGED = { secs: 12, dt: 1 / 120, rodSubsteps: 64 };
 function settle(opts, g, { secs = 12, dt = 1 / 120, rodSubsteps, rodDamping = 0.012 } = {}) {
-  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, tipLoad: (g / 1000) * 9.81, rodDamping, ...opts, ...(rodSubsteps ? { rodSubsteps } : {}) });
+  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, tipLoad: (g / 1000) * 9.81, rodDamping, ...opts, ...(rodSubsteps ? { rodSubsteps } : {}) });
   r.hand.a = 0;
   layOut(r);
   const h = held(r.hand);
@@ -64,7 +64,7 @@ function settle(opts, g, { secs = 12, dt = 1 / 120, rodSubsteps, rodDamping = 0.
 
 // First clamped mode: flick the tip, count zero crossings.
 function firstMode(opts) {
-  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, ...opts });
+  const r = makeRig({ lineOut: 0.15, leader: 0.15, flyMass: 1e-7, runningLine: false, ...opts });
   r.hand.a = 0;
   layOut(r);
   const h = held(r.hand);

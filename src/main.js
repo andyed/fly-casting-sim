@@ -21,7 +21,7 @@
 // (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?v=9e03e9d9f5';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=76970c7595';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
@@ -33,6 +33,9 @@ const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18,
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
 const rodName = ['tube', 'ekander'].includes(params.get('rod')) ? params.get('rod') : 'ekander';
+// The line between the line hand and the tip-top is threaded through the
+// guides; ?linehand=lump casts with the one-lump model instead (docs/models.md).
+const lineHandOpts = params.get('linehand') === 'lump' ? LUMP_LINE_HAND : {};
 // Demo's cast: the standard cast, or with ?cast=<id> a registered version by
 // its id or alias (an unknown id plays the standard cast).
 const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
@@ -114,7 +117,7 @@ const laidOut = new Map();
 function freshRig(pose = null) {
   const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
   if (!laidOut.has(key)) {
-    const r = makeRig({ lineOut, rod: rodName, ...(demoEntry ? demoEntry.physics : {}) });
+    const r = makeRig({ lineOut, rod: rodName, ...lineHandOpts, ...(demoEntry ? demoEntry.physics : {}) });
     if (pose) {
       r.hand = { x: pose.x, y: pose.y, a: pose.a };
       layOut(r);

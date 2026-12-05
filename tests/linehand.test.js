@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRig, step, lineOutOf, lineProps, rodBend, DEFAULTS } from '../src/rodline.js';
+import { makeRig, step, lineOutOf, lineProps, rodBend, DEFAULTS, LUMP_LINE_HAND } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
 
 const still = (h) => () => ({ x: h.x, y: h.y, a: h.a });
@@ -32,22 +32,24 @@ function castWith(opts, setup, frame, each) {
   return { r, stop, out, past: r.x[r.n - 1] - r.x[r.tip], straight: (r.x[r.n - 1] - r.x[r.tip]) / (out + r.o.leader) };
 }
 
-// The line-hand options were built and measured on the old overhead cast; its
-// published numbers are essay/figures-old-cast.json (figures.mjs --cast=old)
-// now that essay/figures.json holds the standard cast's.
-test('defaults: the new options are off and the old cast\'s published base cast comes out the same', () => {
-  assert.equal(DEFAULTS.stripStop, 0);
-  assert.equal(DEFAULTS.releaseCarry, false);
-  assert.equal(DEFAULTS.runningLine, false);
+// These tests cast the old overhead cast; its published numbers are
+// essay/figures-old-cast.json (figures.mjs --cast=old). essay/figures.json
+// holds the standard cast's.
+test('defaults: the line hand is the running line, the lump is an option, and the old cast\'s published base cast comes out the same', () => {
+  assert.equal(DEFAULTS.runningLine, true);
+  assert.equal(DEFAULTS.releaseCarry, true);
+  assert.ok(DEFAULTS.stripStop > 0);
+  assert.deepEqual(LUMP_LINE_HAND, { runningLine: false, stripStop: 0, releaseCarry: false });
+  assert.equal(makeRig(LUMP_LINE_HAND).gFx, null);
   const shipped = JSON.parse(readFileSync(new URL('../essay/figures-old-cast.json', import.meta.url), 'utf8')).base;
   const c = castWith({});
-  assert.equal(c.r.gFx, null);
+  assert.ok(c.r.gFx instanceof Float64Array);
   assert.equal(Number(c.past.toFixed(2)), shipped.past);
   assert.equal(Number(c.out.toFixed(2)), shipped.out);
 });
 
 test('fresh rigs start from the same state', () => {
-  for (const opts of [{}, { runningLine: true }]) {
+  for (const opts of [{}, LUMP_LINE_HAND]) {
     const a = settled(opts).r;
     const b = settled(opts).r;
     assert.equal(a.n, b.n);
@@ -139,14 +141,14 @@ test('release at rod-straight: fires just after the forward stop, as the rod unb
 
 test('releaseCarry: line let go mid-haul keeps its inward speed until tension turns it round', () => {
   const run = (releaseCarry) => {
-    const { r, h0 } = settled({ stripSpeed: 3, releaseCarry });
+    const { r, h0 } = settled({ ...LUMP_LINE_HAND, stripSpeed: 3, releaseCarry });
     r.lineHand = 'strip';
     for (let f = 0; f < 12; f++) step(r, 1 / 60, still(h0));
     r.lineHand = 'shoot';
     step(r, 1 / 60 / r.o.substeps / 1, still(h0)); // a short frame: 48 line steps of 7 microseconds
     return r;
   };
-  assert.ok(run(false).feedV >= 0, 'default: stopped at once');
+  assert.ok(run(false).feedV >= 0, 'lump, no carry: stopped at once');
   const r = run(true);
   assert.ok(r.feedV < -2, `still moving in, ${r.feedV.toFixed(2)} m/s`);
   const h0 = { ...r.hand };
@@ -155,7 +157,7 @@ test('releaseCarry: line let go mid-haul keeps its inward speed until tension tu
 });
 
 test('running line: its mass rides on the rod between the stripping guide and the tip', () => {
-  const a = makeRig({ lineOut: 10 });
+  const a = makeRig({ lineOut: 10, runningLine: false });
   const b = makeRig({ lineOut: 10, runningLine: true });
   assert.ok(b.guide0 >= 2 && b.guide0 < b.tip);
   let butt = 0;

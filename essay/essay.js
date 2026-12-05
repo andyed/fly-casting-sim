@@ -725,9 +725,34 @@ function setupLever(Lv) {
   }
 }
 
-Promise.all([fetch('figures.json').then((r) => r.json()), fetch('lever.json').then((r) => r.json())])
-  .then(([F, Lv]) => {
+// ---- section 2: tension at the loop against mu v^2 (loop-tension.json, scripts/loop-tension.mjs)
+function setupLoopTension(LT) {
+  const S = LT.base.series; // [t after the forward stop, T at the loop, mu v^2, v, sqrt(T/mu), distance out]
+  const top = Math.ceil((Math.max(...S.map((p) => Math.max(p[1], p[2]))) * 1.15) / 0.04) * 0.04;
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += 0.04) ticks.push(Number(v.toFixed(2)));
+  addChart(document.getElementById('c-looptension'), (W) =>
+    xy(W, {
+      aria: 'Tension at the loop and the line’s mass per metre times the feed speed squared, against time after the forward stop',
+      x: { min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], ticksNarrow: [0, 0.5, 1], fmt: (v) => `${v} s`, label: 'time after the forward stop' },
+      y: { min: 0, max: top, ticks, fmt: (v) => v.toFixed(2), label: 'tension at the loop, N' },
+      series: [
+        { pts: S.map((p) => [p[0], p[2]]), cls: 's-off' },
+        { pts: S.map((p) => [p[0], p[1]]), cls: 's-main' },
+      ],
+      notes: [
+        // In the clear band above the curves' dip.
+        { x: 0.62, y: top * 0.9, anchor: 'middle', text: 'solid: the model' },
+        { x: 0.62, y: top * 0.9, dy: 20, anchor: 'middle', text: 'dashed: μv²' },
+      ],
+    }),
+  );
+}
+
+Promise.all([fetch('figures.json').then((r) => r.json()), fetch('lever.json').then((r) => r.json()), fetch('loop-tension.json').then((r) => r.json())])
+  .then(([F, Lv, LT]) => {
     setupLever(Lv);
+    setupLoopTension(LT);
     setupCharts(F);
     setupFigures(F);
   });

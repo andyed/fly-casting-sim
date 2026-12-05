@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Loop Is a Wave · Inside the Math of a Fly Cast</title>
+<title>The Loop Acts Like a Wave · Inside the Math of a Fly Cast</title>
 <meta name="description" content="A fly cast throws the line, not the fly, and the loop rolls out at about half the fly leg's speed. A working model of the overhead cast, with live figures.">
 <!-- The copy at mindbendingpixels.com is the canonical one; the GitHub Pages
      copy of this file points there too. -->
 <link rel="canonical" href="https://mindbendingpixels.com/fly-casting/essay/">
 <meta name="author" content="Andy Edmonds">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The Loop Is a Wave","description":"A fly cast throws the line, not the fly, and the loop rolls out at about half the fly leg's speed. A working model of the overhead cast, with live figures.","url":"https://mindbendingpixels.com/fly-casting/essay/","mainEntityOfPage":"https://mindbendingpixels.com/fly-casting/essay/","image":"https://mindbendingpixels.com/fly-casting/essay/og-card.jpg","datePublished":"2026-12-04","author":{"@type":"Person","name":"Andy Edmonds"},"publisher":{"@type":"Organization","name":"Mind Bending Pixels","url":"https://mindbendingpixels.com/"},"license":"https://creativecommons.org/licenses/by/4.0/","isBasedOn":"https://github.com/andyed/fly-casting-sim"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"The Loop Acts Like a Wave","description":"A fly cast throws the line, not the fly, and the loop rolls out at about half the fly leg's speed. A working model of the overhead cast, with live figures.","url":"https://mindbendingpixels.com/fly-casting/essay/","mainEntityOfPage":"https://mindbendingpixels.com/fly-casting/essay/","image":"https://mindbendingpixels.com/fly-casting/essay/og-card.jpg","datePublished":"2026-12-04","author":{"@type":"Person","name":"Andy Edmonds"},"publisher":{"@type":"Organization","name":"Mind Bending Pixels","url":"https://mindbendingpixels.com/"},"license":"https://creativecommons.org/licenses/by/4.0/","isBasedOn":"https://github.com/andyed/fly-casting-sim"}</script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Mind Bending Pixels">
-<meta property="og:title" content="The Loop Is a Wave">
+<meta property="og:title" content="The Loop Acts Like a Wave">
 <meta property="og:description" content="A fly cast throws the line, not the fly, and the loop rolls out at about half the fly leg's speed. A working model of the overhead cast, with live figures.">
 <meta property="og:url" content="https://mindbendingpixels.com/fly-casting/essay/">
 <meta property="og:image" content="https://mindbendingpixels.com/fly-casting/essay/og-card.jpg">
@@ -189,7 +189,7 @@
   <header class="title" data-water="tea">
     <div class="prose">
       <p class="kicker">Inside the Math · Fly casting</p>
-      <h1>The Loop Is a Wave</h1>
+      <h1>The Loop Acts Like a Wave</h1>
       <p class="lede">A fly weighs about a tenth of a gram, far too little to throw. A fly caster throws the line instead, and the fly rides out on the end of it. The line leaves the rod as a loop, and the loop rolls out along the line like a wave running down a rope.</p>
     </div>
     <figure class="wide">
@@ -294,7 +294,10 @@ return running line                     // 0.35 g/m</code></pre>
       <div class="story">
         <p class="drop">Stop the rod and the line stops at the tip, but the part already moving keeps going. The line splits into two legs: a lower one running out from the rod tip, nearly still in the air, and an upper one carrying the fly forward. The bend that joins them is the loop.</p>
         <p>The loop is not a piece of line. At each moment a little more of the moving leg reaches the bend, turns around it and stops. A tank tread does the same: its top runs forward, its bottom lies still on the ground, and the fold at the front moves at half the top’s speed. In one cast of the model the loop runs at a median 0.51 of the fly leg’s speed in the second after the forward stop (the middle half of the frames run from 0.48 to 0.57), and over that whole second it covers 0.54 of the distance the fly leg does. Both are near the half the geometry predicts.</p>
-        <p>Tension carries the loop, but the tension is not the slow part. Pull on a line and its whole length feels it almost at once, because stretch runs through a fly line at hundreds of metres a second. In the strip under the cast below, tension along the line scrolls past with time, and whole columns brighten together. The white marks are the loop, walking out along the line at the bend’s own, far slower speed.</p>
+        <!-- 0.95, 0.86 to 1.00, 0.92 to 0.97, 0.77 and 0.56 s: essay/loop-tension.json, written by scripts/loop-tension.mjs. -->
+        <p>The tank tread is geometry. It holds for any line that does not stretch, whatever the forces on it, so the half follows from the shape and does not test the model’s dynamics. The dynamics enter through the tension. Line with a mass of <i>μ</i> per metre feeds through the bend at a speed <i>v</i>, which is half the fly leg’s speed when the rod leg is still, and turning that line around takes a tension at the loop of <i>T</i> = <i>μv</i>². A transverse wave on a string under tension <i>T</i> travels at √(<i>T</i>/<i>μ</i>), and for that tension the wave speed is <i>v</i>. The loop therefore travels along the line at exactly the transverse wave speed for the tension it carries. That is the sense in which the loop acts like a wave.</p>
+        <p>The dynamic check is whether the model’s tension at the loop equals <i>μv</i>². Across the fifteen strokes the model’s tension there is 0.95 of <i>μv</i>² (the median of all frames; the middle half run from 0.86 to 1.00, and the fifteen strokes’ own medians from 0.92 to 0.97). On the plain stroke the two agree early and late in the loop’s travel, and in the middle the tension falls to 0.77 of <i>μv</i>², 0.56 s after the forward stop. The relation is for a steady loop in still air with no drag. The model’s loop is slowing against air drag, so some difference is expected, and we have not worked out how much.</p>
+        <p>In the strip under the cast below, tension along the line scrolls past with time, and whole columns brighten together: tension rises and falls along the whole line within one frame. The white marks are the loop, walking out along the line at its own, far slower speed.</p>
       </div>
     </div>
     <figure class="wide">
@@ -312,14 +315,17 @@ return running line                     // 0.35 g/m</code></pre>
     <figure class="wide">
       <div class="kymo-wrap"><canvas id="c-kymo" aria-label="Tension along the line through a whole cast, with the loop's position"></canvas></div>
       <div class="tkey" id="k-tension"></div>
-      <figcaption><b>Figure 2b.</b> One whole cast: time from the start of the cast runs left to right, distance out from the rod tip runs up, colour is tension. Tension changes along the whole line together, so it shows as upright bands. The white trace is the loop walking out along the line after each stop, and its slope is the loop’s speed; the dashed line from the forward stop (at 2.3 s) climbs at half the fly leg’s median speed, for comparison.</figcaption>
+      <figcaption><b>Figure 2b.</b> One whole cast: time from the start of the cast runs left to right, distance out from the rod tip runs up, colour is tension. Tension rises and falls along the whole line within one frame of the model (1/60 s), so it shows as upright bands. The white trace is the loop walking out along the line after each stop, and its slope is the loop’s speed; the dashed line from the forward stop (at 2.3 s) climbs at half the fly leg’s median speed, for comparison.</figcaption>
     </figure>
     <details class="math">
       <summary><span class="m-label">The math</span><span class="m-what">Why half, and how fast a bend travels</span></summary>
       <div class="prose">
         <p>Take a line that doesn’t stretch, with the fly leg moving at <i>v</i> and the rod leg still. For the loop to move forward one metre, one metre of the fly leg has to come round the bend and lie down in the rod leg, which takes two metres of the fly leg’s travel. So the loop moves at <i>v</i>/2. <a href="https://doi.org/10.1119/1.14425">Spolek (1986)</a> analysed the line in flight, and <a href="https://doi.org/10.1119/1.16191">Robson (1990)</a> modelled it as a chain of lumped masses, the kind of line this model has.</p>
         <p class="eq"><i>v</i><sub>loop</sub> = ½ <i>v</i><sub>fly leg</sub> &nbsp;&nbsp;&nbsp; <i>c</i> = √(<i>T</i> / <i>μ</i>)</p>
-        <p>A bend travels along a line under tension <i>T</i> with mass per metre <i>μ</i> at speed <i>c</i>. In the second after the forward stop the model’s line carries mostly 0.045 to 0.11 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 7 to 10 m/s; the loop itself moves at 7 to 11.5 m/s. Stretch travels at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line and leader in about 0.02 s, which is why the tension map’s bands stand upright. <a href="https://doi.org/10.1006/jsvi.2001.4180">Gatti-Bono &amp; Perkins (2002)</a> wrote the equations of motion for a tapered fly line; in 2003 they compared numerical and analytical solutions for the cast, and in 2004 they checked a coupled rod-and-line model against experiments.</p>
+        <p>A bend travels along a line under tension <i>T</i> with mass per metre <i>μ</i> at speed <i>c</i>. In the second after the forward stop the model’s line carries mostly 0.045 to 0.11 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 7 to 10 m/s; the loop itself moves at 7 to 11.5 m/s. The upright bands in the tension map show only that tension evens out along the line faster than the map can resolve. The solver spreads tension along the whole line within one of its steps, so the map cannot show a wave of stretch. In a real line stretch travels at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line and leader in about 0.02 s, which is about one frame. <a href="https://doi.org/10.1006/jsvi.2001.4180">Gatti-Bono &amp; Perkins (2002)</a> wrote the equations of motion for a tapered fly line; in 2003 they compared numerical and analytical solutions for the cast, and in 2004 they checked a coupled rod-and-line model against experiments.</p>
+        <p>The tension that turns the line follows from momentum. In the loop’s own frame line enters the bend at <i>v</i> and leaves at <i>v</i> the other way, so each second a mass <i>μv</i> has its velocity changed by 2<i>v</i>. The two legs pull on the bend with 2<i>T</i> between them, and 2<i>T</i> = 2<i>μv</i>². The line is tapered, so <i>μ</i> is taken where the loop is. <code>scripts/loop-tension.mjs</code> reads the tension in the four segments about the nose of the loop and takes <i>v</i> as half the difference in velocity between the two legs, 0.6 m either side of the nose.</p>
+        <figure><div class="chart-host" id="c-looptension"></div>
+          <figcaption><b>Figure 2d.</b> Tension at the loop through its travel on the plain stroke. Solid: the model’s tension in the segments at the nose of the loop. Dashed: <i>μv</i>², from the line’s mass per metre there and the speed at which line feeds through the bend. Across the fifteen strokes the median ratio of the two is 0.95.</figcaption></figure>
         <figure><div class="chart-host" id="c-ratio"></div>
           <figcaption><b>Figure 2c.</b> The loop’s speed divided by the fly leg’s mean horizontal speed, frame by frame after the forward stop, against one half. The model finds the loop at a node of its chain, and the nodes are 15 cm apart, so the ratio is coarse from one frame to the next: most frames sit near 0.5, with jumps up to about 0.9 and down to about 0.2. The median is 0.51 and the mean 0.54.</figcaption></figure>
       </div>
@@ -517,6 +523,6 @@ substep(rig, h, tip, rig.n - 1); // the line, tip as anchor</code></pre>
 <footer>
   A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="../controls/">Controls</a>. <a href="../casts/">Cast versions</a>. <a href="../reference/">Technical reference</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
 </footer>
-<script type="module" src="./essay.js?v=6d6a819756"></script>
+<script type="module" src="./essay.js?v=8988f5ee02"></script>
 </body>
 </html>

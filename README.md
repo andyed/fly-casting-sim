@@ -4,14 +4,14 @@ A side-view simulation of a fly cast: a bending 9 ft rod, a weight-forward 5-wei
 
 It runs in the browser on a 2D canvas, with no dependencies and no build step.
 
-**Read the essay: [The Loop Is a Wave](https://mindbendingpixels.com/fly-casting/essay/)** · **[Cast it in your browser](https://mindbendingpixels.com/fly-casting/)**
+**Read the essay: [The Loop Acts Like a Wave](https://mindbendingpixels.com/fly-casting/essay/)** · **[Cast it in your browser](https://mindbendingpixels.com/fly-casting/)**
 
 [![The same rod and line model in a 3D river: an overhead cast, a shoal bass that takes the fly and jumps twice, then the bass landed and released](media/river-scene.gif)](media/river-scene.mp4)
 
 The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint River at Flat Shoals. The rod, line, fly and fight run on this sim's model; the caster, the fish and the river bed are posed or generated. [As video, 720p](media/river-scene.mp4).
 
 - **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line, or watch the standard cast.
-- **The essay** (`essay/`): *The Loop Is a Wave*, five results from the model with live figures, each marked as physics or as a choice we made. Its figures run the same code as the sim.
+- **The essay** (`essay/`): *The Loop Acts Like a Wave*, five results from the model with live figures, each marked as physics or as a choice we made. Its figures run the same code as the sim.
 - **The model notes** (`docs/models.md`): the published models it draws on, the standard cast, a table of parameters marked measured, derived or guessed, a comparison with published timing, and a list of what the model gets wrong.
 - **The cast versions** (`casts/`): every cast the model ships, each with a strobe figure and a record of its measures; `src/casts.js` is the registry.
 - **The controls page** (`controls/`): how to cast the sim by hand.
@@ -113,6 +113,7 @@ npm run figures                        # the standard cast -> essay/figures.json
 node scripts/figures.mjs --cast=<id>   # any cast version -> essay/figures-cast-<n>.json (cast-0-scripted: figures-old-cast.json)
 node scripts/casts.mjs                 # every version's strobe figure and record -> casts/
 node scripts/lever.mjs                 # section 3's event table and curves -> essay/lever.json
+node scripts/loop-tension.mjs          # section 2's tension at the loop against mu v^2 -> essay/loop-tension.json
 node scripts/check-numbers.mjs         # the numbers quoted in the essay, the model notes and this file, against all of the above
 node scripts/figures-compare.mjs A B   # the essay's quoted numbers for two figures files, side by side
 ```

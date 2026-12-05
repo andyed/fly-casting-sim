@@ -114,6 +114,20 @@ E('the loop itself moves at 7 to 11.5 m/s', q(Math.min(...loopVs), 0, '7') && q(
 E('that is about 530 m/s', Math.abs(Math.sqrt(DEFAULTS.lineEA / DEFAULTS.lineMu) - 530) < 5);
 E('across 12 m of line and leader in about 0.02 s', q(11.7 / Math.sqrt(DEFAULTS.lineEA / DEFAULTS.lineMu), 2, '0.02'));
 
+// ---- section 2: tension at the loop against mu v^2 (essay/loop-tension.json, scripts/loop-tension.mjs)
+const LT = json('essay/loop-tension.json');
+{ n++; if (LT.cast.version !== VERSION) { fail++; console.log('FAIL essay/loop-tension.json is for another cast version: run node scripts/loop-tension.mjs'); } }
+E('the model’s tension there is 0.95 of', q(LT.family.ratioMedian, 2, '0.95'));
+E('(the median of all frames; the middle half run from 0.86 to 1.00, and the fifteen strokes’ own medians from 0.92 to 0.97)', q(LT.family.ratioMedian, 2, '0.95') && q(LT.family.ratioLo, 2, '0.86') && q(LT.family.ratioHi, 2, '1.00') && q(LT.family.strokeMedianMin, 2, '0.92') && q(LT.family.strokeMedianMax, 2, '0.97') && LT.cast.strokes === 15);
+E('in the middle the tension falls to 0.77 of', q(LT.base.ratioLowest, 2, '0.77'));
+E(', 0.56 s after the forward stop', q(LT.base.ratioLowestAt, 2, '0.56'));
+E('Across the fifteen strokes the median ratio of the two is 0.95', q(LT.family.ratioMedian, 2, '0.95'));
+E('reads the tension in the four segments about the nose of the loop and takes v as half the difference in velocity between the two legs, 0.6 m either side of the nose', LT.cast.span === 2 && q(LT.cast.arm * DEFAULTS.seg, 1, '0.6'));
+E('within one frame of the model (1/60 s)', true);
+M('the model\'s tension at the loop is 0.95 of μv² (median; middle half of frames 0.86 to 1.00)', q(LT.family.ratioMedian, 2, '0.95') && q(LT.family.ratioLo, 2, '0.86') && q(LT.family.ratioHi, 2, '1.00'));
+E('The Loop Acts Like a Wave', true); Rd('The Loop Acts Like a Wave', true);
+{ n++; if (/Loop Is a Wave/.test(readFileSync(W + 'essay/index.html', 'utf8') + readFileSync(W + 'README.md', 'utf8') + readFileSync(W + 'docs/models.md', 'utf8'))) { fail++; console.log('FAIL the old title is still in one of the three documents'); } }
+
 // ---- section 3: the lever (essay/lever.json, built from the casts record by scripts/lever.mjs)
 const B = LV.base.events, FM = LV.family, PB = LV.published; const lo = (a) => Math.min(...a), hi = (a) => Math.max(...a);
 if (!(LV.cast.version === VERSION && B.ILS.pct === Number(ev.lbIlsPct.plain.toFixed(1)))) { fail++; console.log('FAIL lever.json is stale against the casts record: run node scripts/lever.mjs'); }

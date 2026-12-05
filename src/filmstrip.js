@@ -23,6 +23,12 @@
 // scene, which keeps running underneath. Selecting it again, Escape, the
 // "Back to live" button or a new cast lets go.
 //
+// The rod tip's path through the cast is kept here too, from the start of the
+// cast's back stroke, because it belongs to the same cast as the pictures: the
+// live scene draws it, a held moment draws it marked at its instant, and each
+// rod picture draws it up to its own instant. Its shape is the instructor's
+// diagnostic (a straight path, a tight loop; a dome, a wide one; a dip, a tail).
+//
 // Nothing here writes to the rig.
 import { drawScene, lineColor } from './scene.js?v=afd0df5e1e';
 import { makeMoments, MOMENTS } from './moments.js?v=d0cd31acbe';
@@ -35,6 +41,8 @@ const ROD_SPAN = 4.9; // m of height in a rod picture: water to above a vertical
 const ROD_W = 108; // px, also the widest label
 const TEXT = 54; // px of the strip's height that is not picture: padding, label, time, scrollbar
 const MINUS = '−';
+const PATH_MAX = 900; // tip points kept for one cast: 15 s, past any cast's length
+const PATH_DIM = '#6f7378'; // the path ahead of a held instant: 4:1 on --bg, a graphic, not text
 
 const fmt = (dt, plus) => `${plus || dt > 0.004 ? '+' : dt < -0.004 ? MINUS : ''}${Math.abs(dt).toFixed(2)} s`;
 
@@ -48,6 +56,7 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   let frames = []; // { id, t, value, snap, el, canvas, fl, ft }
   let held = null;
   let thumbH = 0;
+  let path = []; // the current cast's rod-tip path: { t, x, y }, oldest first
   const cost = { on: false, ms: 0, steps: 0, overlayMs: 0, draws: 0 };
 
   const none = document.createElement('span');
@@ -70,7 +79,8 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     ring.y.set(rig.y.subarray(0, n), o);
     ring.tension.set(rig.tension.subarray(0, n), o);
     ring.segDia.set(rig.segDia.subarray(0, n), o);
-    ring.meta[head] = { t: rig.time, n, tip: rig.tip, hx: rig.hand.x, hy: rig.hand.y, ha: rig.hand.a };
+    ring.meta[head] = { t: rig.time, n, tip: rig.tip, hx: rig.hand.x, hy: rig.hand.y, ha: rig.hand.a,
+      tx: rig.x[rig.tip], ty: rig.y[rig.tip] };
     head = (head + 1) % RING;
     if (count < RING) count++;
   }
@@ -120,9 +130,15 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     const t0 = cost.on ? performance.now() : 0;
     keep(rig);
     const events = det.step(rig);
+    let fresh = false;
     for (const e of events) {
-      if (e.id === 'cast') clear();
+      if (e.id === 'cast') { clear(); startPath(e.t); fresh = true; }
       else add(e);
+    }
+    // A new cast's path was rebuilt from the ring, this step included.
+    if (!fresh && path.length) {
+      path.push({ t: rig.time, x: rig.x[rig.tip], y: rig.y[rig.tip] });
+      if (path.length > PATH_MAX) path.shift();
     }
     if (cost.on) { cost.ms += performance.now() - t0; cost.steps++; }
   }
@@ -132,9 +148,36 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   // pictures are of a line that is no longer there.
   function reset() {
     clear();
+    path = [];
     det.reset();
     count = 0;
     head = 0;
+  }
+
+  // The cast is known a little after its back stroke starts (the start is found
+  // looking back), so its path begins from the ring's copies since then.
+  function startPath(t0) {
+    path = [];
+    for (let k = count - 1; k >= 0; k--) {
+      const m = ring.meta[(head - 1 - k + RING) % RING];
+      if (m.t >= t0 - 1e-9) path.push({ t: m.t, x: m.tx, y: m.ty });
+    }
+  }
+
+  // The path as a polyline in a view's pixels, points from i0 up to (not
+  // including) i1.
+  function trace(ctx, sx, sy, i0, i1) {
+    if (i1 - i0 < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(sx(path[i0].x), sy(path[i0].y));
+    for (let i = i0 + 1; i < i1; i++) ctx.lineTo(sx(path[i].x), sy(path[i].y));
+    ctx.stroke();
+  }
+  // Index of the first path point after time t.
+  function after(t) {
+    let i = 0;
+    while (i < path.length && path[i].t <= t + 1e-9) i++;
+    return i;
   }
 
   // ---- the strip ---------------------------------------------------------------
@@ -228,7 +271,17 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
       s = Math.min(vw / (hi - lo + 1.2), (vh - water) / (top + 0.4));
       cx = (lo + hi) / 2;
     }
-    drawScene(ctx, s0, { s, ox: vw / 2 - s * cx, oy: vh - water, w: vw, h: vh }, { bg: '#0e1218' });
+    const ox = vw / 2 - s * cx;
+    const oy = vh - water;
+    drawScene(ctx, s0, { s, ox, oy, w: vw, h: vh }, { bg: '#0e1218' });
+    if (f.kind === 'rod') {
+      // The tip's path up to this instant; grey, as in the scene, so it is not
+      // read as line (high-tension line is cream). It ends at the drawn tip.
+      ctx.strokeStyle = '#9aa0a6';
+      ctx.lineWidth = 0.9;
+      ctx.lineJoin = 'round';
+      trace(ctx, (v) => ox + v * s, (v) => oy - v * s, 0, after(s0.time));
+    }
   }
 
   function resize() {
@@ -323,6 +376,19 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
       ctx.arc(sx(x[loopNode]), sy(y[loopNode]), 10, 0, Math.PI * 2);
       ctx.stroke();
     }
+    // The tip's path through the whole cast: solid up to this instant, dim after
+    // it, so the held rod sits at the point where the two meet.
+    const cut = after(held.snap.time);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = PATH_DIM;
+    ctx.lineWidth = 2;
+    trace(ctx, sx, sy, Math.max(0, cut - 1), path.length);
+    ctx.strokeStyle = '#0a0a0f';
+    ctx.lineWidth = 5.5;
+    trace(ctx, sx, sy, 0, cut);
+    ctx.strokeStyle = '#e6e4d2';
+    ctx.lineWidth = 2.5;
+    trace(ctx, sx, sy, 0, cut);
     // Rod: the accent underneath marks it as the held one, not the live rod.
     for (const [col, extra] of [['#7fd3e3', 4], ['#e6e4d2', 0]]) {
       ctx.strokeStyle = col;
@@ -351,6 +417,7 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   return {
     tap, step, reset, overlay, hold, release, nudge, cost,
     get held() { return held ? held.snap : null; },
+    get path() { return path; },
     get heldFrame() { return held; },
     get frames() { return frames.map((f) => ({ id: f.id, label: f.label, t: f.t, rel: f.rel, time: f.ft.textContent, value: f.value })); },
     get phase() { return det.phase; },

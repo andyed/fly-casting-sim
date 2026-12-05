@@ -505,6 +505,22 @@ function draw(loopNode) {
   // The trail holds whole sim steps; its newest point is ahead of the drawn
   // rod, so the path ends at the drawn tip instead.
   const nowTip = { t: pose.t, x: x[tip], y: y[tip] };
+  // Under it, the whole path of the latest cast (src/filmstrip.js keeps it,
+  // from the start of the back stroke), in grey, so it stays to be read after
+  // the bright second has faded. It too ends at the drawn tip.
+  const path = film.path;
+  let pe = path.length;
+  while (pe > 0 && path[pe - 1].t >= pose.t) pe--;
+  if (pe > 1) {
+    ctx.strokeStyle = '#6f7378'; // 4:1 on --bg: a graphic, not text
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx(path[0].x), sy(path[0].y));
+    for (let k = 1; k < pe; k++) ctx.lineTo(sx(path[k].x), sy(path[k].y));
+    ctx.lineTo(sx(nowTip.x), sy(nowTip.y));
+    ctx.stroke();
+  }
   let ends = tipTrail.length;
   while (ends > 0 && tipTrail[ends - 1].t >= pose.t) ends--;
   for (let k = 1; k <= ends; k++) {

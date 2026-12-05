@@ -261,7 +261,7 @@ Rd('From 5.25 to 10.5 m it is the level cast (cast-3-level)', VERSION === 'cast-
   const { readdirSync } = await import('node:fs');
   const files = readdirSync(W + 'tests').filter((x) => x.endsWith('.test.js'));
   const tests = files.reduce((a, x) => a + (readFileSync(W + 'tests/' + x, 'utf8').match(/^test\(/gm) || []).length, 0);
-  Rd('Sixty-nine tests in eight files', tests === 69 && files.length === 8);
+  Rd('Seventy-one tests in nine files', tests === 71 && files.length === 9);
 }
 
 

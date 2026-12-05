@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's new · Fly casting sim</title>
+<meta name="description" content="What has been added to the fly casting sim, its essay and its pages, newest first.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="canonical" href="https://andyed.github.io/fly-casting-sim/changelog/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+/* The sim's own palette. Every text pair is at least 8:1 on --bg and on --raised. */
+:root { color-scheme: dark; --bg: #0a0a0f; --raised: #171b22; --rule: #3a4450; --cream: #e6e4d2; --muted: #c2cbd0; --accent: #7fd3e3; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; background: var(--bg); color: var(--cream);
+  font: 500 17px/1.55 "Figtree", "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  padding: max(28px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+main { max-width: 40rem; margin: 0 auto; }
+h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.45rem; line-height: 1.2; font-weight: 800; margin: 0 0 4px; padding-top: 22px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.1rem; line-height: 1.25; font-weight: 700; margin: 26px 0 10px; color: var(--accent); }
+section { margin-top: 40px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 10px; }
+li { min-width: 0; padding-left: 2px; }
+li::marker { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+code { font: 600 0.9em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--raised); border: 1px solid var(--rule); border-radius: 5px; padding: 1px 6px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>What's new</h1>
+    <nav aria-label="Site"><a href="../">The sim</a><a href="../essay/">Essay</a><a href="../faults/videos.html">Faults</a><a href="../casts/">Casts</a><a href="../reference/">Reference</a><a href="../controls/">Controls</a><a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a></nav>
+  </header>
+<section id="5-december-2026">
+<h2>5 December 2026</h2>
+<h3 id="5-december-2026-the-cast">The cast</h3>
+<ul>
+<li>The standard cast is a level overhead cast. With 9 m (30 ft) of line the back cast leaves 13° above level, the forward cast goes out level, and the two are 14° off a straight line. The fly leg stays more than 1 m above the water behind the caster on all fifteen test strokes.</li>
+<li>Its timing sits beside published casts: 1.31 s from back stop to forward stop, and the rod tip passes straight at 22.1 m/s, where Løvoll and Borger filmed 22 to 26 m/s.</li>
+<li>The level cast plays from 5.25 to 10.5 m of line. Longer lines play a cast with a higher back cast.</li>
+<li><a href="../casts/">Cast versions</a> draws each cast the model ships as a strobe figure, the rod and line at a dozen instants, with its measures beside the published ones. Any of them plays in the sim with <code>?cast=&lt;id&gt;</code>.</li>
+</ul>
+<h3 id="5-december-2026-casting-faults">Casting faults</h3>
+<ul>
+<li><a href="../faults/videos.html">Twenty-three casting faults on video</a>. Each clip shows the standard cast above and the fault below, from the same camera, with the hand's path and the line's tension. Each has a verdict on whether the model reproduces it, and <a href="../faults/">drawings with numbers</a>.</li>
+<li>Creep, a narrow casting arc and a short pause all make the model's loop tail. Creep followed by a punched stroke deepens the dip in the tip's path from 7.5 to 29 cm.</li>
+<li>Four are open problems the model does not reproduce: power applied too early (the model opens the loop to 2 m and does not tail), a back cast aimed low, a fixed casting arc with more line carried, and a haul that is too hard and too late.</li>
+</ul>
+<h3 id="5-december-2026-the-essay">The essay</h3>
+<ul>
+<li>Section 3 of <a href="../essay/">the essay</a> is "A fly rod is a lever that bends". It sets the model's forward stroke beside the four casts Løvoll and Borger filmed at 500 frames a second, event by event. A rigid lever moved as the model's grip is moved reaches 80% of the bending rod's tip speed at rod-straight; in the filmed casts it reached 83 to 89%.</li>
+<li>The essay opens with the standard cast's own measures and what is wrong with it.</li>
+<li>A script checks every number the essay quotes against the data it was generated from.</li>
+</ul>
+<h3 id="5-december-2026-new-pages">New pages</h3>
+<ul>
+<li><a href="../reference/">Technical reference</a>: what the model computes, with each equation and parameter linked to the lines of code that implement it.</li>
+<li><a href="../controls/">Controls</a>: how to cast the sim by hand, and how to read the screen.</li>
+<li><a href="../shot-list/">Shot list</a>: what to film at 240 frames a second so real casts can be set beside the model's.</li>
+</ul>
+<h3 id="5-december-2026-the-sim">The sim</h3>
+<ul>
+<li>Slow motion redraws on every frame.</li>
+<li>Demo starts from the same laid-out line every time, so two demos are the same cast.</li>
+<li>A tick on the water marks where the fly touches down, with its distance from the caster's feet.</li>
+<li>The foot of the page links to every page here.</li>
+</ul>
+<h3 id="5-december-2026-worth-a-caster-s-eye">Worth a caster's eye</h3>
+<ol>
+<li>Does the standard cast read as an overhead cast? Behind the caster the fly leg comes through a little over a metre above the water, and the forward stroke starts less than a tenth of a second before the back cast has straightened.</li>
+<li>Which of the fault clips look right, and which look wrong for the fault they name?</li>
+<li>A short pause crosses the legs in the model with no dip in the tip's path. Is that what a short pause does?</li>
+<li>The model's grip stops and stays stopped. In the filmed casts the rod butt is rotating again at about 160°/s within a tenth of a second of the rod coming straight; the model's reaches 45°/s.</li>
+<li>A haul loses distance on the model's 9 m cast. The model's haul is a steady pull that ends at the stop.</li>
+</ol>
+</section>
+<section id="4-december-2026">
+<h2>4 December 2026</h2>
+<ul>
+<li><a href="../">The sim</a> and the essay, <a href="../essay/">The Loop Is a Wave</a>: a 9 ft rod, a weight-forward 5-weight line, a leader and a fly, cast in the browser with the line coloured by its tension.</li>
+<li>The rod's stiffness and mass are fitted to a measured 9 ft 5-weight. <code>?rod=tube</code> casts a second rod, computed for a graphite tube.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

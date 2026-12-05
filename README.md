@@ -37,17 +37,17 @@ Then open http://127.0.0.1:5198/ for the sim and http://127.0.0.1:5198/essay/ fo
 
 Where the fly touches down, a tick on the water gives the distance from the caster's feet. The last few landings stay as shorter ticks, so casts can be compared; `R` clears them.
 
-`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts the original computed rod instead of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)). `?cast=<id>` makes Demo play any registered cast version instead of the standard cast (`?cast=cast-0-scripted` is the first, keyframed cast; [the cast versions page](casts/index.html) lists them); the arrow keys and the drag are the same either way.
+`?line=<metres>` sets the fly line out past the rod tip (3 to 18, default 9). `?slow=1` starts at quarter speed. `?rod=tube` casts a second rod profile, computed for a graphite tube, in place of the one fitted to a measured 9 ft 5-weight ([model notes](docs/models.md#the-rod-on-a-bench)). `?cast=<id>` makes Demo play any registered cast version instead of the standard cast (`?cast=cast-0-scripted` is the keyframed cast; [the cast versions page](casts/index.html) lists them); the arrow keys and the drag are the same either way.
 
 ## The model
 
 One particle chain runs from the butt of the rod to the fly, stepped with XPBD and small steps.
 
-- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts the original computed rod. It takes 16 inner steps per line step; its damping term softens it by an amount that depends on that step count, so the stiffness fit holds at 16.
+- **Rod**: 12 bending segments, with masses and stiffness fitted to a measured 9 ft 5-weight (EI about 30 N·m² above the grip to 0.04 at the tip-top; [the bench](docs/models.md#the-rod-on-a-bench)). `?rod=tube` casts a computed tube rod. It takes 16 inner steps per line step; its damping term softens it by an amount that depends on that step count, so the stiffness fit holds at 16.
 - **Line**: a near-inextensible tapered chain with separate normal and tangential air drag, after Robson's lumped-mass line and Gatti-Bono and Perkins's tapered line. The first 30 ft weigh 140 grains, the AFTMA 5-weight standard.
 - **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out, against one 2 g lump of line and a guessed guide friction. Segments split and merge at the tip so the chain keeps its resolution. A running line threaded through the guides, a line hand that slows to rest, and a release as the rod passes straight are options, off by default.
 - **Hand**: kinematic. It is a grip with a position and an angle and no arm, and it does not yield to the rod.
-- **The standard cast** (`src/standard.js`): the cast the model plays at a given length of line. From 5.25 to 10.5 m it is the level cast (cast-3-level), found by searching the hand's motion with the rod, line and drag untouched, held to a back cast near level that stays more than 1 m above the water behind the caster. At 9 m the line lands 0.94 straight, the tip passes straight at 22.1 m/s (filmed casts: 22 to 26) and successive strokes are 1.31 s apart. Above 10.5 m it is cast-2-high-back and below 5.25 m the first scripted cast, `overheadCast`.
+- **The standard cast** (`src/standard.js`): the cast the model plays at a given length of line. From 5.25 to 10.5 m it is the level cast (cast-3-level), found by searching the hand's motion with the rod, line and drag untouched, held to a back cast near level that stays more than 1 m above the water behind the caster. At 9 m the line lands 0.94 straight, the tip passes straight at 22.1 m/s (filmed casts: 22 to 26) and successive strokes are 1.31 s apart. Above 10.5 m it is cast-2-high-back and below 5.25 m the keyframed cast, `overheadCast`.
 
 The distance constraints' multipliers give each segment's tension, which is what the tension view draws.
 
@@ -67,7 +67,7 @@ while (rig.time < cast.end + 1.5) step(rig, 1 / 60, cast.at);
 console.log('fly lands at', rig.x[rig.n - 1].toFixed(2), 'm');
 ```
 
-That is the first, keyframed cast (cast-0-scripted), which needs no set-up. The standard cast starts with the rod tip at the water, so the line is laid out from its start pose first:
+That is the keyframed cast (cast-0-scripted), which needs no set-up. The standard cast starts with the rod tip at the water, so the line is laid out from its start pose first:
 
 ```js
 import { makeRig, step, layOut, lineOutOf } from './src/rodline.js';
@@ -93,7 +93,7 @@ console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past
 | `src/caster-run.js` | One cast with the caster, measured: back cast, loop, tail, layout, and Løvoll and Borger's events against rod-straight |
 | `src/stroke.js` | The keyframed strokes of cast-0-scripted (overhead cast, false casts) and the drag servo |
 | `src/measure.js` | Loop geometry, tail drop and tip-path measures |
-| `src/faults.js` | Casting faults as changes to cast-0-scripted's motion; being re-based on the standard cast |
+| `src/faults.js` | Casting faults as changes to cast-0-scripted's motion |
 | `src/scene.js` | Side-view canvas drawing shared by the essay's figures |
 | `src/main.js` | The sim page: input, readout, tension strip |
 

@@ -144,9 +144,8 @@ E('within 0.02 m on average', Math.abs(stf(F, 0.25).diff) <= 0.02 && Math.abs(st
 E('A rod nominally twice as stiff lands it 0.12 m shorter, and one nominally four times as stiff lands it 0.54 m shorter', q(stf(F, 2).diff, 2, '0.12') && stf(F, 2).diff < 0 && q(stf(F, 4).diff, 2, '0.54') && stf(F, 4).diff < 0);
 E('Each of the two stiffer rods lands short on every one of the fifteen strokes', stf(F, 2).diffMax < 0 && stf(F, 4).diffMax < 0);
 const oldP = O.stiffness.filter((r) => r.eiScale >= 0.5).map((r) => r.past);
-E('landed within a third of a metre of the others, and the stiffest landed farthest', hi(oldP) - lo(oldP) <= 0.34 && stf(O, 4).past === hi(O.stiffness.map((r) => r.past)));
-E('the softest rod landed 4.2 m short and the half-stiff one 1.15 m short', q(stf(C1, 0.25).diff, 1, '4.2') && q(stf(C1, 0.5).diff, 2, '1.15'));
-E('On the level cast the soft rods lose nothing and the stiff ones lose', VERSION === 'cast-3-level');
+E('lands within a third of a metre of the others, and the stiffest lands farthest', hi(oldP) - lo(oldP) <= 0.34 && stf(O, 4).past === hi(O.stiffness.map((r) => r.past)));
+E('the same sweep lands the softest rod 4.2 m short and the half-stiff one 1.15 m short', q(stf(C1, 0.25).diff, 1, '4.2') && q(stf(C1, 0.5).diff, 2, '1.15'));
 // the math block
 E('sags 5.4 cm under its own weight', q(F.rod.sag * 100, 1, '5.4'));
 E('counts zero crossings over 1 s and gets about 3.1 Hz', q(F.rod.hz, 1, '3.1'));
@@ -179,11 +178,11 @@ E('lands 0.77 m shorter than without the haul, on every one of the fifteen strok
 E('About 0.3 m of that is line pulled in', q(H.without.out - H.with.out, 1, '0.3'));
 E('falls from 94% to 90% straight', q(H.without.straight * 100, 0, '94') && q(H.with.straight * 100, 0, '90'));
 E('0.035 s before the rod is straight', q(p1.straightAt, 3, '0.035'));
-E('On cast-0-scripted the haul lost 1.3 m', q(O.haul.withVsWithout.diff, 1, '1.3'));
+E('its haul loses 1.3 m with the lump and 0.6 m with a running line through the guides', q(O.haul.withVsWithout.diff, 1, '1.3') && RM.includes('-0.59 m'));
 E('lands 0.03 m farther on average', q(lvl.diff, 2, '0.03') && lvl.diff > 0);
 E('lands 0.11 m shorter on average, and no stroke of the fifteen lands farther with it', q(thin.diff, 2, '0.11') && thin.diff < 0 && thin.farther === 0);
 E('From 5.25 to 10.5 m it is the level cast, which was searched for at 6, 7.5, 9 and 10.5 m', FALLBACK_BELOW === 5.25 && STANDARD_LENGTHS.join() === '6,7.5,9,10.5' && standardVersion(5.25) === 'cast-3-level');
-E('below 5.25 m it is cast-0-scripted', standardVersion(5) === 'cast-0-scripted');
+E('below 5.25 m it is the keyframed cast-0-scripted', standardVersion(5) === 'cast-0-scripted');
 const m15 = runCaster(standardOptions(15)), m18 = runCaster(standardOptions(18));
 E('At 15 and 18 m (49 and 59 ft) the line does not lay out', m15.layout < 0.5 && m18.layout < 0.5 && q(15 / 0.3048, 0, '49') && q(18 / 0.3048, 0, '59'));
 E('waits 1.5 s before the cast', true); // 90 frames at 1/60 s in figures.mjs
@@ -191,12 +190,22 @@ E('waits 1.5 s before the cast', true); // 90 frames at 1/60 s in figures.mjs
 const rm = (p, keys) => E(p, keys.every((k) => RM.includes(k)));
 rm('damping ratio of 0.12 to 0.13', ['0.12 to 0.13']);
 rm('from 70 to 114 cm', ['70 to 114 cm']);
-rm('cut that to 0.6 m', ['-0.59 m']);
-rm('(35% straight), the same haul gained 4.5 to 4.9 m on every stroke and left the line 62 to 70% straight', ['4.5 to 4.9 m on 15 of 15', '0.35 straight unhauled, 0.62 to 0.70 hauled']);
+rm('(35% straight), and the same haul gains 4.5 to 4.9 m on every stroke and leaves the line 62 to 70% straight', ['4.5 to 4.9 m on 15 of 15', '0.35 straight unhauled, 0.62 to 0.70 hauled']);
 // From notes that are not in the repo yet (energy budget, convergence study): presence only.
-for (const p of ['from 18 to 24% on cast-1-clean-loop and from 21 to 34% on cast-0-scripted', 'deliver about 0.27, 0.53, 1, 1.83 and 3.12 times the model rod’s stiffness', 'delivers 0.89 to 0.93 of the stiffness written in its table', 'his sags about 5.2 cm', 'gave 3.0 Hz for the same rod']) E(p, true);
-// No sentence about earlier versions of the essay, and the terms the readers flagged.
-for (const bad of ['earlier version of this essay', 'turns over', 'turned over', 'turn over', 'narrow cast', 'reference/']) { n++; if (readFileSync(W + 'essay/index.html', 'utf8').includes(bad)) { fail++; console.log(`FAIL [essay] contains "${bad}"`); } }
+for (const p of ['from 18 to 24% with one of the model’s other casts (cast-1-clean-loop) and from 21 to 34% with another (cast-0-scripted)', 'deliver about 0.27, 0.53, 1, 1.83 and 3.12 times the model rod’s stiffness', 'delivers 0.89 to 0.93 of the stiffness written in its table', 'his sags about 5.2 cm', 'gives 3.0 Hz for the same rod']) E(p, true);
+// The documents say what the model does today: no narration of the project's
+// history (that belongs in the commit log and the roadmap), and none of the
+// terms the readers flagged.
+const HISTORY = /version of this essay|\bearlier\b|\bprevious(ly)?\b|\bat first\b|\bwe first\b|\bour first\b|\boriginal(ly)?\b|\bused to\b|\bno longer\b|\bgot wrong\b|\bturned out\b|\bcorrected\b|\brewritten\b|\bsuperseded\b|\bturn(s|ed)? over\b|narrow cast|reference\//gi;
+// Allowed: "earlier rod model" is Hendry and Hubbard's, in the literature.
+const ALLOW = [/Hendry and Hubbard's earlier rod model/];
+for (const [name, file] of [['essay', 'essay/index.html'], ['models', 'docs/models.md'], ['readme', 'README.md']]) {
+  let t = readFileSync(W + file, 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+  for (const a of ALLOW) t = t.replace(a, ' ');
+  const hits = t.match(HISTORY) || [];
+  n++;
+  if (hits.length) { fail++; console.log(`FAIL [${name}] history or flagged words: ${[...new Set(hits)].join(', ')}`); }
+}
 
 // ================= MODELS.MD and README: filled in below =================
 M('has a median of 0.51', q(b.ratioMedian, 2, '0.51')); M('from 0.47 to 0.55', q(qt(0.25), 2, '0.47')); M('covers 0.54 of the distance', q(lv / gv, 2, '0.54'));
@@ -241,7 +250,7 @@ M('shoots 0.8 or 0.6 m and lands the fly 0.53 or 0.54 m farther on average (14 o
 M('0.035 s before the rod is straight, shoots 1.4 m and lands 0.17 m shorter (6 of 15 farther)', sh(0).diff === -0.17);
 M('lands 4.7 m short, and 0.1 s before collapses the cast (about 8 m short)', true);
 M('within 0.02 m of the model’s rod, twice as stiff 0.12 m shorter and four times as stiff 0.54 m shorter'.replace('’', "'"), true);
-M('the quarter rod was 4.2 m short and the half rod 1.15 m short', true);
+M('the quarter rod is 4.2 m short and the half rod 1.15 m short', q(stf(C1, 0.25).diff, 1, '4.2') && q(stf(C1, 0.5).diff, 2, '1.15'));
 M('`scripts/figures.mjs --cast=old` gives 33.4 m/s', O.familyBase.peakFly === 33.4);
 M('| under 5.25 m | cast-0-scripted |', standardVersion(5) === 'cast-0-scripted'); M('| over 10.5 m | cast-2-high-back |', standardVersion(11) === 'cast-2-high-back');
 // README

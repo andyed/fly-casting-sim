@@ -4,7 +4,7 @@ The sim (`index.html`, `src/`) is a planar side view of one overhead cast: rod, 
 
 The standard cast is the cast the model plays at a given length of line. Numbers quoted for it at 9 m come from `essay/figures.json` (`scripts/figures.mjs`), from its record `casts/cast-3-level/9m.json` (`scripts/casts.mjs`: the plain stroke, then the range over fifteen strokes) or from `essay/lever.json` (`scripts/lever.mjs`). Every cast the repo has had keeps a permanent version id in `src/casts.js` and a figure and record under `casts/`; `casts/index.html` shows them. Numbers quoted for cast-0-scripted come from `essay/figures-old-cast.json` or `roadmap.toml`, and for cast-1-clean-loop from `essay/figures-cast-1.json`. `node scripts/check-numbers.mjs` checks the numbers in this note, the essay and the README against those files.
 
-The repo also holds the essay (`essay/`), the cast versions page (`casts/`), and a page of control instructions for the sim (`controls/`). A technical reference page with the equations as implemented is being written.
+The repo also holds the essay (`essay/`), the cast versions page (`casts/`), and a page of control instructions for the sim (`controls/`).
 
 ## The models it draws on
 
@@ -19,7 +19,7 @@ The page draws the loop as a wave. Tension carries it: a transverse disturbance 
 ## What the sim computes
 
 - **One particle chain**, butt to fly, stepped with XPBD (Macklin et al., "small steps"): distance constraints along the chain, angle constraints for bending, quadratic drag split into normal (C_n = 1.0) and tangential (C_t = 0.02) parts and applied semi-implicitly. Both coefficients are guesses.
-- **The rod gets its own inner steps.** Held level, the rod sags 13.4 cm with one inner step per line step, 5.4 cm with 16 and 5.1 cm with 64, so the sag is still falling at 64. The cause is the damping term, whose softening of the static bend is proportional to the damping constant times the rod's time step; with damping at zero the rod's first mode is the same from 8 steps up (a convergence study, not yet in the repo). The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
+- **The rod gets its own inner steps.** Held level, the rod sags 13.4 cm with one inner step per line step, 5.4 cm with 16 and 5.1 cm with 64, so the sag is still falling at 64. The cause is the damping term, whose softening of the static bend is proportional to the damping constant times the rod's time step; with damping at zero the rod's first mode is the same from 8 steps up (a convergence study outside the repo). The line's tension at the tip is passed to the rod as a force each step. `tests/cast.test.js` guards this convergence.
 - **Rod damping is one constant**, `rodDamping` = 0.012 s, an XPBD bending damping proportional to stiffness. It is a guess and it is too high (see "What it gets wrong").
 - **The line hand moves line through the tip.** The first segment past the tip stretches or shrinks as line feeds, and splits in two past 1.5 normal lengths or merges with the next below 0.5, so the chain keeps its resolution. Each node carries its distance from the fly line's front end, so mass and diameter follow the real taper as line comes and goes. Line beyond the 9.1 m head is thin running line (0.35 g/m, 0.9 mm).
   - *Strip* pulls line in at 1.5 m/s (reached in 0.08 s), down to 1 m out; the leader knot doesn't pass the tip-top.
@@ -56,7 +56,7 @@ Result at 9 m, plain stroke (range over the fifteen strokes): the fly lands 11.0
 
 **The fifteen strokes.** `standardCast(t0, hand, { lineOut, power, pauseAdd })` takes `power` as a multiplier on the stroke's own power setting, where stroke time goes as 1/√power, and `pauseAdd` as seconds added to its pause. The essay's fifteen strokes are five multipliers (0.85, 0.92, 1, 1.08, 1.15), which make the strokes from 8% slower to 7% quicker, by three pause offsets (−0.08, 0, +0.08 s).
 
-**Earlier versions.** cast-0-scripted is `overheadCast` in `src/stroke.js`, unchanged: keyframes with rotation and travel on one timing curve, a 58° arc and 25 cm of hand travel at any line length, a pause of 0.25 + 0.05 × metres of line, and every move ending at rest. Its fly leg dropped about 94 cm below its rod leg. cast-1-clean-loop was the first searched stroke; its back cast sagged to the water. `?cast=<id>` plays any version in the sim, and `node scripts/figures.mjs --cast=<id>` reruns the essay's experiments on it.
+**Other versions.** cast-0-scripted is `overheadCast` in `src/stroke.js`: keyframes with rotation and travel on one timing curve, a 58° arc and 25 cm of hand travel at any line length, a pause of 0.25 + 0.05 × metres of line, and every move ending at rest. Its fly leg drops about 94 cm below its rod leg. cast-1-clean-loop is a stroke searched for its forward loop alone; its back cast sags to the water. `?cast=<id>` plays any version in the sim, and `node scripts/figures.mjs --cast=<id>` runs the essay's experiments on it.
 
 ### Opt-in line-hand and running-line options
 
@@ -74,7 +74,7 @@ All are off by default, and off in every essay figure. With them off the sim's l
 | `handLine` = 0.5 m | Line between the stripping guide and the line hand | guessed |
 | `shotHang` = 1.0 m | Loose line hanging below the hand, lifted as it shoots | guessed |
 
-Left out of the running line: stretch inside the rod, the line's weight and centrifugal pull along the rod, the line hand's own position (it rides on the grip's axis), tangles and line slap. `scripts/haul-study.mjs` compares the two line models; it still casts the earlier stroke.
+Left out of the running line: stretch inside the rod, the line's weight and centrifugal pull along the rod, the line hand's own position (it rides on the grip's axis), tangles and line slap. `scripts/haul-study.mjs` compares the two line models on cast-0-scripted.
 
 ## Numbers
 
@@ -83,9 +83,9 @@ Status words: **measured** (taken from a measurement of the real thing), **deriv
 | Quantity | Value | Status |
 |---|---|---|
 | Rod | 9 ft (2.74 m), 25 cm grip, 12 bending segments | typical 9 ft 5-weight |
-| Rod EI, original (`?rod=tube`) | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | derived for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod. The 2 mm tip is really solid, nearer 0.1 N·m² |
-| Rod mass, original | 35 g/m at the butt to 8 g/m at the tip (≈ 59 g in all) | typical |
-| Rod result, original | 4.9 cm static sag held level; first mode ≈ 3.2 Hz with no line | derived |
+| Rod EI, tube profile (`?rod=tube`) | 48 N·m² at the butt, following diameter³ along a linear taper (11 mm to 2 mm), so ≈ 0.3 N·m² at the tip | derived for a graphite tube (11 mm OD, 1 mm wall, E ≈ 120 GPa); not a measured rod. The 2 mm tip is really solid, nearer 0.1 N·m² |
+| Rod mass, tube profile | 35 g/m at the butt to 8 g/m at the tip (≈ 59 g in all) | typical |
+| Rod result, tube profile | 4.9 cm static sag held level; first mode ≈ 3.2 Hz with no line | derived |
 | Rod, the default (`ekander`) | mass from Ekander's measured sections (3.49, 7.81, 15.33 g from the tip; butt guessed); EI log-linear 0.04, 0.42, 2.9, 10.5, 30 N·m² at 0, 0.6, 1.2, 1.9, 2.49 m from the tip-top | derived: fitted to a measured rod |
 | Rod result, default | 5.4 cm static sag held level; first mode ≈ 3.1 Hz with no line, by `scripts/figures.mjs` (zero crossings over 1 s at 1/120 s steps after a 0.5 m/s flick of the tip) | derived (test bounds: 2–10 cm, 2–5 Hz) |
 | Rod damping, `rodDamping` | 0.012 s | guessed; too high |
@@ -111,7 +111,7 @@ Status words: **measured** (taken from a measurement of the real thing), **deriv
 
 Ekander measured a 9 ft 5-weight (ELN 5.0) on a bench: held level by the handle, weights hung from the tip-top ([willmanco.se, Verification fly rod](https://www.willmanco.se/verif_rod.htm)). `scripts/rod-bench.mjs` puts the model's rods on the same bench, at the sim's own solver settings (a 1/60 s frame and the default substeps; with one constraint pass per substep the rod is slightly softer than a fully converged one, and this is the rod a caster sees).
 
-| | Measured | Original rod | Fitted rod |
+| | Measured | Tube rod | Fitted rod |
 |---|---|---|---|
 | Tip drop, 25 g | 304 mm | 119 mm | 309 mm |
 | Tip drop, 66.8 g | 650 mm | 309 mm | 651 mm |
@@ -125,9 +125,9 @@ The fitted rod's agreement with the bench is agreement on the quantities its sti
 
 The first-mode row is `scripts/rod-bench.mjs`'s own count: zero crossings over 2 s at 1/240 s steps after a 0.3 m/s flick. `scripts/figures.mjs` counts over 1 s at 1/120 s steps and gets 3.1 Hz for the fitted rod. The two are the same rod timed two ways.
 
-The original rod matched the first mode by coincidence: its tip is both too stiff (about 2.5 times, at the lightest load) and too heavy (about twice the mass in the top section). The fitted rod's tip angles read 4 to 6° shallow, probably because the model measures the angle across its last 21 cm segment. Section lengths aren't on Ekander's page; they are taken as 0.685 m, a four-piece 9 ft rod's.
+The tube rod matches the first mode with a tip that is both too stiff (about 2.5 times, at the lightest load) and too heavy (about twice the mass in the top section); the two errors cancel. The fitted rod's tip angles read 4 to 6° shallow, probably because the model measures the angle across its last 21 cm segment. Section lengths aren't on Ekander's page; they are taken as 0.685 m, a four-piece 9 ft rod's.
 
-`docs/rod-compare.svg` shows both rods on the bench and through a forward stroke of cast-0-scripted (`scripts/rod-compare.mjs`). On that cast's fifteen strokes the fitted rod's fly peaked at 34.1 m/s against the original's 40.7 and landed 0.3 m farther on average (13.1 against 12.75 m past the hand, 12 of 15 strokes farther). `scripts/figures.mjs --cast=old` gives 33.4 m/s for the fitted rod on the same strokes; the two scripts have not been reconciled. The comparison has not been rerun on the standard cast. The sim and the essay's figures use the fitted rod; `?rod=tube` casts the original.
+`docs/rod-compare.svg` shows both rods on the bench and through a forward stroke of cast-0-scripted (`scripts/rod-compare.mjs`). On that cast's fifteen strokes the fitted rod's fly peaks at 34.1 m/s against the tube rod's 40.7 and lands 0.3 m farther on average (13.1 against 12.75 m past the hand, 12 of 15 strokes farther). `scripts/figures.mjs --cast=old` gives 33.4 m/s for the fitted rod on the same strokes; the two scripts differ and the cause is not known. The sim and the essay's figures use the fitted rod; `?rod=tube` casts the tube rod.
 
 ## Against published measurements
 
@@ -160,12 +160,12 @@ The model agrees with the films on the timing of the stop (peak rotation, deepes
 - **The hand does not yield, and it stays stopped.** It has no arm and it does not give at the stop. After the stop the grip only begins its slow follow-through, where a filmed butt rotates again at about 160 °/s. A hand that gives would need the grip's reaction force and moment from `src/rodline.js` (the note at the bottom of `src/caster.js`).
 - **The level cast covers 5.25 to 10.5 m only**, and rests on one search run of two. Above 10.5 m the standard cast is cast-2-high-back, and at 15 and 18 m the line does not lay out.
 - **Rod damping is too high.** With no line the rod's damping ratio is 0.12 to 0.13 and it is nearly still after three cycles. Ekander's bench timing counted 30 cycles, which puts an upper bound on a real rod's damping, well below the model's, and gives no value. No measured decay rate for a graphite fly rod was found. The constant also softens the static bend, so the bench fit absorbed it, and lowering it means refitting the stiffness.
-- **Counterflex does not grow as the stroke gets quicker.** With the forward stroke shortened from 0.49 s to 0.36 s the tip's deflection under load rises from 103 to 124 cm and counterflex falls from 67 to 56 cm. By rod-straight the line has taken most of the energy stored in the bend. On cast-0-scripted with no line on the rod, counterflex grew with stroke speed (70 to 114 cm).
-- **A haul loses distance at 9 m.** Stripping at 3 m/s through the last 0.22 s of the forward stroke raises peak fly speed from 28.2 to 31.2 m/s, and with the same shoot the fly lands 0.77 m shorter than without the haul (0 of 15 strokes farther). About 0.3 m is line pulled in and not shot back; the rest is a layout that falls from 0.94 to 0.90 straight. The cause is not established. On cast-0-scripted the loss was 1.3 m, the running-line model cut it to 0.6 m, and at 12 m of line, where that cast failed without a haul (0.35 straight), the haul gained 4.5 to 4.9 m on 15 of 15 strokes and left the line 0.62 to 0.70 straight. None of that has been rerun on the standard cast.
+- **Counterflex does not grow as the stroke gets quicker.** With the forward stroke shortened from 0.49 s to 0.36 s the tip's deflection under load rises from 103 to 124 cm and counterflex falls from 67 to 56 cm. By rod-straight the line has taken most of the energy stored in the bend. On cast-0-scripted with no line on the rod, counterflex grows with stroke speed (70 to 114 cm).
+- **A haul loses distance at 9 m.** Stripping at 3 m/s through the last 0.22 s of the forward stroke raises peak fly speed from 28.2 to 31.2 m/s, and with the same shoot the fly lands 0.77 m shorter than without the haul (0 of 15 strokes farther). About 0.3 m is line pulled in and not shot back; the rest is a layout that falls from 0.94 to 0.90 straight. The cause is not established. On cast-0-scripted the loss is 1.3 m with the lump and 0.6 m with the running-line model, and at 12 m of line, where that cast fails without a haul (0.35 straight), the haul gains 4.5 to 4.9 m on 15 of 15 strokes and leaves the line 0.62 to 0.70 straight. Neither test has been run on the standard cast.
 - **Little line shoots.** Letting go 0.05 or 0.10 s after the forward stop, for 0.3 s, shoots 0.8 or 0.6 m and lands the fly 0.53 or 0.54 m farther on average (14 or 15 of 15 strokes). Letting go at the stop, 0.035 s before the rod is straight, shoots 1.4 m and lands 0.17 m shorter (6 of 15 farther). Letting go 0.05 s before the stop lands 4.7 m short, and 0.1 s before collapses the cast (about 8 m short). From 0.2 s after, almost nothing shoots.
-- **The stiffness sweep depends on the stroke.** On the standard cast at 9 m the nominal quarter and half rods land the fly within 0.02 m of the model's rod, twice as stiff 0.12 m shorter and four times as stiff 0.54 m shorter. On cast-1-clean-loop the quarter rod was 4.2 m short and the half rod 1.15 m short. The sweep measures how a stroke found on one rod carries to another more than it measures the rods.
-- **The rod is softer than its table.** The damping term softens the static bend in proportion to the damping constant times the rod's time step. As shipped the rod delivers 0.89 to 0.93 of the stiffness written in its table, and the essay's nominal 0.25, 0.5, 2 and 4 times rods deliver about 0.27, 0.53, 1.83 and 3.12 times the model rod's stiffness (a convergence study, not yet in the repo). The bench fit below holds only at 16 rod steps and this damping.
-- **Fault runs are out of date.** `src/faults.js` and `faults/` define seventeen casting faults as departures from cast-0-scripted. They are being redone as departures from the standard cast.
+- **The stiffness sweep depends on the stroke.** On the standard cast at 9 m the nominal quarter and half rods land the fly within 0.02 m of the model's rod, twice as stiff 0.12 m shorter and four times as stiff 0.54 m shorter. On cast-1-clean-loop the quarter rod is 4.2 m short and the half rod 1.15 m short. The sweep measures how a stroke found on one rod carries to another more than it measures the rods.
+- **The rod is softer than its table.** The damping term softens the static bend in proportion to the damping constant times the rod's time step. As shipped the rod delivers 0.89 to 0.93 of the stiffness written in its table, and the essay's nominal 0.25, 0.5, 2 and 4 times rods deliver about 0.27, 0.53, 1.83 and 3.12 times the model rod's stiffness (a convergence study outside the repo). The bench fit below holds only at 16 rod steps and this damping.
+- **The fault definitions use cast-0-scripted.** `src/faults.js` and `faults/` define seventeen casting faults as departures from cast-0-scripted, not from the standard cast.
 
 ## Not modelled yet
 

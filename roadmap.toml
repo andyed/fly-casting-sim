@@ -397,6 +397,8 @@ swing with the 11 and 1 o'clock stops and a bead at the rod's angle. The tension
 0.01–3 N key and metre ticks from the tip. Readouts align in columns. The arrow-key hint row
 became Back / Fwd / Down buttons. Open: on a phone in portrait the scene is still only about
 120 px tall, because the view is fixed at 29.5 m wide.
+On short landscape phones, 5bc1aae hides the readout and tension strip, keeps the casting
+controls visible and puts navigation behind Pages. Checked in WebKit and Chromium.
 """
 done_when = [
   { id = "affordance", text = "The rod's swing is drawn at the grip and responds to the drag and the stroke keys." },

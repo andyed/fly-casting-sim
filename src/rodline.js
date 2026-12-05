@@ -75,12 +75,11 @@ export const DEFAULTS = {
   // LUMP_LINE_HAND selects the one-lump model instead.
   stripSpeed: 1.5, // m/s, reached in stripRamp seconds
   stripRamp: 0.08,
-  stripStop: 0.08, // s for a full-speed strip to come to rest when the hand holds (guessed: the same as the ramp up); 0 = at once
+  stripStop: 0, // s for a full-speed strip to come to rest when the hand holds; 0 = at once
   releaseCarry: true, // line let go while it is being pulled in keeps moving until tension turns it round; false = it stops at once
   runningLine: true, // the line from the line hand to the tip-top is a body threaded through the guides; false = one lump
-  guideDrag: 0.02, // N, what it takes to slide a slack line through the guides at all (guessed); both models
-  // The lump model (runningLine: false): a shoot sets feedMass moving against
-  // a fixed share of tip tension lost in the guides.
+  guideStick: 0, // N to break a resting line loose in the guides when it is let go. At 0 a line hanging from a still rod runs out under its own weight; 0.02 holds it
+  guideDrag: 0.02, // N
   feedMass: 0.002, // kg
   guideFriction: 0.25, // share of tip tension lost in the guides
   guideMu: 0.15, // friction coefficient, fly line on a guide ring (guessed)
@@ -92,10 +91,10 @@ export const DEFAULTS = {
   tipLoad: 0, // N, a dead weight on the tip-top: only the rod bench uses it
 };
 
-// makeRig options for the lump line hand: one 2 g mass behind the tip-top, a
-// hand that stops dead, and a let-go that zeroes the feed. The sim page takes
+// makeRig options for the lump line hand: one 2 g mass behind the tip-top and
+// a let-go that zeroes the feed. The sim page takes
 // it as ?linehand=lump.
-export const LUMP_LINE_HAND = { runningLine: false, stripStop: 0, releaseCarry: false };
+export const LUMP_LINE_HAND = { runningLine: false, releaseCarry: false };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -439,9 +438,6 @@ function checkRelease(rig) {
 // so the tip-top feels only the turn the line makes there and the rest is
 // carried down the blank.
 //
-// A line that is let go also has to overcome guideDrag, a small force that
-// does not depend on tension.
-//
 // Left out: stretch of the line inside the rod, the line's weight and
 // centrifugal pull along the rod, the line hand's position (it rides with the
 // rod hand, on the grip's axis), tangles and line slap.
@@ -501,10 +497,10 @@ function shootThreaded(rig, h) {
   const v = rig.feedV;
   const dir = v < 0 ? -1 : 1; // at rest, try to move out
   const muShot = lineProps(o, lineOutOf(rig) + o.rodLength)[0];
-  // Force at the hand end of the path. Sliding through the guides takes
-  // guideDrag whatever the tension, so a line hanging from a still rod stays
-  // put when it is let go; loose line also resists one that is moving out.
-  const R = dir > 0 ? muShot * (v * v + G * o.shotHang) + o.guideDrag : -o.guideDrag;
+  // Force at the hand end of the path: nothing holds a line that is moving
+  // in; loose line resists one that is moving out. guideStick is what it takes
+  // to break a resting line loose; once it slides, only the capstan friction acts.
+  const R = dir > 0 ? muShot * (v * v + G * o.shotHang) + (v === 0 ? o.guideStick : 0) : 0;
   // Tension is A + B * a going up the path; at the tip-top it must equal the
   // flying line's pull.
   let A = R;

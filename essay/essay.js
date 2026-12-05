@@ -3,7 +3,7 @@
 // written by scripts/figures.mjs from the same model, where every
 // comparison runs over fifteen strokes.
 
-import { makeRig, step, layOut, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=76970c7595';
+import { makeRig, step, layOut, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=f05f61ecdf';
 import { standardCast, standardStart } from '../src/standard.js?v=fca36fae61';
 import { drawScene, fitView, rampColor, T_LO, T_HI } from '../src/scene.js?v=afd0df5e1e';
 

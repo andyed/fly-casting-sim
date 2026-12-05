@@ -21,7 +21,7 @@
 // (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=76970c7595';
+import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=f05f61ecdf';
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
@@ -181,10 +181,11 @@ function startDemo() {
     : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
-  // again 0.3 s later: a short shoot that still turns the leader over. The
+  // again 0.2 s later: a short shoot (about 0.9 m at 9 m of line) that still
+  // turns the leader over; held 0.1 s longer the line outruns the loop. The
   // stop is the cast's own forward stop.
   const stop = s.stops.fwd;
-  scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.4 ? 'shoot' : 'hold');
+  scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.3 ? 'shoot' : 'hold');
   demoEnd = s.end;
   probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
 }

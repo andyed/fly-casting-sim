@@ -38,8 +38,8 @@ function castWith(opts, setup, frame, each) {
 test('defaults: the line hand is the running line, the lump is an option, and the old cast\'s published base cast comes out the same', () => {
   assert.equal(DEFAULTS.runningLine, true);
   assert.equal(DEFAULTS.releaseCarry, true);
-  assert.ok(DEFAULTS.stripStop > 0);
-  assert.deepEqual(LUMP_LINE_HAND, { runningLine: false, stripStop: 0, releaseCarry: false });
+  assert.equal(DEFAULTS.stripStop, 0);
+  assert.deepEqual(LUMP_LINE_HAND, { runningLine: false, releaseCarry: false });
   assert.equal(makeRig(LUMP_LINE_HAND).gFx, null);
   const shipped = JSON.parse(readFileSync(new URL('../essay/figures-old-cast.json', import.meta.url), 'utf8')).base;
   const c = castWith({});

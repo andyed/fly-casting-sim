@@ -216,9 +216,9 @@ test('every line length the sim accepts runs: 3 to 18 m, finite', () => {
   }
 });
 
-test('demo shoot: letting go 0.1 to 0.4 s after the standard cast\'s forward stop shoots line and still turns the leader over', () => {
+test('demo shoot: letting go 0.1 to 0.3 s after the standard cast\'s forward stop shoots line and still turns the leader over', () => {
   const held = run(9);
-  const shot = run(9, { lineHandAt: (dt) => (dt > 0.1 && dt < 0.4 ? 'shoot' : 'hold') });
+  const shot = run(9, { lineHandAt: (dt) => (dt > 0.1 && dt < 0.3 ? 'shoot' : 'hold') });
   assert.ok(Math.abs(held.out - 9) < 1e-6, 'held line stays at 9 m');
   assert.ok(shot.out - held.out > 0.2, `shot ${(shot.out - held.out).toFixed(2)} m`);
   assert.ok(shot.flyX > held.flyX + 0.2, `fly ${held.flyX.toFixed(2)} -> ${shot.flyX.toFixed(2)} m`);

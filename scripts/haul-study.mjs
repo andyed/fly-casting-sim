@@ -1,6 +1,7 @@
 // Does a haul add distance? The published haul experiment (figures.mjs,
-// section 6), rerun with the opt-in line-hand kinematics and the running-line
-// model, at three lengths of line.
+// section 6) beside hauls with a speed profile and a let-go timed to
+// rod-straight, with the default line hand (the running line, 'new') and the
+// lump ('old'), at three lengths of line.
 //   node scripts/haul-study.mjs            gate, then the whole study
 //   node scripts/haul-study.mjs --gate     the reproduction gate only
 //   node scripts/haul-study.mjs --lines 9  one line length
@@ -13,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeRig, step, lineOutOf, speed, rodBend, layOut } from '../src/rodline.js';
+import { makeRig, step, lineOutOf, speed, rodBend, layOut, LUMP_LINE_HAND } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
 import { castById, buildCast, castStart, STANDARD_ID } from '../src/casts.js';
 
@@ -41,8 +42,8 @@ const SHOOT = 0.3; // s the line is let go for
 
 // ---- line models --------------------------------------------------------------
 const MODELS = {
-  old: {}, // the 2 g lump
-  new: { runningLine: true },
+  old: LUMP_LINE_HAND, // the 2 g lump
+  new: {}, // the default: the line threaded through the guides
 };
 
 // ---- conditions ---------------------------------------------------------------
@@ -218,8 +219,8 @@ function pool(jobs) {
 }
 
 // ---- 1. the reproduction gate ---------------------------------------------------
-// The defaults (old model, 9 m) must give the haul numbers in this cast's
-// figures file exactly.
+// The defaults (9 m) must give the haul numbers in this cast's figures file
+// exactly.
 const FIGURES_URL = new URL(`../essay/${FIGURES}`, import.meta.url);
 if (!existsSync(FIGURES_URL)) {
   console.log(`GATE FAIL: no essay/${FIGURES} for ${ID}. Write it with: node scripts/figures.mjs --cast=${ID}`);
@@ -227,7 +228,7 @@ if (!existsSync(FIGURES_URL)) {
 }
 const SHIPPED = JSON.parse(readFileSync(FIGURES_URL, 'utf8'));
 {
-  const [hold, none, pub] = await pool(['hold', 'none', 'pub'].map((cond) => ({ model: 'old', lineOut: 9, cond })));
+  const [hold, none, pub] = await pool(['hold', 'none', 'pub'].map((cond) => ({ model: 'new', lineOut: 9, cond })));
   const fig = (runs, ref) => {
     const d = runs.map((r, i) => r.past - ref[i].past);
     return { past: r2(mean(runs.map((r) => r.past))), straight: r2(mean(runs.map((r) => r2(r.straight)))), peakFly: r2(mean(runs.map((r) => r.peakFly)), 1),

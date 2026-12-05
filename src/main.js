@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf } from './rodline.js?
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
-import { makePanel } from './panel.js?v=bf3256c9d6';
+import { makePanel } from './panel.js?v=c6c1076c23';
 import { makeFilmstrip } from './filmstrip.js?v=4924a45eae';
 
 const params = new URLSearchParams(location.search);

@@ -41,10 +41,12 @@ function stored() {
 }
 
 export function makePanel({ params, onChange }) {
-  // Both views by default, except on a screen taller than wide, where both
-  // would leave the scene less than the 9 m of height its camera draws: there
-  // the film strip alone, and the tension strip one press away.
-  const state = { tension: window.innerWidth >= window.innerHeight, film: true, k: 1 };
+  // Both views by default where there is room. On a screen taller than wide
+  // both would leave the scene less than the 9 m of height its camera draws,
+  // and a window under 600 px high cannot fit both at full size: there the
+  // film strip alone, with the tension strip one press away.
+  const roomy = window.innerWidth >= window.innerHeight && window.innerHeight >= 600;
+  const state = { tension: roomy, film: true, k: 1 };
   const s = stored();
   if (typeof s.tension === 'boolean') state.tension = s.tension;
   if (typeof s.film === 'boolean') state.film = s.film;

@@ -3,6 +3,17 @@ schema = 1
 [roadmap]
 id = "fly-casting-sim"
 title = "Fly casting sim"
+current_phase = "m1"
+
+[[phase]]
+id = "m1"
+title = "M1"
+goal = "Share the sim and essay with Sexyloops."
+
+[[phase]]
+id = "mx"
+title = "MX"
+goal = "Ship as a game."
 
 [item.warp-haul]
 title = "Use NVIDIA Warp to investigate why hauling shortens the simulated cast"
@@ -42,4 +53,83 @@ done_when = [
   { id = "fit", text = "A fitted rod within 5% of his tip drops and first mode, held by a test." },
   { id = "side-by-side", text = "The two rods compared on the bench and through the essay's fifteen strokes, in one figure; ?rod= picks either in the sim." },
   { id = "default", text = "Andy picks which rod the sim and essay use; if it changes, the essay's figures are rerun and its numbers rechecked." },
+]
+
+[item.fault-gallery]
+title = "Common casting faults, each showing the flawed motion and the line pattern it makes, on a page of videos"
+kind = "feature"
+asked = "Andy, 2026-12-04: “one key todo: model common failure patterns illustrating both the flaws in human motion and line pattern … use the sim params as test case”, then “an html page with videos of such”"
+notes = """
+Each fault changes only the caster's motion or line hand against the sim's default rig and
+standard overhead cast; the rod, line, drag and solver are not retuned. A fault that does not
+appear is reported as a failure of the model, not tuned until it shows. The tailing loop from
+power applied too early is the main test: the line following the tip's path is emergent here.
+Haul and shoot faults are low-confidence until running-line lands.
+"""
+done_when = [
+  { id = "faults", text = "Each fault defined as a stroke, run over a family of strokes from an identical start, with its motion signature, line pattern and a verdict: reproduced, reproduced for a different reason, or not reproduced." },
+  { id = "videos", text = "A page with one clip per fault, the clean cast beside it from the same camera with the tension strip under each, rendered deterministically." },
+  { id = "caster-check", text = "A casting instructor has watched the clips and said which faults look right." },
+]
+
+[item.caster-grip]
+title = "A caster's hand with its own path: pickup from the water, late rotation, travel that grows with the line"
+kind = "feature"
+asked = "Andy, 2026-12-04, on finding the caster is one point with a position and an angle: “all of the constraints of how humans move their arms are not baked in at all. So we'll go fix that.”"
+notes = """
+The scripted cast keyframes rotation and hand travel on one timing curve, ends every move at
+zero speed (the rod pauses at about 2 o'clock on the pickup), starts with the tip above the
+water, and uses the same 25 cm of travel and the same arc for any line length. A casting
+instructor's rule: more line means a longer hand path at about the same arc and force. Kyte and
+Moran measured butt rotation of 78 degrees at 35 ft and 133 degrees at about 90 ft across seven
+experts. Both scalings are to be compared in the sim. A jointed arm is out of scope here.
+"""
+done_when = [
+  { id = "pickup", text = "The pickup starts with the tip at the water and runs into the back cast with no stop." },
+  { id = "scaling", text = "Travel-led and arc-led scaling compared from 6 to 18 m of line: tip path, rod load, loop size and layout." },
+  { id = "limits", text = "Hand and rotation speed and acceleration limits stated, with which are sourced and which guessed." },
+]
+
+[item.running-line]
+title = "The line hand and the line behind the tip modelled so a haul and a shoot behave as casters report"
+kind = "feature"
+asked = "Andy, 2026-12-04: “how do you recommend we improve the sim? lets do that in parallel with building the failure test cases”. Claude's recommendation, from the haul rerun the same day."
+relates = ["warp-haul"]
+notes = """
+A rerun of the fifteen strokes found that easing the haul off leaves the 1.3 m loss; a haul
+that builds to the stop halves it; starting the shoot as the haul ends nearly removes it; no
+haul adds distance. About 0.2 m of the loss is line pulled in and not shot back, and 1.1 m is a
+less straight layout. The line hand's speed drops to zero in one substep on a change of state,
+and the line behind the tip is one 2 g lump. New behaviour is opt-in until Andy decides the
+default, because the essay's figures depend on the current one.
+"""
+done_when = [
+  { id = "unchanged", text = "With the new options off, the six tests pass and essay/figures.json regenerates byte-identical." },
+  { id = "hand", text = "The line hand's speed ramps down as well as up, takes a speed profile, and can release at rod-straight." },
+  { id = "line", text = "The line behind the tip has length and mass and runs through the guides to the line hand." },
+  { id = "haul", text = "Haul against no haul over the fifteen strokes at 9, 12 and 15 m of line, old line model against new, with the result stated whichever way it falls." },
+]
+
+[item.rod-ringing]
+title = "Find why the rod's counterflex barely changes with stroke power, and how its ringing compares with a real rod"
+kind = "experiment"
+asked = "Andy, 2026-12-04: “how do you recommend we improve the sim?”. Claude's recommendation, after a casting instructor called the sim's counterflex “pretty extreme”."
+notes = """
+On a 9 m cast the tip loads 124 cm and counterflexes 67 cm. Across stroke power 0.5 to 1.4 the
+load runs 99 to 134 cm and the counterflex only 62 to 68 cm. How fast the ringing dies is set
+by the solver and the line's drag, and has not been measured against a rod.
+"""
+done_when = [
+  { id = "cause", text = "The flat counterflex explained by controlled runs: rod alone, stop profiles, line lengths, substep counts." },
+  { id = "damping", text = "The model's first-mode damping stated beside a measured value for a graphite fly rod, or a statement that none was found." },
+  { id = "changes", text = "A ranked list of changes to the model or the scripted stop, each with its expected effect." },
+]
+
+[item.sim-page]
+title = "Smooth slow motion and a demo that starts from the same state every time"
+kind = "fix"
+asked = "Andy, 2026-12-04: “There's a slow mode button on here, but it's not working right”, and on the demo: “I didn't realize it was changing. I'll have to go figure out what it's doing there.”"
+done_when = [
+  { id = "slow", text = "In slow motion the picture moves on nearly every frame, with the physics step unchanged." },
+  { id = "demo", text = "Five demos in a row give the same line out and the same peak fly speed." },
 ]

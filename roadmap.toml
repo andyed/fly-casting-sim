@@ -461,8 +461,11 @@ Drawn in the scene, not as another strip: the path's shape beside the loop it ma
 instructor's diagnostic, and a separate plot would part the two. The film strip keeps the path
 from the start of each cast's back stroke (src/filmstrip.js). Live, it stays in grey under the
 bright last-second trail until the next cast or Reset; a held moment draws it solid up to its
-instant and grey after; each rod picture carries it, grey, up to its own instant. Checked
-headless on the Demo (12 moments, no console errors); not yet on a phone.
+instant and grey after; each rod picture carries it, grey, up to its own instant. Andy, same
+day: “rod tip path isn't super visible and forward back stroke can be confused?” So the back
+stroke is dashed and the forward solid, split at the detected forward-stroke start, with
+arrowheads at the back stop and at rod-straight, and the path is lighter and wider (9:1, 2 px).
+Checked headless on the Demo (12 moments, no console errors); not yet on a phone.
 """
 done_when = [
   { id = "live", text = "The latest cast's whole tip path stays visible after the cast." },

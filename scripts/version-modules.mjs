@@ -18,6 +18,11 @@ const STEPS = [
   // caster and the old stroke itself, so it is stamped before its importers.
   ['src/standard.js', 'src/caster.js', './caster.js'],
   ['src/standard.js', 'src/stroke.js', './stroke.js'],
+  // casts.js (the registry) imports the caster and standard.js, and is
+  // imported by the sim page.
+  ['src/casts.js', 'src/caster.js', './caster.js'],
+  ['src/casts.js', 'src/standard.js', './standard.js'],
+  ['src/main.js', 'src/casts.js', './casts.js'],
   ['src/main.js', 'src/rodline.js', './rodline.js'],
   ['src/main.js', 'src/stroke.js', './stroke.js'],
   ['src/main.js', 'src/standard.js', './standard.js'],

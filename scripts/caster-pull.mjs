@@ -9,7 +9,7 @@
 // the mean of the 3 x 3 family (power x0.85..1.15, pause +-0.08 s).
 //   node scripts/caster-pull.mjs [--jobs=N] [--lines=9,12] [--json]
 import { makePool, FAMILY, withFamily, stats, defaultJobs } from './caster-pool.mjs';
-import { casterCast, REFERENCE } from '../src/caster.js';
+import { casterCast, REFERENCE_V1 as REFERENCE } from '../src/caster.js';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const LINES = arg('lines', '9,12').split(',').map(Number);

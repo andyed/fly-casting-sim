@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRig, layOut, step, speed, lineOutOf } from '../src/rodline.js';
-import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN, REFERENCE } from '../src/caster.js';
+import { casterCast, scaleForLine, strokeProgress, clockToDeg, CASTER_DEFAULTS, HUMAN_LIMITS, KYTE_MORAN, REFERENCE_V1 as REFERENCE, REFERENCE_LEVEL } from '../src/caster.js';
 import { runCaster } from '../src/caster-run.js';
 
 const HAND = { x: 0, y: 1.3 };
@@ -199,14 +199,36 @@ function assertClean(m, label, { loop = 115 } = {}) {
   assert.ok(m.leaderLayout >= 0.75, `${label}: leader ${m.leaderLayout.toFixed(2)} turned over`);
 }
 
-test('reference cast at 9 m is clean, and stays clean with less power and a shorter pause, more and longer', () => {
+test('first reference cast (REFERENCE_V1) at 9 m is clean, and stays clean with less power and a shorter pause, more and longer', () => {
   const ref = REFERENCE[9];
   assertClean(runCaster(ref), '9 m');
   assertClean(runCaster({ ...ref, power: ref.power * 0.85, pauseAdd: -0.08 }), '9 m, weak and early');
   assertClean(runCaster({ ...ref, power: ref.power * 1.15, pauseAdd: 0.08 }), '9 m, strong and late');
 });
 
-test('reference casts at 6 m and 12 m are clean', () => {
+test('first reference casts (REFERENCE_V1) at 6 m and 12 m are clean', () => {
   assertClean(runCaster(REFERENCE[6]), '6 m', { loop: 100 });
   assertClean(runCaster(REFERENCE[12]), '12 m', { loop: 100 });
+});
+
+// The level casts (REFERENCE_LEVEL): a back cast between level and 20 degrees
+// up with the forward cast in line with it, nothing behind the caster below
+// 1 m, and still a forward loop that lays out. Measured over the fifteen
+// strokes at 9 m: launch 12.5 to 13.6 degrees, 12 to 16 degrees off a straight
+// line, clearance 1.94 m before the stop and 1.08 m after at the lowest, tail
+// 0 to 8 cm, layout 0.94, peak rotation 293 to 333 deg/s.
+test('level cast at 9 m: a back cast under 20 degrees, in line with the forward cast, clear of the water, laid out', () => {
+  const ref = REFERENCE_LEVEL[9];
+  for (const [pm, pauseAdd] of [[1, 0], [0.85, 0.08], [1.15, -0.08]]) {
+    const m = runCaster({ ...ref, power: ref.power * pm, pauseAdd });
+    const label = `power x${pm}, pause ${pauseAdd}`;
+    assert.ok(m.backFlyLegDeg > 0 && m.backFlyLegDeg < 20, `${label}: back cast launched ${m.backFlyLegDeg.toFixed(1)} degrees up`);
+    assert.ok(Math.abs(m.oppositeDeg) < 19, `${label}: ${m.oppositeDeg.toFixed(1)} degrees off a straight line`);
+    assert.ok(m.fwdFlyLegDeg > -10 && m.fwdFlyLegDeg < 5, `${label}: forward cast launched ${m.fwdFlyLegDeg.toFixed(1)} degrees`);
+    assert.ok(m.backClear >= 1.5 && m.backClearAfterStop >= 0.9, `${label}: clearance ${m.backClear.toFixed(2)} and ${m.backClearAfterStop.toFixed(2)} m`);
+    assert.ok(m.backUnrollAtPower >= 0.95, `${label}: back cast ${m.backUnrollAtPower.toFixed(2)} unrolled`);
+    assert.ok(m.tailEarlyCm < 12, `${label}: tail ${m.tailEarlyCm.toFixed(1)} cm`);
+    assert.ok(m.layout >= 0.9 && m.leaderLayout >= 0.9, `${label}: laid out ${m.layout.toFixed(2)}`);
+    assert.ok(m.rotPeak < 410, `${label}: peak rotation ${m.rotPeak.toFixed(0)} deg/s`);
+  }
 });

@@ -1,0 +1,626 @@
+{
+ "id": "whatif-1-low-line-drag",
+ "name": "What if the line slid through the air more easily",
+ "status": "what-if",
+ "lineOut": 9,
+ "physics": {
+  "ct": 0.005
+ },
+ "generated": {
+  "commit": "023f403"
+ },
+ "figure": {
+  "file": "9m.svg",
+  "width": 1216,
+  "height": 1203.1999999999998
+ },
+ "stroke": {
+  "backStopDeg": 107.786,
+  "forwardStartDeg": 108.819,
+  "forwardStopDeg": 55.6,
+  "forwardArcDeg": 53.219,
+  "driftDeg": 1.033,
+  "liftEndDeg": 35.339,
+  "backHandTravelCm": 39.9,
+  "forwardHandTravelCm": 18,
+  "backHandPathDeg": 137.826,
+  "forwardHandPathDeg": -60,
+  "backStrokeS": 0.326,
+  "pauseS": 0.897,
+  "forwardStrokeS": 0.332,
+  "options": {
+   "lineOut": 9,
+   "scaling": "none",
+   "pause": 0.897,
+   "power": 0.93,
+   "backPower": 1.47,
+   "back": 107.786,
+   "fwd": 55.6,
+   "travel": 0.1,
+   "backTravel": 0.399,
+   "travelPeak": 0.486,
+   "rotationPeak": 0.729,
+   "rotationDelay": 0.176,
+   "backRotationDelay": 0.102,
+   "drift": 1.033,
+   "driftTravel": 0.08,
+   "backPath": 137.826,
+   "backBow": 0.16,
+   "fwdPath": -60,
+   "handBow": 0.268,
+   "lift": 35.339,
+   "followDelay": 0,
+   "pauseAdd": 0
+  }
+ },
+ "measures": {
+  "backFlyLegDeg": {
+   "label": "Back cast launch: fly leg's travel above level",
+   "unit": "°",
+   "plain": 18.506,
+   "mean": 18.107,
+   "min": 17.442,
+   "max": 18.919,
+   "n": 15
+  },
+  "backApexDeg": {
+   "label": "Back cast launch: rod tip to loop front above level",
+   "unit": "°",
+   "plain": 13.228,
+   "mean": 12.503,
+   "min": 9.024,
+   "max": 14.589,
+   "n": 15
+  },
+  "fwdFlyLegDeg": {
+   "label": "Forward cast launch: fly leg's travel (minus is down)",
+   "unit": "°",
+   "plain": -4.274,
+   "mean": -4.044,
+   "min": -6.411,
+   "max": -0.956,
+   "n": 15
+  },
+  "oppositeDeg": {
+   "label": "Off a straight line through the caster (180° rule)",
+   "unit": "°",
+   "plain": 14.232,
+   "mean": 14.063,
+   "min": 12.367,
+   "max": 16.486,
+   "n": 15
+  },
+  "backStraightenAboveTip": {
+   "label": "Back cast straightens above the rod tip",
+   "unit": "m",
+   "plain": 2.003,
+   "mean": 1.994,
+   "min": 1.491,
+   "max": 2.436,
+   "n": 15
+  },
+  "flyYAtFwdTurnover": {
+   "label": "Leader straightens at this height",
+   "unit": "m",
+   "plain": 3.926,
+   "mean": 3.893,
+   "min": 3.399,
+   "max": 4.406,
+   "n": 15
+  },
+  "backClear": {
+   "label": "Lowest point behind the caster, back stop to forward stop",
+   "unit": "m",
+   "plain": 3.346,
+   "mean": 3.322,
+   "min": 2.925,
+   "max": 3.729,
+   "n": 15
+  },
+  "backClearAfterStop": {
+   "label": "Lowest point behind the caster after the forward stop",
+   "unit": "m",
+   "plain": 1.772,
+   "mean": 1.767,
+   "min": 1.416,
+   "max": 2.081,
+   "n": 15
+  },
+  "backSink": {
+   "label": "Back cast sinks from its apex until the power comes on",
+   "unit": "m",
+   "plain": 1.095,
+   "mean": 1.105,
+   "min": 0.801,
+   "max": 1.398,
+   "n": 15
+  },
+  "backUnrollAtPower": {
+   "label": "Back cast unrolled when the power comes on (1 is turned over)",
+   "unit": "",
+   "plain": 1,
+   "mean": 1,
+   "min": 1,
+   "max": 1,
+   "n": 15
+  },
+  "strokeLeadsTurnover": {
+   "label": "Forward stroke starts before back-cast turnover",
+   "unit": "s",
+   "plain": -0.006,
+   "mean": -0.004,
+   "min": -0.131,
+   "max": 0.13,
+   "n": 15,
+   "published": {
+    "about": 0.23,
+    "source": "Ekander, reference cast against a measured stroke, 12.5 m of line"
+   }
+  },
+  "halfCycle": {
+   "label": "Half cycle: back stop to forward stop",
+   "unit": "s",
+   "plain": 1.229,
+   "mean": 1.234,
+   "min": 1.14,
+   "max": 1.337,
+   "n": 15,
+   "published": {
+    "range": [
+     1.1,
+     1.3
+    ],
+    "source": "Ekander reference cast (1.10 s) and the range used in the search"
+   }
+  },
+  "tipSpeedAtRsp": {
+   "label": "Tip speed at rod-straight",
+   "unit": "m/s",
+   "plain": 19.137,
+   "mean": 18.944,
+   "min": 18.541,
+   "max": 19.137,
+   "n": 15,
+   "published": {
+    "range": [
+     22,
+     26
+    ],
+    "source": "Løvoll and Borger, 500 fps, 9 ft 5-weights, 10 m of line"
+   }
+  },
+  "rotPeak": {
+   "label": "Peak butt rotation, forward stroke",
+   "unit": "°/s",
+   "plain": 348.51,
+   "mean": 343.843,
+   "min": 321.311,
+   "max": 357.558,
+   "n": 15,
+   "published": {
+    "range": [
+     310,
+     410
+    ],
+    "source": "Ekander (310), Løvoll (380), Anderson, Perkins and Richards (about 390 for this line)"
+   }
+  },
+  "rotPeakBeforeRsp": {
+   "label": "Peak rotation before rod-straight",
+   "unit": "s",
+   "plain": 0.134,
+   "mean": 0.133,
+   "min": 0.13,
+   "max": 0.136,
+   "n": 15,
+   "published": {
+    "range": [
+     0.117,
+     0.159
+    ],
+    "source": "Løvoll and Borger"
+   }
+  },
+  "bendBeforeRsp": {
+   "label": "Maximum rod bend before rod-straight",
+   "unit": "s",
+   "plain": 0.107,
+   "mean": 0.108,
+   "min": 0.103,
+   "max": 0.114,
+   "n": 15,
+   "published": {
+    "range": [
+     0.072,
+     0.093
+    ],
+    "source": "Løvoll and Borger"
+   }
+  },
+  "counterAfterRsp": {
+   "label": "Counterflex peak after rod-straight",
+   "unit": "s",
+   "plain": 0.053,
+   "mean": 0.052,
+   "min": 0.051,
+   "max": 0.055,
+   "n": 15,
+   "published": {
+    "range": [
+     0.048,
+     0.06
+    ],
+    "source": "Løvoll and Borger"
+   }
+  },
+  "tailEarlyCm": {
+   "label": "Tail: fly leg below the rod leg",
+   "unit": "cm",
+   "plain": 3.264,
+   "mean": 5.891,
+   "min": 0,
+   "max": 15.179,
+   "n": 15
+  },
+  "tipDipCm": {
+   "label": "Tip-path dip in the power stroke",
+   "unit": "cm",
+   "plain": 2.755,
+   "mean": 3.47,
+   "min": 0.843,
+   "max": 8.245,
+   "n": 15
+  },
+  "loopCm": {
+   "label": "Loop height",
+   "unit": "cm",
+   "plain": 67.378,
+   "mean": 70.438,
+   "min": 58.764,
+   "max": 87.983,
+   "n": 15
+  },
+  "layout": {
+   "label": "Laid out: fly past the tip over line plus leader",
+   "unit": "",
+   "plain": 0.943,
+   "mean": 0.942,
+   "min": 0.932,
+   "max": 0.944,
+   "n": 15
+  },
+  "leaderLayout": {
+   "label": "Leader turned over: its reach over its length",
+   "unit": "",
+   "plain": 1,
+   "mean": 0.998,
+   "min": 0.978,
+   "max": 1,
+   "n": 15
+  },
+  "flyX": {
+   "label": "Fly lands this far out",
+   "unit": "m",
+   "plain": 13.876,
+   "mean": 13.863,
+   "min": 13.754,
+   "max": 13.89,
+   "n": 15
+  }
+ },
+ "events": {
+  "lbMavT": {
+   "label": "MAV, the butt's peak rotation rate: time from rod-straight",
+   "unit": "s",
+   "plain": -0.134,
+   "mean": -0.133,
+   "min": -0.136,
+   "max": -0.13,
+   "n": 15,
+   "published": {
+    "range": [
+     -0.159,
+     -0.117
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbMavTip": {
+   "label": "Tip speed at MAV",
+   "unit": "m/s",
+   "plain": 9.379,
+   "mean": 9.492,
+   "min": 8.996,
+   "max": 9.802,
+   "n": 15,
+   "published": {
+    "range": [
+     13,
+     15
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMavPct": {
+   "label": "Tip speed at MAV, share of its speed at rod-straight",
+   "unit": "%",
+   "plain": 49.006,
+   "mean": 50.099,
+   "min": 48.382,
+   "max": 51.521,
+   "n": 15,
+   "published": {
+    "range": [
+     55,
+     64
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMclT": {
+   "label": "MCL, the deepest bend: time from rod-straight",
+   "unit": "s",
+   "plain": -0.088,
+   "mean": -0.092,
+   "min": -0.101,
+   "max": -0.086,
+   "n": 15,
+   "published": {
+    "range": [
+     -0.093,
+     -0.072
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbMclTip": {
+   "label": "Tip speed at MCL",
+   "unit": "m/s",
+   "plain": 13.515,
+   "mean": 13.233,
+   "min": 12.561,
+   "max": 13.868,
+   "n": 15,
+   "published": {
+    "range": [
+     18,
+     20
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMclPct": {
+   "label": "Tip speed at MCL, share of rod-straight",
+   "unit": "%",
+   "plain": 70.619,
+   "mean": 69.86,
+   "min": 65.644,
+   "max": 72.581,
+   "n": 15,
+   "published": {
+    "range": [
+     76,
+     83
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMclChordPct": {
+   "label": "Chord at MCL, share of the straight rod",
+   "unit": "%",
+   "plain": 89.351,
+   "mean": 89.733,
+   "min": 89.16,
+   "max": 90.705,
+   "n": 15,
+   "published": {
+    "about": 88.7,
+    "within": 3
+   },
+   "verdict": "inside"
+  },
+  "lbHalfT": {
+   "label": "MAV/2, butt fallen to half its peak rate: time from rod-straight",
+   "unit": "s",
+   "plain": -0.067,
+   "mean": -0.066,
+   "min": -0.071,
+   "max": -0.058,
+   "n": 15,
+   "published": {
+    "range": [
+     -0.086,
+     -0.059
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbHalfTip": {
+   "label": "Tip speed at MAV/2",
+   "unit": "m/s",
+   "plain": 15.708,
+   "mean": 15.607,
+   "min": 14.812,
+   "max": 16.183,
+   "n": 15,
+   "published": {
+    "range": [
+     18,
+     21
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbHalfPct": {
+   "label": "Tip speed at MAV/2, share of rod-straight",
+   "unit": "%",
+   "plain": 82.083,
+   "mean": 82.375,
+   "min": 79.821,
+   "max": 84.867,
+   "n": 15,
+   "published": {
+    "range": [
+     79,
+     84
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbRspTip": {
+   "label": "Tip speed at rod-straight (RSP)",
+   "unit": "m/s",
+   "plain": 19.137,
+   "mean": 18.944,
+   "min": 18.541,
+   "max": 19.137,
+   "n": 15,
+   "published": {
+    "range": [
+     22,
+     26
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMaxTipT": {
+   "label": "Tip at its fastest: time from rod-straight",
+   "unit": "s",
+   "plain": -0.006,
+   "mean": -0.006,
+   "min": -0.013,
+   "max": -0.002,
+   "n": 15,
+   "published": {
+    "range": [
+     -0.02,
+     -0.01
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMcfT": {
+   "label": "MCF, maximum counterflex: time from rod-straight",
+   "unit": "s",
+   "plain": 0.053,
+   "mean": 0.052,
+   "min": 0.051,
+   "max": 0.055,
+   "n": 15,
+   "published": {
+    "range": [
+     0.048,
+     0.06
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbMcfTip": {
+   "label": "Tip speed at MCF",
+   "unit": "m/s",
+   "plain": 2.17,
+   "mean": 2.248,
+   "min": 1.959,
+   "max": 2.443,
+   "n": 15,
+   "published": {
+    "range": [
+     5,
+     7
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbMcfChordPct": {
+   "label": "Chord at MCF, share of the straight rod",
+   "unit": "%",
+   "plain": 98.496,
+   "mean": 98.46,
+   "min": 98.164,
+   "max": 98.707,
+   "n": 15,
+   "published": {
+    "about": 94.5,
+    "within": 3
+   },
+   "verdict": "outside"
+  },
+  "lbIlsT": {
+   "label": "ILS, a rigid lever's peak tip speed: time from rod-straight",
+   "unit": "s",
+   "plain": -0.129,
+   "mean": -0.129,
+   "min": -0.131,
+   "max": -0.125,
+   "n": 15,
+   "published": {
+    "range": [
+     -0.162,
+     -0.118
+    ]
+   },
+   "verdict": "inside"
+  },
+  "lbIlsSpeed": {
+   "label": "ILS, a rigid lever's peak tip speed",
+   "unit": "m/s",
+   "plain": 15.439,
+   "mean": 15.232,
+   "min": 14.234,
+   "max": 15.84,
+   "n": 15,
+   "published": {
+    "range": [
+     19,
+     22
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbIlsPct": {
+   "label": "ILS, share of the real tip's speed at rod-straight",
+   "unit": "%",
+   "plain": 80.674,
+   "mean": 80.432,
+   "min": 74.388,
+   "max": 85.433,
+   "n": 15,
+   "published": {
+    "range": [
+     83,
+     89
+    ]
+   },
+   "verdict": "outside"
+  },
+  "lbButtMinAfterRsp": {
+   "label": "Butt's slowest rotation in the 0.1 s after rod-straight",
+   "unit": "°/s",
+   "plain": 16.78,
+   "mean": 16.189,
+   "min": 12.618,
+   "max": 18.298,
+   "n": 15,
+   "published": {
+    "about": 15,
+    "within": 10
+   },
+   "verdict": "inside"
+  },
+  "lbButtSecondPeak": {
+   "label": "Butt's second peak before +0.1 s",
+   "unit": "°/s",
+   "plain": 48.11,
+   "mean": 47.681,
+   "min": 45.097,
+   "max": 49.2,
+   "n": 15,
+   "published": {
+    "about": 160,
+    "within": 40
+   },
+   "verdict": "outside"
+  }
+ },
+ "eventsSource": "Løvoll and Borger, \"The Rod & The Cast\" (2006; Fly Casting Institute E-Library version 102507, reprinted in The Loop, Fall 2025): four unhauled casts, 9 ft 5-weights, 10 m of line plus leader, 500 fps"
+}

@@ -5,9 +5,9 @@ import os from 'node:os';
 import { runCaster } from '../src/caster-run.js';
 
 if (!isMainThread && workerData === 'caster-pool') {
-  parentPort.on('message', ({ id, opts, rig }) => {
+  parentPort.on('message', ({ id, opts, rig, noGravity }) => {
     let res;
-    try { res = runCaster(opts, { rig }); } catch (e) { res = { error: String(e) }; }
+    try { res = runCaster(opts, { rig, noGravity }); } catch (e) { res = { error: String(e) }; }
     parentPort.postMessage({ id, res });
   });
 }
@@ -23,7 +23,7 @@ export function makePool(jobs = defaultJobs()) {
       const w = idle.pop();
       const job = queue.shift();
       w.once('message', ({ res }) => { idle.push(w); job.resolve(res); pump(); });
-      w.postMessage({ id: 0, opts: job.opts, rig: job.rig });
+      w.postMessage({ id: 0, opts: job.opts, rig: job.rig, noGravity: job.noGravity });
     }
   };
   for (let i = 0; i < jobs; i++) {
@@ -33,7 +33,7 @@ export function makePool(jobs = defaultJobs()) {
   }
   return {
     run: (opts, rig) => new Promise((resolve) => { queue.push({ opts, rig, resolve }); pump(); }),
-    all: (list) => Promise.all(list.map((t) => new Promise((resolve) => { queue.push({ opts: t.opts ?? t, rig: t.rig, resolve }); pump(); }))),
+    all: (list) => Promise.all(list.map((t) => new Promise((resolve) => { queue.push({ opts: t.opts ?? t, rig: t.rig, noGravity: t.noGravity, resolve }); pump(); }))),
     close: () => Promise.all(workers.map((w) => w.terminate())),
   };
 }
@@ -41,6 +41,9 @@ export function makePool(jobs = defaultJobs()) {
 // The robustness family: powers x pauses about a stroke.
 export const FAMILY = [];
 for (const pm of [0.85, 1, 1.15]) for (const pauseAdd of [-0.08, 0, 0.08]) FAMILY.push({ pm, pauseAdd });
+// The fifteen strokes scripts/figures.mjs uses: five powers x three pauses.
+export const FAMILY15 = [];
+for (const pm of [0.85, 0.92, 1, 1.08, 1.15]) for (const pauseAdd of [-0.08, 0, 0.08]) FAMILY15.push({ pm, pauseAdd });
 export const withFamily = (opts, f) => ({ ...opts, power: (opts.power ?? 0.7) * f.pm, pauseAdd: (opts.pauseAdd ?? 0) + f.pauseAdd });
 
 export function stats(rows, keys) {

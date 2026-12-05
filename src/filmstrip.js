@@ -16,7 +16,8 @@
 // by 25 m between them and one shared window would shrink the rod to a tick.
 //
 // A new cast (a new back stroke) replaces the strip; false casting therefore
-// shows the latest back cast and forward cast, not a growing stack.
+// shows the latest back cast and forward cast, not a growing stack. Reset and
+// Demo clear it.
 //
 // Selecting a picture holds that moment: it is drawn full size over the live
 // scene, which keeps running underneath. Selecting it again, Escape, the
@@ -35,7 +36,7 @@ const ROD_W = 108; // px, also the widest label
 const TEXT = 54; // px of the strip's height that is not picture: padding, label, time, scrollbar
 const MINUS = '−';
 
-const fmt = (dt) => `${dt > 0.004 ? '+' : dt < -0.004 ? MINUS : ''}${Math.abs(dt).toFixed(2)} s`;
+const fmt = (dt, plus) => `${plus || dt > 0.004 ? '+' : dt < -0.004 ? MINUS : ''}${Math.abs(dt).toFixed(2)} s`;
 
 export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   const det = makeMoments();
@@ -127,8 +128,10 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   }
 
   // A new rig (Reset, or Demo laying the line out again): the detector and the
-  // ring start over. The strip keeps the last cast until the next one starts.
+  // ring start over, and the strip is cleared with any held moment, because its
+  // pictures are of a line that is no longer there.
   function reset() {
+    clear();
     det.reset();
     count = 0;
     head = 0;
@@ -176,17 +179,18 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
   }
 
   // Times are from rod-straight once the cast has one (that picture reads
-  // 0.00 s); until then, and for a cast that never loads the rod, from the
-  // first moment.
+  // 0.00 s, highlighted). Until then, and for a cast that never loads the rod,
+  // they are time elapsed since the cast's first moment, every one with a plus
+  // sign and none highlighted, so they cannot be read as times from rod-straight.
   function times() {
     const rsp = frames.find((f) => f.id === 'rsp');
     const base = rsp ? rsp.t : frames[0].t;
-    const from = rsp ? 'from rod straight' : 'from the first moment';
+    const from = rsp ? 'from rod straight' : 'from the start of the cast';
     for (const f of frames) {
-      const txt = fmt(f.t - base);
+      const txt = fmt(f.t - base, !rsp);
       f.rel = f.t - base;
       if (f.ft.textContent !== txt) f.ft.textContent = txt;
-      f.el.classList.toggle('zero', Math.abs(f.rel) < 0.005);
+      f.el.classList.toggle('zero', !!rsp && Math.abs(f.rel) < 0.005);
       f.el.setAttribute('aria-label', `${f.label}, ${txt.replace(' s', ' seconds')} ${from}`);
     }
   }
@@ -243,6 +247,8 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     f.el.setAttribute('aria-pressed', 'true');
     liveBtn.classList.add('on');
     liveBtn.disabled = false;
+    liveBtn.removeAttribute('aria-hidden');
+    liveBtn.removeAttribute('tabindex');
     if (f.el.offsetLeft < host.scrollLeft) host.scrollLeft = f.el.offsetLeft - 4;
     else if (f.el.offsetLeft + f.el.offsetWidth > host.scrollLeft + host.clientWidth) host.scrollLeft = f.el.offsetLeft + f.el.offsetWidth + 4 - host.clientWidth;
     onHold(f);
@@ -252,10 +258,9 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     const was = held;
     held.el.setAttribute('aria-pressed', 'false');
     held = null;
-    liveBtn.classList.remove('on');
-    liveBtn.disabled = true;
-    // Focus must not stay on a button that has just become invisible.
+    // Focus must not stay on a button that is about to become invisible.
     if (document.activeElement === liveBtn) was.el.focus();
+    idle();
     onHold(null);
   }
   function nudge(d) {
@@ -263,7 +268,15 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     const i = held ? frames.indexOf(held) + d : d > 0 ? 0 : frames.length - 1;
     if (i >= 0 && i < frames.length) hold(frames[i]);
   }
-  liveBtn.disabled = true;
+  // Nothing held: the button keeps its box (so nothing in the bar moves when it
+  // appears) but is not painted, focusable or announced.
+  function idle() {
+    liveBtn.classList.remove('on');
+    liveBtn.disabled = true;
+    liveBtn.setAttribute('aria-hidden', 'true');
+    liveBtn.setAttribute('tabindex', '-1');
+  }
+  idle();
   liveBtn.addEventListener('click', release);
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;

@@ -101,8 +101,10 @@
     #panelbar button:focus-visible, .fr:focus-visible, #grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* Leaves a held moment. Its place is kept while there is nothing held, so
        it appears without moving anything. Accent on --bg text is 11.6:1. */
-    #live { margin-left: auto; visibility: hidden; background: var(--accent); color: var(--bg); }
-    #live.on { visibility: visible; }
+    /* No tap highlight: on a touch screen it outlived the button as a blank
+       blue box in the emptied slot. */
+    #live { margin-left: auto; background: var(--accent); color: var(--bg); -webkit-tap-highlight-color: transparent; }
+    #live:not(.on) { visibility: hidden; background: none; pointer-events: none; }
     #live kbd { color: var(--bg); border-color: var(--bg); }
     #grip { position: fixed; left: 50%; width: 96px; margin-left: -48px; height: 20px; cursor: ns-resize; touch-action: none;
       display: flex; align-items: center; justify-content: center; border-radius: 6px; }
@@ -165,10 +167,10 @@
   <div id="panelbar" role="group" aria-label="Views under the scene">
     <button id="vt" aria-pressed="true" title="Line tension over time">Tension <kbd>T</kbd></button>
     <button id="vf" aria-pressed="true" title="Key moments of the last cast">Film strip <kbd>F</kbd></button>
-    <button id="live" title="Let go of the held moment">Back to live <kbd>Esc</kbd></button>
+    <button id="live" disabled aria-hidden="true" tabindex="-1" title="Let go of the held moment">Back to live <kbd>Esc</kbd></button>
   </div>
   <div id="film" role="group" aria-label="Key moments of the last cast"></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabindex="0"></div>
-  <script type="module" src="./src/main.js?v=0c56fb8875"></script>
+  <script type="module" src="./src/main.js?v=1c2224618b"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=fca36fae61';
 import { castById, buildCast, castStart } from './casts.js?v=b2dcfd6300';
 import { makePanel } from './panel.js?v=c6c1076c23';
-import { makeFilmstrip } from './filmstrip.js?v=4924a45eae';
+import { makeFilmstrip } from './filmstrip.js?v=302e342d44';
 
 const params = new URLSearchParams(location.search);
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
@@ -132,7 +132,7 @@ function reset(pose = null) {
   rig = freshRig(pose);
   ctrl = hold(rig.hand);
   prev.n = 0; // nothing to draw between yet
-  film.reset(); // its history is of the old rig; the strip keeps the last cast
+  film.reset(); // the strip and any held moment are of the old line: cleared
   const cols = Math.ceil((rig.o.lineMax + rig.o.leader) / BIN);
   kymoCanvas = document.createElement('canvas');
   kymoCanvas.width = cols;

@@ -1,4 +1,4 @@
-import "./header.js?v=063a4d49a3";
+import "./header.js?v=b3c52c45a5";
 const base = "./casts/cast-5-level/9m";
 const [figure, record] = await Promise.all([
   fetch(base + ".svg").then((r) => r.text()),

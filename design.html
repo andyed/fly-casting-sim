@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stroke designer · Fly casting sim</title>
+  <meta name="description" content="Draw the forward stroke of a fly cast as a curve of rod rotation speed against time, and cast it." />
+  <link rel="stylesheet" href="ui/views.css?v=72aa0e087f" />
+  <link rel="stylesheet" href="ui/design.css?v=64cc2c8513" />
+  <body class="study design">
+    <header data-header></header>
+    <main>
+      <div class="heading">
+        <div>
+          <span class="eyebrow">Cast studies / Forward stroke</span>
+          <h1>Stroke designer</h1>
+        </div>
+      </div>
+      <div class="design-stage"><iframe title="The cast this stroke makes" id="engine"></iframe></div>
+      <div class="study-layout">
+        <section class="plate">
+          <div class="plate-head">
+            <h2>Rod rotation through the stroke</h2>
+            <div class="design-actions">
+              <button id="standard" type="button">Standard stroke</button
+              ><button id="slow" type="button" aria-pressed="false">¼ speed</button
+              ><button id="cast" type="button" class="primary">Cast</button>
+            </div>
+          </div>
+          <div id="curve"></div>
+        </section>
+        <aside>
+          <section class="record-values">
+            <span class="eyebrow">Stroke</span>
+            <div id="dial"></div>
+            <dl>
+              <dt>Arc</dt>
+              <dd id="arc"></dd>
+              <dt>Time</dt>
+              <dd id="time"></dd>
+              <dt>Fastest</dt>
+              <dd id="peak"></dd>
+            </dl>
+          </section>
+          <section class="record-values">
+            <span class="eyebrow">Cast</span>
+            <dl>
+              <dt>Rod tip</dt>
+              <dd id="tip">–</dd>
+              <dt>Fly lands</dt>
+              <dd id="lands">–</dd>
+            </dl>
+            <p id="before"></p>
+          </section>
+        </aside>
+      </div>
+      <p class="caption">
+        The pickup, the back cast and the pause are the standard cast's, with 9 m of line. Through the stroke the hand
+        keeps to the standard cast's path, and the line is let go for a fifth of a second after the stop.
+      </p>
+    </main>
+    <script type="module" src="./ui/design.js?v=bdc6039000"></script>
+  </body>
+</html>

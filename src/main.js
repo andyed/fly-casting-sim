@@ -25,6 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=df1ad11016';
 import { standardCast, standardStart } from './standard.js?v=432c9e5483';
 import { castById, buildCast, castStart } from './casts.js?v=6b3687435f';
+import { parseStroke, designedCast, fitStroke, strokeSamples } from './design.js?v=40eebd8bd5';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
@@ -47,6 +48,12 @@ const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
 // path (makePathServo in src/stroke.js). Without it a drag only turns the rod.
 // ?drag=stops is the same with the rod held between the cast's two stops, so
 // only the speed of a drag is the player's.
+// ?stroke=110:30,185:160,...: the demo's forward stroke is this curve of rod
+// rotation speed against time (src/design.js), drawn on the designer page.
+let design = parseStroke(params.get('stroke'));
+// The cast in play, for the designer page: the rod tip's top speed since the
+// forward stroke began and where the fly came down, from the caster's feet.
+const castResult = { tip: 0, lands: null, from: Infinity };
 const dragStops = params.get('drag') === 'stops';
 const dragPath = dragStops || params.get('drag') === 'path';
 
@@ -194,6 +201,7 @@ function trackFly(r) {
   else if (flyUp && fy <= 1e-3) {
     flyUp = false;
     landings.push(r.x[r.n - 1]);
+    if (r.time > castResult.from && castResult.lands === null) castResult.lands = r.x[r.n - 1] - FEET;
     if (landings.length > 4) landings.shift();
   }
 }
@@ -209,9 +217,10 @@ function startDemo() {
   const start = demoEntry ? castStart(demoEntry.id, rig.o.hand, lineOut) : standardStart(rig.o.hand, lineOut);
   const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
   reset(atRest ? null : start);
-  const s = demoEntry
+  const base = demoEntry
     ? buildCast(demoEntry.id, rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) })
     : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
+  const s = design ? designedCast(base, design) : base;
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
   // again 0.2 s later: a short shoot (about 0.9 m at 9 m of line) that still
@@ -222,6 +231,9 @@ function startDemo() {
   demoEnd = s.end;
   demoUntil = s.end + 3;
   probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
+  castResult.tip = 0;
+  castResult.lands = null;
+  castResult.from = s.stops.fwdStart;
 }
 
 // ---- drawing between sim states ----------------------------------------------
@@ -883,6 +895,7 @@ function frame(now) {
   const simT = rig.time;
   if (!paused) {
     put('tip', speed(rig, rig.tip), simT);
+    if (rig.time > castResult.from) castResult.tip = Math.max(castResult.tip, speed(rig, rig.tip));
     put('loop', loopV, simT);
     put('leg', legV, simT);
     put('fly', speed(rig, rig.n - 1), simT);
@@ -1052,7 +1065,18 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // Probe handle for headless checks: the rig, the positions drawn this frame,
 // and an optional onStep(rig) called after every sim step.
-const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, get view() { return view; }, get playingDemo() { return demoPlaying(); }, get paused() { return paused; }, onStep: null, demo: null, film, panel };
+const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, get view() { return view; }, get playingDemo() { return demoPlaying(); }, get paused() { return paused; }, onStep: null, demo: null, film, panel,
+  // For the designer page (design.html): the stroke the demo casts, the demo
+  // cast's own forward stroke to draw beside it, and a way to cast.
+  get stroke() { return design; },
+  set stroke(pts) { design = pts; },
+  get result() { return castResult; },
+  ownStroke() {
+    const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });
+    const fit = fitStroke(c);
+    return { points: fit, samples: strokeSamples(c), ...designedCast(c, fit).design };
+  },
+  cast() { setPaused(false); startDemo(); } };
 window.__cast = probe;
 
 addEventListener('resize', resize);

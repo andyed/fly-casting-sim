@@ -580,6 +580,12 @@ Speeds 1, 1/2, 1/4, 1/8. Scripted: snap 0.25 s fired at 40 to 70% of a 0.38 s ha
 In a headless browser with a real wheel at 1/4 and 1/8 speed both modes landed 13.2 to 13.3 m. The
 back cast is still the Back key; a voice mode (one spoken "whump" a stroke: the onset starts it,
 loudness is speed, the P is the stop) was discussed and not built.
+Andy, on ?mouse=move: “i cant forward case in mouse=move without triggering the wrist, which looks
+more like an arm extension than wrist rotation”. The hand kept moving through the snap (wheel
+momentum, travel allowed to 1.5 m) and the figure's forearm ran from a fixed elbow, so it stretched.
+Now the hand coasts to a stop at the snap, travel is capped at the standard path (0.76 m at 9 m),
+the figure has a two-segment arm, and the flick threshold is 48 px at 900 px/s. Scripted, snap
+0.25 s at 40 to 55% of the travel lands 13.1 to 13.4 m with no tail; 0.3 s lands 14.0 m.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

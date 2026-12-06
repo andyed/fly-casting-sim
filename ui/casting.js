@@ -1,7 +1,8 @@
 import "./header.js?v=b3c52c45a5";
 import { motionGlyph } from "./motion-glyphs.js?v=1dabe53d02";
 
-const picker = document.querySelector(".display-picker");
+const pickers = [...document.querySelectorAll(".display-picker")];
+const picker = document.querySelector(".stats-picker");
 const transport = document.querySelector(".transport");
 const bar = document.querySelector(".cast-bar");
 const siteHeader = document.querySelector("[data-header]");
@@ -9,7 +10,7 @@ const shortLandscape = matchMedia(
   "(orientation: landscape) and (max-height: 500px) and (min-width: 480px)"
 );
 function placeTransport() {
-  picker.open = false;
+  for (const p of pickers) p.open = false;
   if (shortLandscape.matches)
     siteHeader.insertBefore(transport, siteHeader.querySelector(".menu"));
   else bar.append(transport);
@@ -17,20 +18,50 @@ function placeTransport() {
 shortLandscape.addEventListener("change", placeTransport);
 placeTransport();
 document.addEventListener("pointerdown", (event) => {
-  if (!picker.contains(event.target)) picker.open = false;
+  for (const p of pickers) if (!p.contains(event.target)) p.open = false;
 });
 document.addEventListener(
   "keydown",
   (event) => {
-    if (event.key === "Escape" && picker.open) {
+    const open = pickers.find((p) => p.open);
+    if (event.key === "Escape" && open) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      picker.open = false;
-      picker.querySelector("summary").focus();
+      open.open = false;
+      open.querySelector("summary").focus();
     }
   },
   true
 );
+// Control modes: each is an address option the engine reads when it loads,
+// so choosing one reloads the page with it, keeping the other options.
+const MODES = [
+  ["keys", "Keys and drag", null],
+  ["click", "Scroll wheel, click to snap", ["mouse", "click"]],
+  ["move", "Scroll wheel, move right to snap", ["mouse", "move"]],
+  ["voice", "Voice", ["voice", "1"]],
+];
+{
+  const here = new URLSearchParams(location.search);
+  const current = here.get("voice") === "1" ? "voice" : ["click", "move"].includes(here.get("mouse")) ? here.get("mouse") : "keys";
+  const nav = document.getElementById("modes");
+  for (const [id, label, param] of MODES) {
+    const q = new URLSearchParams(location.search);
+    q.delete("mouse");
+    q.delete("voice");
+    if (param) q.set(...param);
+    const a = document.createElement("a");
+    a.href = location.pathname + (q.toString() ? "?" + q : "");
+    a.textContent = label;
+    if (id === current) a.setAttribute("aria-current", "true");
+    nav.append(a);
+  }
+  const how = document.createElement("a");
+  how.className = "how";
+  how.href = "controls/" + (current === "keys" ? "" : current === "voice" ? "#options" : "#mouse");
+  how.textContent = "How to cast →";
+  nav.append(how);
+}
 const frame = document.querySelector("#engine");
 function attach() {
   const w = frame.contentWindow,
@@ -125,7 +156,7 @@ function attach() {
     try { localStorage.setItem(speedsKey, meters.hidden ? "off" : "on"); } catch {}
   });
   doc.addEventListener("pointerdown", () => {
-    picker.open = false;
+    for (const p of pickers) p.open = false;
   });
   const update = () => {
     const label = w.__cast.playingDemo && w.__cast.paused

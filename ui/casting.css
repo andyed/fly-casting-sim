@@ -505,3 +505,57 @@ button:is(:active, .held) .motion-glyph .direction { stroke: #186052; }
 @media (max-width: 720px) and (orientation: portrait) {
   .cast-water .stage { max-height: max(285px, calc(100svh - 260px)); }
 }
+
+/* Control modes (ui/casting.js MODES). Text is --ink #eff2e7 on --paper
+   #102022, 15.6:1; the current one carries a check, not a colour alone. */
+.modes {
+  display: grid;
+}
+.modes a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.modes a[aria-current]::after {
+  content: "✓";
+  font-weight: 800;
+}
+.modes a:hover {
+  text-decoration: underline;
+}
+.modes a.how {
+  border-bottom: 0;
+  justify-content: flex-start;
+}
+/* The mode menu sits with the cast's name, where a phone has room; its panel
+   opens to the right from there. */
+.cast-name {
+  align-items: center;
+}
+.mode-picker .view-options {
+  left: 0;
+  right: auto;
+}
+@media (max-width: 480px) {
+  .cast-name > span {
+    display: none;
+  }
+  /* Full width under the cast's name, inside the screen. */
+  .cast-name {
+    position: relative;
+  }
+  .cast-name .mode-picker {
+    position: static;
+  }
+  .mode-picker .view-options {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+}

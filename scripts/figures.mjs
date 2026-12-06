@@ -213,6 +213,12 @@ F.familyBase = versus(REF, REF);
   const level = family({ lineMu: 0.000992, lineTipMu: 0.000992, lineTipDia: 0.00115 });
   const thinLeader = family({ leaderMuButt: 0.00002, leaderDiaButt: 0.00015 });
   F.fly = { dry: versus(REF, REF), bug: versus(bug, REF) };
+  // The same pair with the line let go 0.1 to 0.4 s after the stop (Figure 1
+  // plays this): held, a well-timed stroke lays either fly out to the end of
+  // the line, so distance only separates them once line can shoot.
+  const let_go = (dt) => (dt > 0.1 && dt < 0.4 ? 'shoot' : 'hold');
+  const dryShot = family({}, let_go), bugShot = family({ flyMass: 0.001, flyCdA: 2e-4 }, let_go);
+  F.fly.shoot = { dry: versus(dryShot, dryShot), bug: versus(bugShot, dryShot) };
   F.variants = [
     { name: 'The model: weight-forward line, tapered leader, dry fly', ...versus(REF, REF) },
     { name: 'Level line, same 140 grains over 30 ft', ...versus(level, REF) },

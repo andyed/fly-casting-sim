@@ -76,10 +76,12 @@ function live(rigOpts = {}, lineHand = null) {
   const t0 = r.time + 0.05;
   const c = standardCast(t0, r.o.hand, { lineOut: lineOutOf(r) });
   while (r.time < c.end + 1.5) { const since = r.time - c.stops.fwd; r.lineHand = lineHand ? lineHand(since) : 'hold'; step(r, 1 / 60, (t) => (t < t0 ? h0 : c.at(t))); }
-  return { past: r.x[r.n - 1] - r.x[r.tip], out: lineOutOf(r) };
+  return { past: r.x[r.n - 1] - r.x[r.tip], flyX: r.x[r.n - 1], out: lineOutOf(r) };
 }
 const sw = (d) => (s) => (s > d && s < d + 0.3 ? 'shoot' : 'hold');
 const Lv = live(), Lbug = live({ flyMass: 0.001, flyCdA: 2e-4 }), L15 = live({}, sw(0.15)), Lm10 = live({}, sw(-0.1));
+// Figure 1: either fly, the line let go 0.1 to 0.4 s after the stop.
+const L10 = live({}, sw(0.1)), Lbug10 = live({ flyMass: 0.001, flyCdA: 2e-4 }, sw(0.1));
 
 // ---- figures.json
 const b = F.base, fb = F.familyBase, S = b.series;
@@ -88,6 +90,7 @@ S.t.forEach((t, i) => { if (S.loopV[i] && S.legV[i] > 3) { const r = S.loopV[i] 
 rr.sort((x, y) => x - y);
 const qt = (p) => rr[Math.min(rr.length - 1, Math.floor(p * rr.length))];
 const stf = (F_, s) => F_.stiffness.find((r) => r.eiScale === s), sh = (d) => F.shoot.rows.find((r) => Math.abs(r.delay - d) < 1e-9);
+const bugShot = F.fly.shoot.bug;
 const bug = F.fly.bug, lvl = F.variants[1], thin = F.variants[2], H = F.haul;
 const cT = (T) => Math.sqrt(T / DEFAULTS.lineMu);
 const lineMass = (c0, c1) => { let s = 0; for (let c = c0; c < c1; c += 0.005) s += lineProps(DEFAULTS, c + 0.0025)[0] * 0.005; return s * 1000; };
@@ -95,7 +98,10 @@ const lineMass = (c0, c1) => { let s = 0; for (let c = c0; c < c1; c += 0.005) s
 E('weighs 8.9 g and its leader a quarter of a gram', q(lineMass(0, 9), 1, '8.9') && Math.abs(lineMass(-2.7, 0) - 0.25) < 0.03);
 E('the bug lands 0.71 m shorter on average (0.02 to 2.45 m shorter)', q(bug.diff, 2, '0.71') && bug.diff < 0 && q(bug.diffMax, 2, '0.02') && bug.diffMax < 0 && q(bug.diffMin, 2, '2.45'));
 E('lie 88% straight against the dry fly’s 94%', q(bug.straight * 100, 0, '88') && q(fb.straight * 100, 0, '94'));
-E('on which the bug lands 2 cm short of the dry fly', q((Lv.past - Lbug.past) * 100, 0, '2') && Lbug.past < Lv.past);
+E('With the line held the two land 2 cm apart', q((Lv.past - Lbug.past) * 100, 0, '2') && Lbug.past < Lv.past);
+E('The bug lands shorter on all fifteen strokes, 2.09 m on average (0.19 to 4.69 m)', bugShot.farther === 0 && bugShot.n === 15 && q(bugShot.diff, 2, '2.09') && bugShot.diff < 0 && q(bugShot.diffMax, 2, '0.19') && bugShot.diffMax < 0 && q(bugShot.diffMin, 2, '4.69'));
+E('lie 76% straight against the dry fly’s 91%', q(bugShot.straight * 100, 0, '76') && q(F.fly.shoot.dry.straight * 100, 0, '91'));
+E('The bug lands 1.68 m short of the dry fly', q(L10.flyX - Lbug10.flyX, 2, '1.68'));
 // section 2
 E('at a median 0.52 of the fly leg’s speed', q(b.ratioMedian, 2, '0.52'));
 E('The median is 0.52 and the mean 0.53', q(b.ratioMedian, 2, '0.52') && q(lv / gv, 2, '0.53'));

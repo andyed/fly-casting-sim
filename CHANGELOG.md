@@ -2,6 +2,10 @@
 
 Newest first. The web page at `changelog/` is generated from this file by `node scripts/changelog.mjs`.
 
+## 6 December 2026
+
+- Figure 1 of [the essay](essay/) casts the dry fly and the bass bug with the line let go after the stop. The bug lands 1.68 m short of the dry fly on the plain stroke, and shorter on all fifteen test strokes, 2.09 m on average. With the line held, a well-timed stroke lays either fly out to the end of the line and the two land 2 cm apart.
+
 ## 5 December 2026
 
 ### The cast

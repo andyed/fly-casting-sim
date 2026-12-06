@@ -285,6 +285,11 @@ function setupFigures(F) {
   let fly = 'dry';
   const flyFig = new CastFigure(flyEl, {
     rig: () => (fly === 'bug' ? { flyMass: 0.001, flyCdA: 2e-4 } : {}),
+    // The line is let go after the stop. Held, this stroke lays either fly
+    // out to the end of the line and the two land together; distance only
+    // separates them once line can shoot.
+    world: { ...WORLD, x1: 18 },
+    lineHand: shootWindow(0.1),
     ghostLabel: () => (fly === 'bug' ? '1 g' : '0.1 g'),
     done: landed,
   });

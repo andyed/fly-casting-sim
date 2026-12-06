@@ -580,6 +580,18 @@ Speeds 1, 1/2, 1/4, 1/8. Scripted: snap 0.25 s fired at 40 to 70% of a 0.38 s ha
 In a headless browser with a real wheel at 1/4 and 1/8 speed both modes landed 13.2 to 13.3 m. The
 back cast is still the Back key; a voice mode (one spoken "whump" a stroke: the onset starts it,
 loudness is speed, the P is the stop) was discussed and not built.
+Built as ?voice=1 (src/voice.js, src/mic.js), on the casting instructor's description: WH the onset
+starts the stroke (hand first, wrist locked), U the swell is speed, P the cut-off fires the snap;
+rod low = back cast, rod up = forward; mic on the first click or key (Psychodeli's mic conventions:
+context made in the gesture, AGC/noise suppression/echo cancellation off). Detector: RMS envelope
+at ~100 Hz over an adaptive floor; onset +12 dB for 20 ms; P = a 15 dB fall within 40 ms to within
+15 dB of the floor; a fade with no P ends at +6 dB with a 1.6x slower snap. Swell length counts in
+sim time (scaled by playback). Node casts on 9 m: swells of 0.1 to 0.4 s at drives 0.3 to 0.6 land
+12.0 to 13.7 m without a shoot; tip speed stays 20 to 22 m/s, set by the fixed snap, so loudness
+moves hand travel more than tip speed. Headless Chromium with a synthesized WAV as the mic: pickup
+from the water, 0.9 s silence, forward 0.4 s whump: back stop 112.4 deg, snap to 55 deg in 0.25 s,
+lowered to 12 deg, tip 22.7 m/s, lands 14.4 m; at quarter speed (said 4x slower) 13.9 m; with the
+standard 0.92 s pause after the back stop, 9.6 m. Not tried with a real voice or on Safari/iOS.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

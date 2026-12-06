@@ -22,6 +22,9 @@ body {
 main { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; gap: 30px; }
 h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 800; margin: 0; text-wrap: balance; }
 h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 12px; text-wrap: balance; }
+h3 { font-size: 1.05rem; line-height: 1.3; font-weight: 700; margin: 20px 0 10px; }
+#mouse > p + ol, #mouse > p { margin-top: 0; }
+#mouse > ol + p { margin-top: 12px; }
 p { margin: 0; }
 a { color: var(--accent); text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -61,7 +64,7 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
       <dt><kbd>S</kbd></dt><dd><b>Slow-mo.</b> Each press is slower: full, half, quarter, eighth, then full again. It can be switched during a cast.</dd>
       <dt><kbd>R</kbd></dt><dd><b>Reset.</b> Lays the line back out on the water and clears the landing marks and the film strip.</dd>
     </dl>
-    <p class="note">Playback, quarter speed and reset are above the cast. The curved arrow resets the line.</p>
+    <p class="note">Playback, speed and reset are above the cast. The curved arrow resets the line.</p>
   </section>
 
   <section>
@@ -86,6 +89,29 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     <p>Press anywhere on the picture and drag. Left swings the rod back and right swings it forward, measured from where the drag began. A third of the screen's width covers the whole arc, from low on the water to the back stop.</p>
     <p class="note">The rod follows at the speed a wrist can manage, so a quick flick becomes a stroke. Let go and the rod stays where it is.</p>
     <p>The arc around the caster's hand is the rod's swing: the bead is where the rod points, and the two marks are the stops at 11 and 1 o'clock. It brightens while you drive the rod.</p>
+  </section>
+
+  <section id="mouse">
+    <h2>Cast it yourself: scroll wheel</h2>
+    <p>Two ways to cast with a mouse or a trackpad, opened from the address: <a href="../?mouse=click"><code>?mouse=click</code></a> and <a href="../?mouse=move"><code>?mouse=move</code></a>. In both, the scroll wheel (or a two-finger swipe) is the arm and the wrist is a snap of a set size: the rod turns to the forward stop in a quarter of a second while the hand stops. Either scroll direction works. Keep the pointer over the picture.</p>
+    <h3>Click mode: <code>?mouse=click</code></h3>
+    <ol>
+      <li><span>Press <kbd>↓</kbd> to put the rod tip at the water. You can skip this and cast from the rod at rest.</span></li>
+      <li><span>Click, or turn the wheel once: the back cast.</span></li>
+      <li><span>Wait for the line to straighten behind.</span></li>
+      <li><span>Turn the wheel: the hand moves forward as fast as the wheel turns, the rod’s angle held.</span></li>
+      <li><span>Click about halfway through. The wrist snaps, the rod stops and is lowered. If you do not click, the wrist snaps when the wheel stops.</span></li>
+    </ol>
+    <p>With a mouse you can instead hold the button down through the forward turn of the wheel and let go to snap.</p>
+    <h3>Move mode: <code>?mouse=move</code></h3>
+    <ol>
+      <li><span>Press <kbd>↓</kbd> to put the rod tip at the water, or skip it.</span></li>
+      <li><span>Turn the wheel once: the back cast.</span></li>
+      <li><span>Wait for the line to straighten behind.</span></li>
+      <li><span>Turn the wheel: the hand moves forward.</span></li>
+      <li><span>Move the pointer quickly to the right, or click, about halfway through. The wrist snaps, the rod stops and is lowered. If you do neither, the wrist snaps when the wheel stops.</span></li>
+    </ol>
+    <p class="note">Hold <kbd>Space</kbd> just after the stop to shoot line. <kbd>S</kbd> slows the cast to half, a quarter or an eighth, which gives more time to place the click. <code>&amp;snap=0.3</code> in the address makes the wrist slower; a 0.3 s snap lays out farther than the 0.25 s one.</p>
   </section>
 
   <section>

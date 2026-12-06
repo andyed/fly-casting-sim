@@ -44,3 +44,29 @@ test('drag=path: turning the rod as the standard cast does puts the hand where t
   assert.ok(fwdErr < 0.03, `forward stroke: ${fwdErr.toFixed(3)} m`);
   assert.ok(fwdStart > back);
 });
+
+test('drag=stops: a drag of any length ends at the stop, and a forward stroke is followed through', () => {
+  const sv = makePathServo({ ...start }, cast, { stops: true });
+  const run = (from, to, target) => {
+    let h;
+    for (let t = from; t <= to; t += 1 / 480) {
+      if (target != null) sv.setTarget(target);
+      h = sv.at(t);
+    }
+    return h;
+  };
+  // Back, asked for far more than the arc: held at the back stop.
+  assert.equal(sv.setTarget(3), sv.stops.back);
+  const atBack = run(0, 1, 3);
+  assert.ok(Math.abs(atBack.a - sv.stops.back) < 1e-3, `back stop: ${atBack.a}`);
+  // Forward, asked for far more: held at the forward stop, not below it.
+  assert.equal(sv.setTarget(-1), sv.stops.fwd);
+  const atFwd = run(1, 1.2, -1);
+  assert.ok(atFwd.a > sv.stops.fwd - 0.03 && atFwd.a < sv.stops.fwd + 0.03, `forward stop: ${atFwd.a}`);
+  // Then lowered, with the pointer still pushing forward.
+  const lowered = run(1.2, 2.4, -1);
+  assert.ok(lowered.a < sv.stops.fwd - 0.6, `lowered to ${lowered.a}`);
+  // A drag back takes the rod up again.
+  sv.setTarget(3);
+  assert.ok(Math.abs(run(2.4, 3.4, 3).a - sv.stops.back) < 1e-3);
+});

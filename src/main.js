@@ -22,9 +22,9 @@
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
-import { makeServo, makePathServo, makeStroker } from './stroke.js?v=9c235233e1';
-import { standardCast, standardStart } from './standard.js?v=e90b4505cf';
-import { castById, buildCast, castStart } from './casts.js?v=b13781cfe2';
+import { makeServo, makePathServo, makeStroker } from './stroke.js?v=df1ad11016';
+import { standardCast, standardStart } from './standard.js?v=432c9e5483';
+import { castById, buildCast, castStart } from './casts.js?v=6b3687435f';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
@@ -45,7 +45,10 @@ const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
 
 // ?drag=path: a drag turns the rod and the hand keeps to the demo cast's own
 // path (makePathServo in src/stroke.js). Without it a drag only turns the rod.
-const dragPath = params.get('drag') === 'path';
+// ?drag=stops is the same with the rod held between the cast's two stops, so
+// only the speed of a drag is the player's.
+const dragStops = params.get('drag') === 'stops';
+const dragPath = dragStops || params.get('drag') === 'path';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -1004,7 +1007,7 @@ let touchStart = null;
 function beginDrag(e, startX) {
   canvas.setPointerCapture(e.pointerId);
   stroker = null;
-  const sv = dragPath ? makePathServo({ ...rig.hand }, pathCast()) : makeServo({ ...rig.hand });
+  const sv = dragPath ? makePathServo({ ...rig.hand }, pathCast(), { stops: dragStops }) : makeServo({ ...rig.hand });
   sv.st.t = rig.time;
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
   drag = { id: e.pointerId, x0: startX, a0: rig.hand.a, sv };
@@ -1029,7 +1032,13 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (!drag || e.pointerId !== drag.id) return;
   const gain = ARC / Math.max(240, view.w / 3);
-  drag.sv.setTarget(drag.a0 - (e.clientX - drag.x0) * gain);
+  const want = drag.a0 - (e.clientX - drag.x0) * gain;
+  const got = drag.sv.setTarget(want);
+  // Held at a stop: the drag starts again from here, so turning back answers at once.
+  if (dragStops && got !== want) {
+    drag.x0 = e.clientX;
+    drag.a0 = got;
+  }
 });
 const endDrag = (e) => {
   if (touchStart?.id === e.pointerId) touchStart = null;

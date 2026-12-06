@@ -101,7 +101,14 @@ export function makeServo(hand, { wn = 30, maxRate = 14 } = {}) {
 //
 // The follower is stiffer than makeServo's (wn 60 against 30): at 30 a swipe
 // of the same speed reaches about 2 m/s less at the rod tip.
-export function makePathServo(hand, cast, { t0 = 0, wn = 60, maxRate = 14, blend = 0.12 } = {}) {
+//
+// `stops` (?drag=stops) holds the rod between the cast's two stops, so a drag
+// of any length ends at the stop and what the player varies is its speed.
+// Until the rod has first been lifted past the forward stop it is free below
+// it (the pickup). A forward stroke that reaches its stop is followed, 0.05 s
+// later, by the cast's follow-through: the rod is lowered over 0.8 s. A drag
+// back cancels that, for a false cast.
+export function makePathServo(hand, cast, { t0 = 0, wn = 60, maxRate = 14, blend = 0.12, stops = false } = {}) {
   // Hand positions by rod angle, each table monotonic in angle.
   const back = [], fwd = [];
   for (let t = t0; t <= cast.stops.fwdStart; t += 1 / 480) {
@@ -128,19 +135,41 @@ export function makePathServo(hand, cast, { t0 = 0, wn = 60, maxRate = 14, blend
     const b = look(back, a, 1), f = look(fwd, a, -1);
     return { x: b.x + (f.x - b.x) * w, y: b.y + (f.y - b.y) * w };
   };
-  const st = { a: hand.a, rate: 0, target: hand.a, w: 0, t: 0 };
+  const backStop = back[back.length - 1].a, fwdStop = cast.at(cast.stops.fwd).a, low = fwd[fwd.length - 1].a;
+  const st = { a: hand.a, rate: 0, target: hand.a, w: 0, t: 0, lo: Math.min(hand.a, fwdStop), atStop: null, follow: null };
   // The hand starts where it is, not on the path: the difference is given up
   // as the rod turns, so nothing moves until the player moves it.
   const p0 = on(hand.a, 0);
   const off = { x: hand.x - p0.x, y: hand.y - p0.y };
   return {
     st,
+    stops: { back: backStop, fwd: fwdStop },
+    // Returns the angle the rod is now sent to, which with `stops` can differ
+    // from the one asked for.
     setTarget(a) {
-      st.target = Math.min(deg(170), Math.max(deg(-5), a));
+      if (!stops) return (st.target = Math.min(deg(170), Math.max(deg(-5), a)));
+      if (st.follow) {
+        if (a <= st.a + deg(1)) return st.target; // still pushing forward: the follow-through goes on
+        st.follow = null;
+        st.lo = Math.min(st.a, fwdStop);
+      }
+      return (st.target = Math.min(backStop, Math.max(st.lo, a)));
     },
     at(t) {
       const dt = Math.min(0.01, Math.max(0, t - st.t));
       st.t = t;
+      if (stops) {
+        if (st.a > fwdStop + deg(2)) st.lo = fwdStop;
+        // At the forward stop after a forward stroke: lower the rod.
+        const there = st.w === 1 && st.lo === fwdStop && st.target === fwdStop && st.a < fwdStop + deg(1.5);
+        if (!there) st.atStop = null;
+        else if (st.atStop == null) st.atStop = t;
+        else if (!st.follow && t - st.atStop >= 0.05) { st.follow = { t0: t, a0: st.a }; st.lo = low; }
+        if (st.follow) {
+          const u = Math.min(1, (t - st.follow.t0) / 0.8);
+          st.target = st.follow.a0 + (low - st.follow.a0) * (1 - Math.cos(Math.PI * u)) / 2;
+        }
+      }
       const acc = wn * wn * (st.target - st.a) - 2 * wn * st.rate;
       st.rate = Math.max(-maxRate, Math.min(maxRate, st.rate + acc * dt));
       st.a += st.rate * dt;

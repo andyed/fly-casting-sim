@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=b7ebec1726';
+import { makeMouseCaster, FLICK } from './mouse.js?v=d4c7f7a6fe';
 import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -613,16 +613,31 @@ function draw(loopNode) {
     ctx.textAlign = 'left';
   }
 
-  // Caster: forearm from elbow to hand, and a standing figure.
+  // Caster: a standing figure with an upper arm and forearm from the shoulder
+  // to the hand. The elbow is placed so both keep their length (it hangs
+  // below the line from shoulder to hand), so the hand's travel reads as the
+  // arm moving and the rod turning about the hand as the wrist.
   const hx = pose.hx;
   const hy = pose.hy;
+  const SH = { x: -0.3, y: 1.45 }, UPPER = 0.33, FORE = 0.33;
+  const elbow = (() => {
+    const dx = hx - SH.x, dy = hy - SH.y, len = Math.hypot(dx, dy) || 1;
+    const d = Math.min(UPPER + FORE - 1e-6, Math.max(Math.abs(UPPER - FORE) + 1e-6, len));
+    const along = (d * d + UPPER * UPPER - FORE * FORE) / (2 * d);
+    const off = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+    const ux = dx / len, uy = dy / len;
+    // The perpendicular that points down: the elbow hangs below the line.
+    const flip = -ux <= 0 ? 1 : -1;
+    return { x: SH.x + ux * along + uy * off * flip, y: SH.y + uy * along - ux * off * flip };
+  })();
   ctx.strokeStyle = '#5b6570';
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(3, view.s * 0.12);
   ctx.beginPath();
   ctx.moveTo(sx(-0.35), sy(0));
-  ctx.lineTo(sx(-0.3), sy(1.45));
-  ctx.lineTo(sx(-0.25), sy(1.15));
+  ctx.lineTo(sx(SH.x), sy(SH.y));
+  ctx.lineTo(sx(elbow.x), sy(elbow.y));
   ctx.lineTo(sx(hx), sy(hy));
   ctx.stroke();
   ctx.fillStyle = '#5b6570';

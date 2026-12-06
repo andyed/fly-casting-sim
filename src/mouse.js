@@ -28,7 +28,6 @@ const deg = (d) => (d * Math.PI) / 180;
 export const MOUSE = {
   snap: 0.25, // s the wrist takes to turn the rod to the forward stop
   pxPerPath: 800, // wheel pixels that carry the hand the length of the standard path
-  maxTravel: 1.5, // m, the farthest the hand goes along (and past) the path
   handMax: 6, // m/s, as src/caster.js's HUMAN_LIMITS.handSpeed
   lower: 0.8, // s to lower the rod after the stroke
   lowerAfter: 0.05, // s after the stop that ?mouse=click lowers the rod
@@ -53,9 +52,11 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
     st,
     mode,
     // A wheel event of `px` pixels (either sign) at sim time t.
+    // The hand goes no farther than the standard stroke's own travel: past it
+    // the drawn arm only reaches, and the wrist is what is left to do.
     scroll(px, t) {
-      if (st.phase !== 'stroke' && st.phase !== 'snap') return;
-      st.target = Math.min(MOUSE.maxTravel, st.target + Math.abs(px) * perPx);
+      if (st.phase !== 'stroke') return;
+      st.target = Math.min(path.total, st.target + Math.abs(px) * perPx);
     },
     // The wheel began the stroke, with no button down.
     begin() {
@@ -79,6 +80,9 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
     },
     snapWrist(t) {
       caster.at(t);
+      // The arm gives way to the wrist: the hand coasts to a stop in a few
+      // hundredths of a second, so what turns the rod is the wrist.
+      st.target = Math.min(path.total, st.d + Math.max(0, st.v) * 0.03);
       st.phase = 'snap';
       st.snapT = t;
       st.snapA = st.a;
@@ -131,5 +135,5 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
 
 // How fast the pointer must move right, in px per second of real time, for
 // ?mouse=move to read it as the snap, and over how many px.
-export const FLICK = { speed: 600, px: 24 };
+export const FLICK = { speed: 900, px: 48 }; // a hand resting on a mouse while the wheel turns drifts less than this
 

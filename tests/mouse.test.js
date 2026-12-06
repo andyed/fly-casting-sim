@@ -42,22 +42,20 @@ test('mouse=click: letting go snaps the wrist to the forward stop in the set tim
   assert.ok(down.a < (15 * Math.PI) / 180, 'lowered');
 });
 
-test('mouse=move: the wheel starts the stroke, a flick snaps the wrist, a click lowers the rod', () => {
-  const mc = makeMouseCaster({ ...start }, cast, { mode: 'move' });
-  mc.scroll(500, 0);
-  const moved = run(mc, 0, 0.2);
-  assert.ok(Math.hypot(moved.x - start.x, moved.y - start.y) > 0.2);
-  mc.release(0.2); // the button means nothing here
-  assert.equal(mc.st.phase, 'stroke');
-  mc.flick(0.2);
-  const stop = run(mc, 0.2, 0.2 + MOUSE.snap + 0.01);
-  assert.ok(Math.abs(stop.a - fwdStop) < 1e-9);
-  assert.equal(mc.st.phase, 'stopped', 'no lowering on its own');
-  run(mc, 0.46, 0.8);
-  assert.equal(mc.st.phase, 'stopped');
-  mc.press(0.8);
-  run(mc, 0.8, 2);
-  assert.equal(mc.st.phase, 'done');
+test('mouse=move: the wheel starts the stroke and a flick or a click snaps the wrist; the rod is then lowered', () => {
+  for (const snap of ['flick', 'press']) {
+    const mc = makeMouseCaster({ ...start }, cast, { mode: 'move' });
+    mc.scroll(500, 0);
+    const moved = run(mc, 0, 0.2);
+    assert.ok(Math.hypot(moved.x - start.x, moved.y - start.y) > 0.2);
+    mc.release(0.2); // letting go of a button means nothing here
+    assert.equal(mc.st.phase, 'stroke');
+    mc[snap](0.2);
+    const stop = run(mc, 0.2, 0.2 + MOUSE.snap + 0.01);
+    assert.ok(Math.abs(stop.a - fwdStop) < 1e-9, snap);
+    run(mc, 0.46, 2);
+    assert.equal(mc.st.phase, 'done', snap);
+  }
 });
 
 test('mouse=click: a stroke the wheel began snaps on the next press (a trackpad cannot scroll with the button held)', () => {

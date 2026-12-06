@@ -16,8 +16,12 @@
 //   the snap. A trackpad cannot scroll with the button held, so a stroke the
 //   wheel begins (begin()) snaps on the next press instead. Either way the
 //   rod is then lowered for you.
-//   ?mouse=move: the wheel drives the hand from the first scroll, a quick move
-//   of the mouse to the right is the snap, and a click lowers the rod.
+//   ?mouse=move: the wheel drives the hand from the first scroll, and a quick
+//   move of the mouse to the right, or a click, is the snap.
+//
+//   In both, a forward stroke the wheel began snaps on its own when the wheel
+//   goes quiet (main.js), so a turn of the wheel alone is a forward cast; the
+//   rod is lowered after the stop.
 //
 // The back cast stays on the Back key (or ←).
 import { shape } from './stroke.js?v=24f1ab3274';
@@ -68,7 +72,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
           st.phase = 'stroke';
           st.held = true;
         } else if (st.phase === 'stroke' && !st.held) caster.snapWrist(t);
-      } else if (st.phase === 'stroke' || st.phase === 'stopped') caster.lowerRod(t);
+      } else if (st.phase === 'stroke') caster.snapWrist(t);
     },
     release(t) {
       if (mode === 'click' && st.phase === 'stroke' && st.held) caster.snapWrist(t);
@@ -116,7 +120,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
           st.target = st.d;
         }
       }
-      if (st.phase === 'stopped' && mode === 'click' && t - st.stopT >= MOUSE.lowerAfter) caster.lowerRod(t);
+      if (st.phase === 'stopped' && t - st.stopT >= MOUSE.lowerAfter) caster.lowerRod(t);
       if (st.phase === 'lower' || st.phase === 'done') {
         // The standard cast's follow-through, from where this stroke stopped,
         // and held there once it is down.

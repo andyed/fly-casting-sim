@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=d4c7f7a6fe';
+import { makeMouseCaster, FLICK } from './mouse.js?v=be4a1e4fec';
 import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -1101,7 +1101,8 @@ let flickRun = null; // the pointer's run to the right: { x, t } where it began
 // the rod up it begins the forward stroke. The rest of a gesture that made a
 // back cast is spent, so its momentum cannot start the forward stroke.
 const GESTURE_GAP = 150;
-let lastWheel = -Infinity, spent = false;
+let lastWheel = -Infinity, spent = false, quietTimer = 0;
+const WHEEL_QUIET = 220; // ms of no wheel after which the forward stroke ends (a mouse's slow notches come about 100 ms apart)
 if (mouseMode) {
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -1123,6 +1124,12 @@ if (mouseMode) {
       mcast.begin();
     } else if (mcast.st.phase === 'ready') mcast.begin();
     mcast.scroll(px, rig.time);
+    // The wheel going quiet ends the stroke: the wrist snaps, unless the
+    // button is held (?mouse=click), where letting go is the snap.
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(() => {
+      if (mcast && mcast.st.phase === 'stroke' && !mcast.st.held) mcast.snapWrist(rig.time);
+    }, WHEEL_QUIET);
   }, { passive: false });
 }
 canvas.addEventListener('pointerdown', (e) => {

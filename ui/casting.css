@@ -18,7 +18,7 @@
 }
 .cast-field {
   display: grid;
-  grid-template-rows: auto minmax(180px, 1fr) auto;
+  grid-template-rows: auto auto minmax(180px, 1fr);
   min-height: 360px;
   height: calc(100svh - var(--site-h));
 }
@@ -131,8 +131,8 @@
 .casting-page .hand-deck {
   justify-content: flex-start;
   gap: 26px;
-  border-block: 1px solid var(--edge);
-  background: var(--paper);
+  border-bottom: 1px solid var(--edge);
+  background: #172c30;
   color: var(--ink);
 }
 .hand-deck section {
@@ -255,7 +255,7 @@
   .cast-field {
     height: calc(100svh - var(--site-h));
     min-height: 215px;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .casting-page .stage {
     height: 100%;

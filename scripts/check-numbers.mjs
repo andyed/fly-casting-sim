@@ -171,8 +171,9 @@ E('The stripping guide sits 0.75 m from the butt', DEFAULTS.stripGuide === 0.75)
 E('Two more frictions are set to zero', DEFAULTS.guideStick === 0 && DEFAULTS.guideSlide === 0);
 E('Stripping pulls line in at 1.5 m/s, down to 1 m out', DEFAULTS.stripSpeed === 1.5 && DEFAULTS.lineMin === 1);
 // section 5
-E('from 29.6 to 32.5 m/s', q(H.without.peakFly, 1, '29.6') && q(H.with.peakFly, 1, '32.5'));
-E('lands 0.05 m shorter than without the haul on average, between 0.83 m shorter and 1.11 m farther, and farther on 7 strokes of the fifteen', q(H.withVsWithout.diff, 2, '0.05') && H.withVsWithout.diff < 0 && q(H.withVsWithout.diffMin, 2, '0.83') && H.withVsWithout.diffMin < 0 && q(H.withVsWithout.diffMax, 2, '1.11') && H.withVsWithout.diffMax > 0 && H.withVsWithout.farther === 7);
+E('The fly’s peak speed rises from 29.6 to 32.5 m/s', q(H.without.peakFly, 1, '29.6') && q(H.with.peakFly, 1, '32.5'));
+E('The fly lands 0.05 m shorter on average, and farther on 7 strokes of the fifteen', H.withVsWithout.farther === 7 && q(H.withVsWithout.diff, 2, '0.05') && H.withVsWithout.diff < 0);
+E('from 0.83 m shorter to 1.11 m farther for the steady haul', q(H.withVsWithout.diff, 2, '0.05') && H.withVsWithout.diff < 0 && q(H.withVsWithout.diffMin, 2, '0.83') && H.withVsWithout.diffMin < 0 && q(H.withVsWithout.diffMax, 2, '1.11') && H.withVsWithout.diffMax > 0 && H.withVsWithout.farther === 7);
 // The haul shapes and the friction sweep: essay/haul-sweep.json (node scripts/haul-study.mjs --friction-sweep --json essay/haul-sweep.json).
 const HS = json('essay/haul-sweep.json');
 const cell = (rowStart, col) => { const k = Object.keys(HS).find((x) => x.startsWith(rowStart)); const mm = /^([+-][\d.]+) \(([-\d.]+)\.\.([-\d.]+); (\d+)\/15\)$/.exec(HS[k][col]); return { d: Number(mm[1]), min: Number(mm[2]), max: Number(mm[3]), n: Number(mm[4]) }; };
@@ -190,12 +191,14 @@ const stiffSweep = q(stf(F, 0.25).diff, 2, '0.17') && stf(F, 0.25).diff < 0 && q
 E('The other four land the fly within 0.3 m of the model’s rod on average: the softest 0.17 m shorter, the half-stiffness rod 0.06 m farther, and the two stiffer rods 0.26 and 0.24 m shorter', stiffSweep && F.stiffness.length === 5 && F.stiffness.every((r) => Math.abs(r.diff) < 0.3));
 E('On another of the model’s casts the softest rod lands 3.9 m short', q(stf(C1, 0.25).diff, 1, '3.9') && stf(C1, 0.25).diff < 0);
 const is = (c, d, min, max, k) => c.d === d && c.min === min && c.max === max && c.n === k;
-E('A haul that builds from rest to 3 m/s at the stop does best of the three shapes we tried: 0.24 m farther on average, between 0.34 m shorter and 1.28 m farther, and farther on 10 strokes', is(cell('default', BLD), 0.24, -0.34, 1.28, 10) && [PUB, THR].every((k) => cell('default', k).d < cell('default', BLD).d));
+E('from 0.34 m shorter to 1.28 m farther for the building one', cell('default', BLD).min === -0.34 && cell('default', BLD).max === 1.28);
+E('It is the best of the three shapes we tried', [PUB, THR].every((k) => cell('default', k).d < cell('default', BLD).d));
+E('A haul that builds from rest to 3 m/s at the stop lands 0.24 m farther on average, and farther on 10 strokes', is(cell('default', BLD), 0.24, -0.34, 1.28, 10) && [PUB, THR].every((k) => cell('default', k).d < cell('default', BLD).d));
 // "Small": every shape's mean is under a quarter of its own range across the fifteen strokes.
 const haulSmall = [PUB, BLD, THR].every((k) => { const c = cell('default', k); return Math.abs(c.d) < (c.max - c.min) / 4; });
-E('Each average is small against that spread across strokes', haulSmall);
-E('With 0.02 N of drag in the guides the first haul lands 0.38 m shorter and the building haul 0.03 m farther', cell('0.02 N of drag', PUB).d === -0.38 && cell('0.02 N of drag', BLD).d === 0.03);
-E('With the friction coefficient halved they land 0.14 m and 0.40 m farther', cell('guide friction coefficient halved', PUB).d === 0.14 && cell('guide friction coefficient halved', BLD).d === 0.4);
+E('Each average is small against its range across the strokes', haulSmall);
+E('With 0.02 N of drag in the guides the steady haul lands 0.38 m shorter and the building haul 0.03 m farther', cell('0.02 N of drag', PUB).d === -0.38 && cell('0.02 N of drag', BLD).d === 0.03);
+E('With the friction coefficient halved the two hauls land 0.14 m and 0.40 m farther', cell('guide friction coefficient halved', PUB).d === 0.14 && cell('guide friction coefficient halved', BLD).d === 0.4);
 // From roadmap.toml notes.
 const rm = (p, keys) => E(p, keys.every((k) => RM.includes(k)));
 // From notes that are not in the repo yet (energy budget, convergence study): presence only.

@@ -169,6 +169,19 @@
   table.data th { color: var(--ink-2); font-weight: 600; }
   table.data td.num, table.data th.num { text-align: right; }
   .table-wrap { overflow-x: auto; }
+  table.score caption { caption-side: top; text-align: left; color: var(--ink-2); font-weight: 600; padding: 0 10px 6px; }
+  table.score td:first-child { font-weight: 700; min-width: 9.5em; }
+  table.score td:last-child { white-space: nowrap; }
+  /* On a phone each row stacks: what a haul should do and its score on one
+     line, what the model does beneath. */
+  @media (max-width: 560px) {
+    table.score, table.score tbody { display: block; }
+    table.score thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table.score tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    table.score td { border: 0; padding: 0; min-width: 0; }
+    table.score td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    table.score caption { display: block; padding: 0 0 4px; }
+  }
   ol.refs { padding-left: 22px; font-size: 16px; line-height: 1.5; }
   ol.refs li { margin-bottom: 9px; overflow-wrap: anywhere; }
   /* Closing call: the essay's primary-button look (Play), as a link. */
@@ -426,8 +439,23 @@
         <!-- 29.6, 32.5, 0.05 m and 7 of 15: haul in figures.json. The three haul shapes and the friction sweep:
              essay/haul-sweep.json, written by `node scripts/haul-study.mjs --friction-sweep --json essay/haul-sweep.json`.
              0.05 N: the comment on guideStick in src/rodline.js. Other casts: haul in figures-old-cast.json and figures-cast-1.json. -->
-        <p class="drop">A haul is a pull on the line with the other hand, timed with the stroke. The model hauls on the forward stroke only. A 3 m/s pull through the last 0.22 s of the stroke raises the fly’s peak speed from 29.6 to 32.5 m/s. With the same shoot after it the fly lands 0.05 m shorter than without the haul on average, between 0.83 m shorter and 1.11 m farther, and farther on 7 strokes of the fifteen. A haul that builds from rest to 3 m/s at the stop does best of the three shapes we tried: 0.24 m farther on average, between 0.34 m shorter and 1.28 m farther, and farther on 10 strokes. Each average is small against that spread across strokes.</p>
-        <p>Those results rest on guessed friction in the guides; we found no measurement for a fly line. After the stop the pull at the tip-top is about 0.05 N. With 0.02 N of drag in the guides the first haul lands 0.38 m shorter and the building haul 0.03 m farther. With the friction coefficient halved they land 0.14 m and 0.40 m farther. The model shows that a haul can add distance, and not that this one would.</p>
+        <p class="drop">A haul is a pull on the line with the other hand, timed with the stroke. Casters haul for line speed and for distance. The model’s haul is a 3 m/s pull through the last 0.22 s of the forward stroke, with the same shoot after it. It gets the speed and not the distance.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data score">
+          <caption>The model’s haul, scored over the fifteen strokes at 9 m</caption>
+          <thead><tr><th>A haul should</th><th>What the model does</th><th>Score</th></tr></thead>
+          <tbody>
+            <tr><td>Add line speed</td><td>The fly’s peak speed rises from 29.6 to 32.5 m/s.</td><td><b>Yes</b></td></tr>
+            <tr><td>Add distance</td><td>The fly lands 0.05 m shorter on average, and farther on 7 strokes of the fifteen.</td><td><b>No</b></td></tr>
+            <tr><td>Do most when it peaks at the stop</td><td>A haul that builds from rest to 3 m/s at the stop lands 0.24 m farther on average, and farther on 10 strokes. It is the best of the three shapes we tried.</td><td><b>Barely</b></td></tr>
+            <tr><td>Survive friction in the guides</td><td>With 0.02 N of drag in the guides the steady haul lands 0.38 m shorter and the building haul 0.03 m farther.</td><td><b>No</b></td></tr>
+            <tr><td>Work on the back cast too</td><td>The model hauls on the forward stroke only.</td><td><b>Not modelled</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="story">
+        <p>Each average is small against its range across the strokes: from 0.83 m shorter to 1.11 m farther for the steady haul, and from 0.34 m shorter to 1.28 m farther for the building one. The friction in the guides is a guess, because we found no measurement for a fly line. After the stop the pull at the tip-top is about 0.05 N. With the friction coefficient halved the two hauls land 0.14 m and 0.40 m farther. The model shows that a haul can add distance, and not that this one would.</p>
         <p>The line’s taper hardly matters on this cast: a level line with the same 140 grains over 30 ft lands 0.03 m farther on average.</p>
         <!-- Which version plays at which length: STANDARD_PLAN in src/standard.js. 15 and 18 m: runCaster(standardOptions(L)). -->
         <p>The standard cast changes with the line. From 5.25 to 10.5 m it is the level cast, with strokes searched for at nine lengths and interpolated between, and below 5.25 m it is the keyframed cast-0-scripted. At 15 and 18 m (49 and 59 ft) the line does not lay out. Competent casters carry that much line, so this is a failure of the model.</p>

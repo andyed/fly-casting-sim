@@ -67,11 +67,18 @@ function attach() {
   }
   const demo = take("demo", "playback", "Play demo");
   take("pause", "playback");
-  const slow = take("slow", "playback", "¼ speed");
-  slow.setAttribute("aria-label", "Quarter speed");
+  const slow = take("slow", "playback");
   const smallPhone = matchMedia("(max-width: 370px)");
-  function labelSpeed() { slow.textContent = smallPhone.matches ? "¼×" : "¼ speed"; }
+  // The engine steps the speed (1, ½, ¼, ⅛ on each press); this names it.
+  const SPEED_NAME = { 1: ["1×", "Full speed"], 0.5: ["½×", "Half speed"], 0.25: ["¼×", "Quarter speed"], 0.125: ["⅛×", "Eighth speed"] };
+  function labelSpeed() {
+    const [short, long] = SPEED_NAME[w.__cast.speed] ?? SPEED_NAME[1];
+    const text = smallPhone.matches ? short : short + " speed";
+    if (slow.textContent !== text) slow.textContent = text;
+    if (slow.getAttribute("aria-label") !== long) slow.setAttribute("aria-label", long);
+  }
   smallPhone.addEventListener("change", labelSpeed);
+  slow.addEventListener("click", labelSpeed);
   labelSpeed();
   const reset = take("reset", "playback", "Reset");
   reset.title = "Reset the line";

@@ -12,7 +12,7 @@
 // The sim steps at a fixed 1/60 s. The picture is drawn between the last two
 // sim states, so it moves on every display frame at any playback speed.
 // ?line=<m> sets the fly line out past the tip (default 9), ?slow=1 starts at
-// quarter speed, ?cast=<id> makes Demo play any registered cast version
+// quarter speed (?slow=0.5, 0.25, 0.125 at that speed), ?cast=<id> makes Demo play any registered cast version
 // (src/casts.js; casts/index.html lists them): ?cast=old or
 // ?cast=cast-0-scripted is the old keyframed overhead cast, ?cast=v1 the first
 // searched one. A what-if version brings its own physics with it.
@@ -25,7 +25,8 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=ffc30210a9';
+import { makeMouseCaster, FLICK } from './mouse.js?v=91f44a0af1';
+import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
@@ -81,7 +82,10 @@ const film = makeFilmstrip({ host: document.getElementById('film'), liveBtn: doc
 
 let rig;
 let ctrl; // { at(t) } for the hand
-let slow = params.get('slow') === '1';
+// Playback speed. S and the speed button step through these, slower each press.
+const SPEEDS = [1, 0.5, 0.25, 0.125];
+const SPEED_LABEL = { 1: '1×', 0.5: '½×', 0.25: '¼×', 0.125: '⅛×' };
+let playback = params.get('slow') === '1' ? 0.25 : SPEEDS.includes(Number(params.get('slow'))) ? Number(params.get('slow')) : 1;
 const KYMO_ROWS = 360; // frames of history in the strip
 let kymo; // ImageData: columns = 0.15 m of line out from the tip, rows = frames
 const BIN = 0.15; // m of line per strip column
@@ -172,6 +176,7 @@ function freshRig(pose = null) {
 
 function reset(pose = null) {
   stroker = null;
+  mcast = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
@@ -854,7 +859,7 @@ function frame(now) {
   const dt = 1 / 60; // fixed sim step; slow motion advances it less often
   let steps = 0;
   // Paused: the clock stops accumulating, so the picture holds and no time is owed on resume.
-  if (!paused) frame.acc = (frame.acc || 0) + dtReal * (slow ? 0.25 : 1);
+  if (!paused) frame.acc = (frame.acc || 0) + dtReal * playback;
   while (frame.acc >= dt && steps < 3) {
     keepPrev();
     rig.lineHand = held.shoot ? 'shoot' : held.strip ? 'strip' : scriptLine ? scriptLine(rig.time) : 'hold';
@@ -925,6 +930,7 @@ function stroke(kind) {
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
+  mcast = null;
   if (!stroker) {
     stroker = makeStroker({ ...rig.hand });
     const sk = stroker;
@@ -948,11 +954,16 @@ function stroke(kind) {
 const LOW = (16 * Math.PI) / 180; // at or below the lowered rod (12°) and the rod at rest (15°)
 btn.reset.onclick = () => reset();
 for (const kind of ['back', 'forward', 'down']) btn[kind].onclick = () => stroke(kind);
+function showSpeed() {
+  btn.slow.setAttribute('aria-pressed', String(playback < 1));
+  btn.slow.title = `Playback at ${SPEED_LABEL[playback]}; press for slower`;
+  if (!embedded) btn.slow.innerHTML = `${SPEED_LABEL[playback]} <kbd>S</kbd>`;
+}
 btn.slow.onclick = () => {
-  slow = !slow;
-  btn.slow.setAttribute('aria-pressed', String(slow));
+  playback = SPEEDS[(SPEEDS.indexOf(playback) + 1) % SPEEDS.length];
+  showSpeed();
 };
-btn.slow.setAttribute('aria-pressed', String(slow));
+showSpeed();
 
 // Line hand: hold Strip (↑) to pull line in, hold Shoot (Space) to let go.
 // Either one takes the line hand back from the demo.
@@ -1047,12 +1058,57 @@ function beginDrag(e, startX) {
   demoUntil = null;
   setPaused(false);
 }
+// ?mouse=click and ?mouse=move (src/mouse.js): the scroll wheel is the arm,
+// the button or a move to the right the wrist. The back cast stays on Back.
+const mouseMode = ['click', 'move'].includes(params.get('mouse')) ? params.get('mouse') : null;
+const snapS = params.has('snap') ? clampNum(Number(params.get('snap')), 0.08, 0.6, 0.25) : undefined;
+let mcast = null;
+const rodUp = () => rig.hand.a > (80 * Math.PI) / 180;
+const mouseActive = () => mcast && ['ready', 'stroke', 'snap'].includes(mcast.st.phase);
+function startMouseStroke() {
+  stroker = null;
+  scriptLine = null;
+  demoEnd = null;
+  demoUntil = null;
+  setPaused(false);
+  const mc = makeMouseCaster({ ...rig.hand }, pathCast(), { mode: mouseMode, snap: snapS });
+  mc.at(rig.time);
+  mcast = mc;
+  castResult.tip = 0;
+  castResult.lands = null;
+  castResult.from = rig.time;
+  ctrl = { at: (t) => mc.at(t) };
+}
+let flickRun = null; // the pointer's run to the right: { x, t } where it began
+if (mouseMode) {
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const px = Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX)) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+    if (mouseMode === 'move' && !mouseActive() && rodUp()) startMouseStroke();
+    if (mcast) mcast.scroll(px, rig.time);
+  }, { passive: false });
+}
 canvas.addEventListener('pointerdown', (e) => {
+  if (mouseMode && e.pointerType !== 'touch') {
+    if (mouseMode === 'click' && !mouseActive() && rodUp()) startMouseStroke();
+    if (mcast) mcast.press(rig.time);
+    return;
+  }
   if (frameCast && e.pointerType === 'touch') {
     if (e.isPrimary) touchStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
   } else beginDrag(e, e.clientX);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (mouseMode === 'move' && e.pointerType !== 'touch' && mouseActive()) {
+    // A quick move to the right: FLICK.px of travel at FLICK.speed px/s or faster.
+    const now = performance.now();
+    if (!flickRun || e.movementX <= 0) flickRun = { x: e.clientX, t: now };
+    const run = e.clientX - flickRun.x, secs = Math.max(1e-3, (now - flickRun.t) / 1000);
+    if (run >= FLICK.px && run / secs >= FLICK.speed) {
+      flickRun = null;
+      mcast.flick(rig.time);
+    }
+  }
   if (touchStart && touchStart.id === e.pointerId) {
     const dx = Math.abs(e.clientX - touchStart.x);
     const dy = Math.abs(e.clientY - touchStart.y);
@@ -1071,6 +1127,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 const endDrag = (e) => {
+  if (mouseMode && e.pointerType !== 'touch' && mcast && e.type === 'pointerup') mcast.release(rig.time);
   if (touchStart?.id === e.pointerId) touchStart = null;
   if (drag && e.pointerId === drag.id) {
     drag = null;
@@ -1090,6 +1147,8 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   get travel() { return designTravel; },
   set travel(pts) { designTravel = pts; },
   get result() { return castResult; },
+  get speed() { return playback; },
+  get mouse() { return mcast; },
   ownStroke() {
     const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });
     const fit = fitStroke(c);

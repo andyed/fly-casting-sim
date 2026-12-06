@@ -198,10 +198,10 @@ export function designedCast(cast, pts, travel = null) {
   };
 }
 
-function twoCurveCast(cast, pts, travel) {
-  const c = strokeCurve(pts), h = strokeCurve(travel);
+// A cast's forward hand path by distance along it: { along(d) -> { x, y },
+// total }. Past its end the path goes on in its last direction.
+export function forwardPath(cast) {
   const { fwdStart, fwd } = cast.stops;
-  // The hand's forward path by distance along it.
   const N = 480, P = [cast.at(fwdStart)], S = [0];
   for (let k = 1; k <= N; k++) {
     const p = cast.at(fwdStart + ((fwd - fwdStart) * k) / N);
@@ -221,7 +221,14 @@ function twoCurveCast(cast, pts, travel) {
     const u = (d - S[lo]) / (S[hi] - S[lo] || 1);
     return { x: P[lo].x + (P[hi].x - P[lo].x) * u, y: P[lo].y + (P[hi].y - P[lo].y) * u };
   };
-  const a0 = P[0].a, castStop = cast.at(fwd);
+  return { along, total };
+}
+
+function twoCurveCast(cast, pts, travel) {
+  const c = strokeCurve(pts), h = strokeCurve(travel);
+  const { fwdStart, fwd } = cast.stops;
+  const { along, total } = forwardPath(cast);
+  const a0 = cast.at(fwdStart).a, castStop = cast.at(fwd);
   const low = cast.at(cast.end).a;
   const aStop = Math.max(low, a0 - c.arc * RAD);
   const T = Math.max(c.T, h.T);

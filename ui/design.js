@@ -2,7 +2,7 @@
 // clock, the hand's speed along its path (the arm) and the rod's rotation
 // speed (the wrist), drawn by dragging their points and cast in the engine.
 import "./header.js?v=b3c52c45a5";
-import { strokeCurve, parseStroke, parseTravel, formatStroke, formatTravel, DESIGN_LIMITS } from "../src/design.js?v=ffc30210a9";
+import { strokeCurve, parseStroke, parseTravel, formatStroke, formatTravel, DESIGN_LIMITS } from "../src/design.js?v=cae61a0076";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (name, attrs = {}, parent = null) => {
@@ -50,11 +50,16 @@ frame.addEventListener("load", () => {
   });
   send();
   readout();
-  get("slow").onclick = () => {
-    const b = w.document.getElementById("slow");
-    b.click();
-    get("slow").setAttribute("aria-pressed", b.getAttribute("aria-pressed"));
+  const SPEED_NAME = { 1: "1×", 0.5: "½×", 0.25: "¼×", 0.125: "⅛×" };
+  const showSpeed = () => {
+    get("slow").textContent = `${SPEED_NAME[engine.speed]} speed`;
+    get("slow").setAttribute("aria-pressed", String(engine.speed < 1));
   };
+  get("slow").onclick = () => {
+    w.document.getElementById("slow").click();
+    showSpeed();
+  };
+  showSpeed();
   get("cast").onclick = cast;
   get("standard").onclick = () => {
     state.rot = copy(own.rot);

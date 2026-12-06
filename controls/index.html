@@ -58,7 +58,7 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     <dl class="keys">
       <dt><kbd>D</kbd></dt><dd><b>Demo.</b> One overhead cast with 9 m of line and a short shoot. It always starts from the same laid-out line.</dd>
       <dt><kbd>P</kbd></dt><dd><b>Pause or resume</b> any cast, including one you are making by hand. The pause button above the water does the same. During a demo, Space and Esc also pause or resume.</dd>
-      <dt><kbd>S</kbd></dt><dd><b>Slow-mo.</b> Quarter speed, on or off. It can be switched during a cast.</dd>
+      <dt><kbd>S</kbd></dt><dd><b>Slow-mo.</b> Each press is slower: full, half, quarter, eighth, then full again. It can be switched during a cast.</dd>
       <dt><kbd>R</kbd></dt><dd><b>Reset.</b> Lays the line back out on the water and clears the landing marks and the film strip.</dd>
     </dl>
     <p class="note">Playback, quarter speed and reset are above the cast. The curved arrow resets the line.</p>
@@ -167,13 +167,16 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     <dl class="keys">
       <dt><code>?line=12</code></dt><dd>Line out in metres, 3 to 18. From 6 to 12 the demo is a clean cast. Past 12 it does not lay out.</dd>
       <dt><code>?demo=0</code></dt><dd>Starts with the line on the water for manual casting. Use <code>?demo=1</code> to play automatically with custom options.</dd>
-      <dt><code>?slow=1</code></dt><dd>Starts in slow motion.</dd>
+      <dt><code>?slow=1</code></dt><dd>Starts at quarter speed. <code>?slow=0.5</code>, <code>0.25</code> and <code>0.125</code> start at that speed.</dd>
       <dt><code>?cast=old</code></dt><dd>Demo plays the earlier scripted cast, which tails.</dd>
       <dt><code>?rod=tube</code></dt><dd>The first, computed rod in place of the one fitted to a measured 9 ft 5-weight.</dd>
       <dt><code>?drag=path</code></dt><dd>A drag turns the rod and the hand keeps to the demo cast’s own path, back stroke and forward stroke. How fast the rod turns, how that speed builds and where it stops are the drag’s. Without it a drag only turns the rod.</dd>
       <dt><code>?drag=stops</code></dt><dd>As <code>?drag=path</code>, with the rod held between the two stops. A drag of any length ends at the stop, so its speed is the power of the stroke. At the forward stop the rod is lowered for you; a drag back takes it up again for a false cast.</dd>
       <dt><code>?stroke=110:30,185:160,290:330,382:0</code></dt><dd>Demo’s forward stroke is this curve: each pair is milliseconds into the stroke and the rod’s rotation speed in degrees a second, and the last pair is the stop. The <a href="../design.html">stroke designer</a> draws the curve and writes this for you.</dd>
       <dt><code>?travel=57:1.06,153:2.69,283:3.05,382:0</code></dt><dd>With <code>?stroke</code>, the hand’s speed through that stroke in metres a second, on the same clock, so the arm’s travel and the wrist’s turn are timed apart. Without it the hand follows the rod’s angle.</dd>
+      <dt><code>?mouse=click</code></dt><dd>The forward stroke by mouse, arm then wrist. Hold the button and turn the scroll wheel: the hand moves forward as fast as the wheel turns, the rod’s angle held. Let go of the button and the wrist snaps the rod to the forward stop in a quarter of a second; the hand stops with it and the rod is lowered for you. Let go about halfway through the wheel stroke. The back cast stays on <kbd>←</kbd>.</dd>
+      <dt><code>?mouse=move</code></dt><dd>As <code>?mouse=click</code>, without the button: the wheel moves the hand, a quick move of the mouse to the right snaps the wrist, and a click lowers the rod.</dd>
+      <dt><code>?snap=0.3</code></dt><dd>With <code>?mouse</code>, how long the wrist snap takes, in seconds (0.08 to 0.6).</dd>
       <dt><code>?tension=0</code></dt><dd>Starts with the tension strip hidden. <code>?tension=1</code> shows it.</dd>
       <dt><code>?film=0</code></dt><dd>Starts with the film strip hidden. <code>?film=1</code> shows it.</dd>
       <dt><code>?panel=150</code></dt><dd>Panel height in percent, 75 to 200.</dd>

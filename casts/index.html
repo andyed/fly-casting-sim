@@ -49,20 +49,26 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
   <header>
     <h1>Cast versions</h1>
     <nav aria-label="Site"><a href="../">Open the sim</a><a href="../controls/">Controls</a><a href="../reference/">Technical reference</a><a href="../essay/">Essay: The Loop Acts Like a Wave</a></nav>
-    <p class="muted">Each version's figure and numbers are regenerated from its code (<code>node scripts/casts.mjs</code>, here at commit <code>07abcf4</code>); superseded versions are kept. Measures are the plain stroke, then the range over fifteen strokes (five powers by three pauses).</p>
+    <p class="muted">Each version's figure and numbers are regenerated from its code (<code>node scripts/casts.mjs</code>, here at commit <code>b70188a</code>); superseded versions are kept. Measures are the plain stroke, then the range over fifteen strokes (five powers by three pauses).</p>
   </header>
 
   <section id="cast-0-scripted">
     <div class="head"><h2>cast-0-scripted · The scripted overhead cast</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> The first cast: five keyframed moves, enough to get a loop out and write the essay.</p>
     <p><b>What is wrong with it.</b> Its forward stroke starts on a back cast a third unrolled, the fly leg drops about 90 cm below the rod leg, and only the pause changes with line length.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>0e963c8</code>. The standard cast plays this version under 5.25 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/stroke.js#L34-L50" data-anchor="export function overheadCast("><code>overheadCast</code> in src/stroke.js</a>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>0e963c8</code>. The standard cast plays this version under 5.25 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/stroke.js#L34-L50" data-anchor="export function overheadCast("><code>overheadCast</code> in src/stroke.js</a>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-0-scripted at 9 m, strobe figure; scrolls sideways"><img src="cast-0-scripted/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="The scripted overhead cast, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 12 degrees above level; lowest point behind the caster 3.05 m before the forward stop and 1.42 m after."></div>
     <div class="lengths" aria-label="cast-0-scripted: figures, records and the sim by line length"><a href="cast-0-scripted/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-0-scripted&amp;line=9">Play it in the sim</a><a href="cast-0-scripted/6m.svg">6 m figure</a><a href="cast-0-scripted/6m.json">6 m numbers</a><a href="cast-0-scripted/7.5m.svg">7.5 m figure</a><a href="cast-0-scripted/7.5m.json">7.5 m numbers</a><a href="cast-0-scripted/9m.svg">9 m figure</a><a href="cast-0-scripted/9m.json">9 m numbers</a><a href="cast-0-scripted/10.5m.svg">10.5 m figure</a><a href="cast-0-scripted/10.5m.json">10.5 m numbers</a><a href="cast-0-scripted/12m.svg">12 m figure</a><a href="cast-0-scripted/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-0-scripted measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">0</td><td class="n">0 to 0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">0</td><td class="n">0 to 0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">0.3</td><td class="n">0.3 to 0.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">5.37</td><td class="n">5.29 to 5.44</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">216.6</td><td class="n">177.4 to 276.4</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">91</td><td class="n">85 to 95</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">12.4</td><td class="n">12.1 to 13.2</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">12.5</td><td class="n">10.7 to 13.3</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.1</td><td class="n">-5.2 to -1.9</td><td class="n"></td><td class="n"></td></tr>
@@ -122,13 +128,19 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-1-clean-loop · First searched cast: a clean forward loop</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> Searched for a forward cast with no tail, a straight tip path and a line that lays out; it was the standard cast from 76d98aa.</p>
     <p><b>What is wrong with it.</b> Nothing in its score looked at the back cast, which sags through a 1.2 s pause until the fly touches the water behind the caster on 6 of 15 strokes.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>812f19a</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_V1</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>812f19a</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_V1</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-1-clean-loop at 9 m, strobe figure; scrolls sideways"><img src="cast-1-clean-loop/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="First searched cast: a clean forward loop, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 17 degrees above level; lowest point behind the caster 1.25 m before the forward stop and 0.03 m after."></div>
     <div class="lengths" aria-label="cast-1-clean-loop: figures, records and the sim by line length"><a href="cast-1-clean-loop/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-1-clean-loop&amp;line=9">Play it in the sim</a><a href="cast-1-clean-loop/6m.svg">6 m figure</a><a href="cast-1-clean-loop/6m.json">6 m numbers</a><a href="cast-1-clean-loop/7.5m.svg">7.5 m figure</a><a href="cast-1-clean-loop/7.5m.json">7.5 m numbers</a><a href="cast-1-clean-loop/9m.svg">9 m figure</a><a href="cast-1-clean-loop/9m.json">9 m numbers</a><a href="cast-1-clean-loop/10.5m.svg">10.5 m figure</a><a href="cast-1-clean-loop/10.5m.json">10.5 m numbers</a><a href="cast-1-clean-loop/12m.svg">12 m figure</a><a href="cast-1-clean-loop/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-1-clean-loop measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">91</td><td class="n">91 to 91</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">69</td><td class="n">68 to 69</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">22.1</td><td class="n">21.6 to 22.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">0.99</td><td class="n">0.85 to 1.15</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">0.0</td><td class="n">0.0 to 1.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">44</td><td class="n">36 to 46</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">16.9</td><td class="n">15.8 to 17.8</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">12.0</td><td class="n">8.8 to 15.2</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">8.8</td><td class="n">6.9 to 11.8</td><td class="n"></td><td class="n"></td></tr>
@@ -188,13 +200,19 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-2-high-back · Back cast kept up by throwing it high</h2><span class="chip candidate">candidate</span></div>
     <p><b>Why.</b> Searched again with the back cast in the score: at least 2 m of clearance behind the caster, less sink, published half-cycle time.</p>
     <p><b>What is wrong with it.</b> It gets its clearance with a steeple cast: the back cast goes 24° up, the fly turns over 9 m high and the forward cast is thrown down at the water.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>6b67cce</code>. The standard cast plays this version above 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_HIGH_BACK</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>6b67cce</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_HIGH_BACK</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-2-high-back at 9 m, strobe figure; scrolls sideways"><img src="cast-2-high-back/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Back cast kept up by throwing it high, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 24 degrees above level; lowest point behind the caster 4.03 m before the forward stop and 2.26 m after."></div>
     <div class="lengths" aria-label="cast-2-high-back: figures, records and the sim by line length"><a href="cast-2-high-back/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-2-high-back&amp;line=9">Play it in the sim</a><a href="cast-2-high-back/6m.svg">6 m figure</a><a href="cast-2-high-back/6m.json">6 m numbers</a><a href="cast-2-high-back/6.75m.svg">6.75 m figure</a><a href="cast-2-high-back/6.75m.json">6.75 m numbers</a><a href="cast-2-high-back/7.5m.svg">7.5 m figure</a><a href="cast-2-high-back/7.5m.json">7.5 m numbers</a><a href="cast-2-high-back/9m.svg">9 m figure</a><a href="cast-2-high-back/9m.json">9 m numbers</a><a href="cast-2-high-back/10.5m.svg">10.5 m figure</a><a href="cast-2-high-back/10.5m.json">10.5 m numbers</a><a href="cast-2-high-back/12m.svg">12 m figure</a><a href="cast-2-high-back/12m.json">12 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-2-high-back measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">88</td><td class="n">88 to 88</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">-7</td><td class="n">-7 to -7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">94.9</td><td class="n">94.9 to 95.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">4.80</td><td class="n">4.77 to 4.89</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">126.5</td><td class="n">126.5 to 131.1</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">396</td><td class="n">396 to 449</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">23.8</td><td class="n">23.7 to 23.8</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">24.6</td><td class="n">24.4 to 25.1</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-6.5</td><td class="n">-8.2 to -3.5</td><td class="n"></td><td class="n"></td></tr>
@@ -254,13 +272,19 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>cast-3-level · Level back cast</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> Searched with the trajectory held to an overhead cast: back cast between level and 20° up, forward cast in line with it, nothing behind the caster under 1 m.</p>
     <p><b>What is wrong with it.</b> The fly leg still sags to little more than 1 m behind the caster on its way through, and the tip path dips several centimetres. At 7.5 and 8.25 m the leader fails to turn over on some of the fifteen strokes.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL</code>.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-3-level at 9 m, strobe figure; scrolls sideways"><img src="cast-3-level/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Level back cast, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 13 degrees above level; lowest point behind the caster 2.47 m before the forward stop and 1.33 m after."></div>
     <div class="lengths" aria-label="cast-3-level: figures, records and the sim by line length"><a href="cast-3-level/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-3-level&amp;line=9">Play it in the sim</a><a href="cast-3-level/6m.svg">6 m figure</a><a href="cast-3-level/6m.json">6 m numbers</a><a href="cast-3-level/7.5m.svg">7.5 m figure</a><a href="cast-3-level/7.5m.json">7.5 m numbers</a><a href="cast-3-level/9m.svg">9 m figure</a><a href="cast-3-level/9m.json">9 m numbers</a><a href="cast-3-level/10.5m.svg">10.5 m figure</a><a href="cast-3-level/10.5m.json">10.5 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-3-level measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">131</td><td class="n">131 to 131</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">31</td><td class="n">31 to 32</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">99.5</td><td class="n">98.9 to 100.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">3.11</td><td class="n">2.65 to 3.63</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">13.7</td><td class="n">12.5 to 13.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">64</td><td class="n">62 to 70</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">13.2</td><td class="n">12.7 to 13.8</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">8.8</td><td class="n">6.5 to 10.2</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.7</td><td class="n">-1.7 to 2.6</td><td class="n"></td><td class="n"></td></tr>
@@ -317,16 +341,22 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
   </section>
 
   <section id="cast-4-level">
-    <div class="head"><h2>cast-4-level · Level back cast, searched with the running line</h2><span class="chip standard">standard</span></div>
+    <div class="head"><h2>cast-4-level · Level back cast, searched with the running line</h2><span class="chip superseded">superseded</span></div>
     <p><b>Why.</b> The level search with the line threaded through the guides: strokes at 6.75 and 7.5 m that turn the leader over on all fifteen strokes, with cast-3-level's own strokes at 6, 9 and 10.5 m.</p>
-    <p><b>What is wrong with it.</b> Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight.</p>
-    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-05 at <code>7474a5d</code>. The standard cast plays this version from 5.25 to 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL_RUNNING</code>.</p>
+    <p><b>What is wrong with it.</b> Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight. Between the lift and the back stroke the rod's rotation falls from 131 to 31°/s at 9 m before it builds again.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-05 at <code>7474a5d</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL_RUNNING</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="cast-4-level at 9 m, strobe figure; scrolls sideways"><img src="cast-4-level/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Level back cast, searched with the running line, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 13 degrees above level; lowest point behind the caster 2.47 m before the forward stop and 1.33 m after."></div>
     <div class="lengths" aria-label="cast-4-level: figures, records and the sim by line length"><a href="cast-4-level/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-4-level&amp;line=9">Play it in the sim</a><a href="cast-4-level/6m.svg">6 m figure</a><a href="cast-4-level/6m.json">6 m numbers</a><a href="cast-4-level/6.75m.svg">6.75 m figure</a><a href="cast-4-level/6.75m.json">6.75 m numbers</a><a href="cast-4-level/7.5m.svg">7.5 m figure</a><a href="cast-4-level/7.5m.json">7.5 m numbers</a><a href="cast-4-level/9m.svg">9 m figure</a><a href="cast-4-level/9m.json">9 m numbers</a><a href="cast-4-level/10.5m.svg">10.5 m figure</a><a href="cast-4-level/10.5m.json">10.5 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="cast-4-level measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">131</td><td class="n">131 to 131</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">31</td><td class="n">31 to 32</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">99.5</td><td class="n">98.9 to 100.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">3.11</td><td class="n">2.65 to 3.63</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">13.7</td><td class="n">12.5 to 13.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">64</td><td class="n">62 to 70</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">13.2</td><td class="n">12.7 to 13.8</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">8.8</td><td class="n">6.5 to 10.2</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.7</td><td class="n">-1.7 to 2.6</td><td class="n"></td><td class="n"></td></tr>
@@ -382,17 +412,167 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     </div>
   </section>
 
+  <section id="cast-5-level">
+    <div class="head"><h2>cast-5-level · Level back cast with a continuous pickup</h2><span class="chip standard">standard</span></div>
+    <p><b>Why.</b> The level cast with the pickup as one motion: the rod keeps turning at the rate the lift ended on until the back stroke's own turn-over reaches that rate, then finishes at the back stop. Searched with that rule in place at nine lengths from 5.25 to 10.5 m; the 9 m stroke keeps cast-4-level's forward stroke.</p>
+    <p><b>What is wrong with it.</b> The fly leg comes through as low as 1.0 m behind the caster at 9 m and beyond, the tip path dips up to 10 cm in the power stroke at 9 m, and at 6 m and under the line lands 0.85 to 0.87 straight.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-05 at <code>59cd968</code>. The standard cast plays this version from 5.25 to 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_LEVEL_CONTINUOUS</code>.</p>
+    <div class="fig" tabindex="0" role="group" aria-label="cast-5-level at 9 m, strobe figure; scrolls sideways"><img src="cast-5-level/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="Level back cast with a continuous pickup, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 15 degrees above level; lowest point behind the caster 2.69 m before the forward stop and 1.25 m after."></div>
+    <div class="lengths" aria-label="cast-5-level: figures, records and the sim by line length"><a href="cast-5-level/9m.svg">Open the 9 m figure full size</a><a href="../?cast=cast-5-level&amp;line=9">Play it in the sim</a><a href="cast-5-level/5.25m.svg">5.25 m figure</a><a href="cast-5-level/5.25m.json">5.25 m numbers</a><a href="cast-5-level/6m.svg">6 m figure</a><a href="cast-5-level/6m.json">6 m numbers</a><a href="cast-5-level/6.75m.svg">6.75 m figure</a><a href="cast-5-level/6.75m.json">6.75 m numbers</a><a href="cast-5-level/7.5m.svg">7.5 m figure</a><a href="cast-5-level/7.5m.json">7.5 m numbers</a><a href="cast-5-level/8.25m.svg">8.25 m figure</a><a href="cast-5-level/8.25m.json">8.25 m numbers</a><a href="cast-5-level/8.625m.svg">8.625 m figure</a><a href="cast-5-level/8.625m.json">8.625 m numbers</a><a href="cast-5-level/9m.svg">9 m figure</a><a href="cast-5-level/9m.json">9 m numbers</a><a href="cast-5-level/9.75m.svg">9.75 m figure</a><a href="cast-5-level/9.75m.json">9.75 m numbers</a><a href="cast-5-level/10.5m.svg">10.5 m figure</a><a href="cast-5-level/10.5m.json">10.5 m numbers</a></div>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="cast-5-level measures at 9 m; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
+      <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">88</td><td class="n">88 to 88</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">88</td><td class="n">88 to 88</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">0.04</td><td class="n">0.04 to 0.04</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">5.7</td><td class="n">5.4 to 14.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">55</td><td class="n">47 to 55</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">14.8</td><td class="n">14.6 to 15.1</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">11.1</td><td class="n">8.1 to 11.5</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.3</td><td class="n">-2.0 to 2.1</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">15.1</td><td class="n">12.8 to 17.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">2.46</td><td class="n">1.82 to 2.70</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">3.46</td><td class="n">0.17 to 3.95</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">2.69</td><td class="n">2.30 to 3.04</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.25</td><td class="n">1.03 to 1.55</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.59</td><td class="n">0.36 to 0.97</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.09</td><td class="n">0.00 to 0.21</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.30</td><td class="n">1.20 to 1.41</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">22.2</td><td class="n">21.5 to 23.3</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">328</td><td class="n">302 to 344</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.128</td><td class="n">0.124 to 0.129</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.114</td><td class="n">0.107 to 0.116</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.055</td><td class="n">0.054 to 0.057</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 3.7</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">7.9</td><td class="n">3.7 to 9.9</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">102</td><td class="n">97 to 110</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.94</td><td class="n">0.94 to 0.94</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">1.00</td><td class="n">1.00 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">13.82</td><td class="n">13.81 to 13.83</td><td class="n"></td><td class="n"></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="cast-5-level against Løvoll and Borger's events at 9 m; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>Forward cast at 9 m, Løvoll and Borger's events</th><th class="n">Fifteen strokes, mean</th><th class="n">Range</th><th class="n">Their four casts</th><th>Against theirs</th></tr></thead>
+      <tbody>
+        <tr><td>MAV, the butt's peak rotation rate: time from rod-straight, s</td><td class="n">-0.127</td><td class="n">-0.129 to -0.124</td><td class="n">-0.159 to -0.117</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV, m/s</td><td class="n">13.2</td><td class="n">12.6 to 13.5</td><td class="n">13.0 to 15.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV, share of its speed at rod-straight, %</td><td class="n">60</td><td class="n">57 to 63</td><td class="n">55 to 64</td><td><b>✓ inside</b></td></tr>
+        <tr><td>MCL, the deepest bend: time from rod-straight, s</td><td class="n">-0.089</td><td class="n">-0.099 to -0.082</td><td class="n">-0.093 to -0.072</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MCL, m/s</td><td class="n">16.2</td><td class="n">15.3 to 17.0</td><td class="n">18.0 to 20.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Tip speed at MCL, share of rod-straight, %</td><td class="n">73</td><td class="n">70 to 77</td><td class="n">76 to 83</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Chord at MCL, share of the straight rod, %</td><td class="n">86.5</td><td class="n">85.5 to 88.0</td><td class="n">about 88.7 (one cast)</td><td><b>✓ inside</b></td></tr>
+        <tr><td>MAV/2, butt fallen to half its peak rate: time from rod-straight, s</td><td class="n">-0.058</td><td class="n">-0.063 to -0.053</td><td class="n">-0.086 to -0.059</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Tip speed at MAV/2, m/s</td><td class="n">19.6</td><td class="n">18.9 to 20.4</td><td class="n">18.0 to 21.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV/2, share of rod-straight, %</td><td class="n">88</td><td class="n">86 to 91</td><td class="n">79 to 84</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Tip speed at rod-straight (RSP), m/s</td><td class="n">22.2</td><td class="n">21.5 to 23.3</td><td class="n">22.0 to 26.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip at its fastest: time from rod-straight, s</td><td class="n">-0.010</td><td class="n">-0.017 to -0.006</td><td class="n">-0.020 to -0.010</td><td><b>✓ inside</b></td></tr>
+        <tr><td>MCF, maximum counterflex: time from rod-straight, s</td><td class="n">0.056</td><td class="n">0.054 to 0.057</td><td class="n">0.048 to 0.060</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MCF, m/s</td><td class="n">2.0</td><td class="n">1.8 to 2.2</td><td class="n">5.0 to 7.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Chord at MCF, share of the straight rod, %</td><td class="n">97.4</td><td class="n">97.1 to 97.7</td><td class="n">about 94.5 (one cast)</td><td><b>✓ inside</b></td></tr>
+        <tr><td>ILS, a rigid lever's peak tip speed: time from rod-straight, s</td><td class="n">-0.128</td><td class="n">-0.130 to -0.126</td><td class="n">-0.162 to -0.118</td><td><b>✓ inside</b></td></tr>
+        <tr><td>ILS, a rigid lever's peak tip speed, m/s</td><td class="n">18.1</td><td class="n">16.8 to 19.1</td><td class="n">19.0 to 22.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>ILS, share of the real tip's speed at rod-straight, %</td><td class="n">82</td><td class="n">76 to 88</td><td class="n">83 to 89</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Butt's slowest rotation in the 0.1 s after rod-straight, °/s</td><td class="n">13</td><td class="n">11 to 15</td><td class="n">about 15 (one cast)</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Butt's second peak before +0.1 s, °/s</td><td class="n">45</td><td class="n">43 to 47</td><td class="n">about 160 (one cast)</td><td><b>✗ outside</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section id="cast-6-high-back">
+    <div class="head"><h2>cast-6-high-back · High back cast with a continuous pickup</h2><span class="chip candidate">candidate</span></div>
+    <p><b>Why.</b> The high back cast with the pickup as one motion, for the lengths past 10.5 m where the standard cast plays it: strokes at 10.5 and 12 m.</p>
+    <p><b>What is wrong with it.</b> At 12 m the tip's speed falls back 0.4 m/s in the pickup, and on its weakest stroke the back cast is 0.87 unrolled when the power comes on.</p>
+    <p class="muted">Shipped rod, line, drag and solver. Introduced 2026-12-05 at <code>3a3413f</code>. The standard cast plays this version above 10.5 m. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>REFERENCE_HIGH_BACK_CONTINUOUS</code>.</p>
+    <div class="fig" tabindex="0" role="group" aria-label="cast-6-high-back at 10.5 m, strobe figure; scrolls sideways"><img src="cast-6-high-back/10.5m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="High back cast with a continuous pickup, 10.5 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 19 degrees above level; lowest point behind the caster 3.51 m before the forward stop and 1.26 m after."></div>
+    <div class="lengths" aria-label="cast-6-high-back: figures, records and the sim by line length"><a href="cast-6-high-back/10.5m.svg">Open the 10.5 m figure full size</a><a href="../?cast=cast-6-high-back&amp;line=10.5">Play it in the sim</a><a href="cast-6-high-back/10.5m.svg">10.5 m figure</a><a href="cast-6-high-back/10.5m.json">10.5 m numbers</a><a href="cast-6-high-back/12m.svg">12 m figure</a><a href="cast-6-high-back/12m.json">12 m numbers</a></div>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="cast-6-high-back measures at 10.5 m; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>At 10.5 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
+      <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">64</td><td class="n">64 to 64</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">64</td><td class="n">64 to 64</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">0.14</td><td class="n">0.14 to 0.18</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">16.1</td><td class="n">15.6 to 16.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">41</td><td class="n">35 to 41</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">19.2</td><td class="n">18.5 to 19.3</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">18.1</td><td class="n">14.8 to 18.4</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-0.5</td><td class="n">-3.0 to 2.4</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Off a straight line through the caster (180° rule), °</td><td class="n">18.7</td><td class="n">16.1 to 21.5</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast straightens above the rod tip, m</td><td class="n">3.08</td><td class="n">2.46 to 3.13</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader straightens at this height, m</td><td class="n">4.76</td><td class="n">4.25 to 4.93</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster, back stop to forward stop, m</td><td class="n">3.51</td><td class="n">3.00 to 3.69</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Lowest point behind the caster after the forward stop, m</td><td class="n">1.26</td><td class="n">1.03 to 1.43</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast sinks from its apex until the power comes on, m</td><td class="n">0.94</td><td class="n">0.68 to 1.21</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Back cast unrolled when the power comes on (1 is turned over)</td><td class="n">1.00</td><td class="n">0.94 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Forward stroke starts before back-cast turnover, s</td><td class="n">0.30</td><td class="n">0.22 to 0.44</td><td class="n"></td><td class="n">about 0.23</td></tr>
+        <tr><td>Half cycle: back stop to forward stop, s</td><td class="n">1.36</td><td class="n">1.28 to 1.46</td><td class="n"></td><td class="n">1.10 to 1.30</td></tr>
+        <tr><td>Tip speed at rod-straight, m/s</td><td class="n">25.3</td><td class="n">24.8 to 25.6</td><td class="n">22.0 to 26.0</td><td class="n"></td></tr>
+        <tr><td>Peak butt rotation, forward stroke, °/s</td><td class="n">467</td><td class="n">451 to 467</td><td class="n"></td><td class="n">310 to 410</td></tr>
+        <tr><td>Peak rotation before rod-straight, s</td><td class="n">0.119</td><td class="n">0.118 to 0.121</td><td class="n">0.117 to 0.159</td><td class="n"></td></tr>
+        <tr><td>Maximum rod bend before rod-straight, s</td><td class="n">0.102</td><td class="n">0.102 to 0.104</td><td class="n">0.072 to 0.093</td><td class="n"></td></tr>
+        <tr><td>Counterflex peak after rod-straight, s</td><td class="n">0.054</td><td class="n">0.054 to 0.054</td><td class="n">0.048 to 0.060</td><td class="n"></td></tr>
+        <tr><td>Tail: fly leg below the rod leg, cm</td><td class="n">0.0</td><td class="n">0.0 to 0.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Tip-path dip in the power stroke, cm</td><td class="n">1.2</td><td class="n">0.1 to 2.2</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Loop height, cm</td><td class="n">79</td><td class="n">73 to 89</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Laid out: fly past the tip over line plus leader</td><td class="n">0.93</td><td class="n">0.91 to 0.95</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Leader turned over: its reach over its length</td><td class="n">0.88</td><td class="n">0.79 to 1.00</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Fly lands this far out, m</td><td class="n">15.07</td><td class="n">14.80 to 15.41</td><td class="n"></td><td class="n"></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="tablewrap" tabindex="0" role="group" aria-label="cast-6-high-back against Løvoll and Borger's events at 10.5 m; scrolls sideways on a narrow screen">
+    <table>
+      <thead><tr><th>Forward cast at 10.5 m, Løvoll and Borger's events</th><th class="n">Fifteen strokes, mean</th><th class="n">Range</th><th class="n">Their four casts</th><th>Against theirs</th></tr></thead>
+      <tbody>
+        <tr><td>MAV, the butt's peak rotation rate: time from rod-straight, s</td><td class="n">-0.119</td><td class="n">-0.121 to -0.118</td><td class="n">-0.159 to -0.117</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV, m/s</td><td class="n">14.9</td><td class="n">14.6 to 15.3</td><td class="n">13.0 to 15.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV, share of its speed at rod-straight, %</td><td class="n">59</td><td class="n">58 to 60</td><td class="n">55 to 64</td><td><b>✓ inside</b></td></tr>
+        <tr><td>MCL, the deepest bend: time from rod-straight, s</td><td class="n">-0.080</td><td class="n">-0.081 to -0.077</td><td class="n">-0.093 to -0.072</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MCL, m/s</td><td class="n">19.9</td><td class="n">19.4 to 20.3</td><td class="n">18.0 to 20.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MCL, share of rod-straight, %</td><td class="n">79</td><td class="n">77 to 80</td><td class="n">76 to 83</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Chord at MCL, share of the straight rod, %</td><td class="n">82.8</td><td class="n">82.0 to 83.9</td><td class="n">about 88.7 (one cast)</td><td><b>✗ outside</b></td></tr>
+        <tr><td>MAV/2, butt fallen to half its peak rate: time from rod-straight, s</td><td class="n">-0.065</td><td class="n">-0.067 to -0.063</td><td class="n">-0.086 to -0.059</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MAV/2, m/s</td><td class="n">21.6</td><td class="n">21.1 to 21.8</td><td class="n">18.0 to 21.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Tip speed at MAV/2, share of rod-straight, %</td><td class="n">86</td><td class="n">85 to 86</td><td class="n">79 to 84</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Tip speed at rod-straight (RSP), m/s</td><td class="n">25.3</td><td class="n">24.8 to 25.6</td><td class="n">22.0 to 26.0</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip at its fastest: time from rod-straight, s</td><td class="n">-0.018</td><td class="n">-0.027 to -0.004</td><td class="n">-0.020 to -0.010</td><td><b>✓ inside</b></td></tr>
+        <tr><td>MCF, maximum counterflex: time from rod-straight, s</td><td class="n">0.054</td><td class="n">0.054 to 0.054</td><td class="n">0.048 to 0.060</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Tip speed at MCF, m/s</td><td class="n">2.3</td><td class="n">2.1 to 2.4</td><td class="n">5.0 to 7.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Chord at MCF, share of the straight rod, %</td><td class="n">96.8</td><td class="n">96.6 to 97.0</td><td class="n">about 94.5 (one cast)</td><td><b>✓ inside</b></td></tr>
+        <tr><td>ILS, a rigid lever's peak tip speed: time from rod-straight, s</td><td class="n">-0.121</td><td class="n">-0.123 to -0.119</td><td class="n">-0.162 to -0.118</td><td><b>✓ inside</b></td></tr>
+        <tr><td>ILS, a rigid lever's peak tip speed, m/s</td><td class="n">23.2</td><td class="n">22.6 to 23.4</td><td class="n">19.0 to 22.0</td><td><b>✗ outside</b></td></tr>
+        <tr><td>ILS, share of the real tip's speed at rod-straight, %</td><td class="n">92</td><td class="n">90 to 93</td><td class="n">83 to 89</td><td><b>✗ outside</b></td></tr>
+        <tr><td>Butt's slowest rotation in the 0.1 s after rod-straight, °/s</td><td class="n">12</td><td class="n">11 to 13</td><td class="n">about 15 (one cast)</td><td><b>✓ inside</b></td></tr>
+        <tr><td>Butt's second peak before +0.1 s, °/s</td><td class="n">40</td><td class="n">39 to 40</td><td class="n">about 160 (one cast)</td><td><b>✗ outside</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
   <section id="whatif-1-low-line-drag">
     <div class="head"><h2>whatif-1-low-line-drag · What if the line slid through the air more easily</h2><span class="chip what-if">what-if</span></div>
     <p><b>Why.</b> The level search with the line's tangential drag at a quarter of the shipped guess, the one setting that speeds the back cast's unroll.</p>
     <p><b>What is wrong with it.</b> It is not the shipped sim, and its tip is still slower at rod-straight (19 m/s) than measured casts (22 to 26).</p>
-    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_LINE_DRAG</code>.</p>
+    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_LINE_DRAG</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="whatif-1-low-line-drag at 9 m, strobe figure; scrolls sideways"><img src="whatif-1-low-line-drag/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="What if the line slid through the air more easily, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 18 degrees above level; lowest point behind the caster 3.34 m before the forward stop and 1.77 m after."></div>
     <div class="lengths" aria-label="whatif-1-low-line-drag: figures, records and the sim by line length"><a href="whatif-1-low-line-drag/9m.svg">Open the 9 m figure full size</a><a href="../?cast=whatif-1-low-line-drag&amp;line=9">Play it in the sim</a><a href="whatif-1-low-line-drag/9m.svg">9 m figure</a><a href="whatif-1-low-line-drag/9m.json">9 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="whatif-1-low-line-drag measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">145</td><td class="n">145 to 145</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">65</td><td class="n">64 to 66</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">80.1</td><td class="n">78.9 to 81.6</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">1.78</td><td class="n">1.63 to 2.03</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">5.1</td><td class="n">3.8 to 7.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">61</td><td class="n">57 to 64</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">18.3</td><td class="n">17.8 to 18.7</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">12.7</td><td class="n">10.5 to 14.1</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">-4.2</td><td class="n">-6.2 to -1.1</td><td class="n"></td><td class="n"></td></tr>
@@ -452,13 +632,19 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
     <div class="head"><h2>whatif-2-low-drag-low-damping · What if the line slid more easily and the rod rang longer</h2><span class="chip what-if">what-if</span></div>
     <p><b>Why.</b> The same search with rod damping cut as well, the pair a convergence study found brings tip speed into the published range.</p>
     <p><b>What is wrong with it.</b> No clean cast was found: the back cast is three-quarters unrolled when the power comes on and the loop tails 7 to 28 cm.</p>
-    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005,&quot;rodDamping&quot;:0.002}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/ffe57a0c8af43a57f72a7cf30d5a4c7dea55813d/src/caster.js#L344-L470" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_DRAG_LOW_DAMPING</code>.</p>
+    <p class="muted">Physics changed from the shipped sim: <code>{&quot;ct&quot;:0.005,&quot;rodDamping&quot;:0.002}</code>. Introduced 2026-12-04 at <code>ff7f7d1</code>. Source: <a href="https://github.com/andyed/fly-casting-sim/blob/c3e51f72dc1e58b95c4918ce697a0803148682b9/src/caster.js#L358-L484" data-anchor="export function casterCast("><code>casterCast</code> in src/caster.js</a>, preset <code>WHATIF_LOW_DRAG_LOW_DAMPING</code>.</p>
     <div class="fig" tabindex="0" role="group" aria-label="whatif-2-low-drag-low-damping at 9 m, strobe figure; scrolls sideways"><img src="whatif-2-low-drag-low-damping/9m.svg" width="1216" height="1203.1999999999998" loading="lazy" alt="What if the line slid more easily and the rod rang longer, 9 m of line: rod and line at twelve instants through the back cast and the forward cast. Back cast launched 14 degrees above level; lowest point behind the caster 2.87 m before the forward stop and 1.95 m after."></div>
     <div class="lengths" aria-label="whatif-2-low-drag-low-damping: figures, records and the sim by line length"><a href="whatif-2-low-drag-low-damping/9m.svg">Open the 9 m figure full size</a><a href="../?cast=whatif-2-low-drag-low-damping&amp;line=9">Play it in the sim</a><a href="whatif-2-low-drag-low-damping/9m.svg">9 m figure</a><a href="whatif-2-low-drag-low-damping/9m.json">9 m numbers</a></div>
     <div class="tablewrap" tabindex="0" role="group" aria-label="whatif-2-low-drag-low-damping measures at 9 m; scrolls sideways on a narrow screen">
     <table>
       <thead><tr><th>At 9 m of line</th><th class="n">Plain stroke</th><th class="n">Fifteen strokes</th><th class="n">Measured casts</th><th class="n">Simulation or band</th></tr></thead>
       <tbody>
+        <tr><td>Pickup: butt rotation rate at the lift's end, °/s</td><td class="n">128</td><td class="n">128 to 128</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: slowest rotation from there to the back stroke's peak, °/s</td><td class="n">4</td><td class="n">4 to 4</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: rotation falls below the lift's rate by, °/s</td><td class="n">123.9</td><td class="n">123.8 to 124.0</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip speed falls back by, lift's end to back-stroke peak, m/s</td><td class="n">7.11</td><td class="n">7.07 to 7.16</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: tip path turns back on its own curve by, °</td><td class="n">295.1</td><td class="n">286.3 to 309.8</td><td class="n"></td><td class="n"></td></tr>
+        <tr><td>Pickup: line in the air turns back on its own curve by, worst frame, °</td><td class="n">296</td><td class="n">275 to 321</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: fly leg's travel above level, °</td><td class="n">14.2</td><td class="n">14.0 to 15.2</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Back cast launch: rod tip to loop front above level, °</td><td class="n">8.7</td><td class="n">5.6 to 12.4</td><td class="n"></td><td class="n"></td></tr>
         <tr><td>Forward cast launch: fly leg's travel (minus is down), °</td><td class="n">0.7</td><td class="n">-4.3 to 2.0</td><td class="n"></td><td class="n"></td></tr>

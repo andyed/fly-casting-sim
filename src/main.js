@@ -1112,6 +1112,10 @@ if (mouseMode) {
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (mouseMode && e.pointerType !== 'touch') {
+    if (e.button !== 0) return;
+    // ?mouse=click: with the rod low a click is the back cast (the standard
+    // pickup from the water), as a turn of the wheel is.
+    if (mouseMode === 'click' && !mouseActive() && !rodUp()) return stroke('back');
     if (mouseMode === 'click' && !mouseActive() && rodUp()) startMouseStroke();
     if (mcast) mcast.press(rig.time);
     return;

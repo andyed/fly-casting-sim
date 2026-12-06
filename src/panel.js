@@ -42,7 +42,7 @@ function stored() {
   }
 }
 
-export function makePanel({ params, onChange }) {
+export function makePanel({ params, onChange, externalControls = false }) {
   // What is shown until the reader chooses (by a toggle, the address, or a
   // stored choice), by the layout in force:
   //   compact (main.js's short landscape phone layout, which gives the cast
@@ -52,6 +52,7 @@ export function makePanel({ params, onChange }) {
   //   otherwise both.
   // A default follows the layout as the phone turns; a choice does not.
   const defaults = (w, h, compact) => (compact ? { tension: false, film: false } : { tension: w >= h && h >= 600, film: true });
+  const dockFilm = externalControls;
   const state = { ...defaults(window.innerWidth, window.innerHeight, false), k: 1 };
   const chosen = { tension: false, film: false };
   // What place() last laid out: the choice, or the default, and in the
@@ -110,16 +111,17 @@ export function makePanel({ params, onChange }) {
   // above the control band), in CSS px.
   function place({ w, h, top, bottom, compact = false }) {
     const portrait = w < h;
-    compactNow = compact;
-    const d = defaults(w, h, compact);
+    compactNow = compact && !dockFilm;
+    const d = dockFilm ? { film: true, tension: false } : defaults(w, h, compact);
     shown.tension = chosen.tension ? state.tension : d.tension;
     shown.film = chosen.film ? state.film : d.film;
-    if (compact && shown.film && shown.tension) shown.tension = false;
+    if (compactNow && shown.film && shown.tension) shown.tension = false;
     paint();
-    const barTop = bottom - BAR;
-    const viewsBottom = barTop - PAD;
-    const both = shown.film && shown.tension;
-    const pref = (shown.film ? PREF.film : 0) + (shown.tension ? PREF.tension : 0);
+    const barTop = externalControls ? bottom : bottom - BAR;
+    const viewsBottom = externalControls ? barTop : barTop - PAD;
+    const filmInScene = shown.film && !dockFilm;
+    const both = filmInScene && shown.tension;
+    const pref = (filmInScene ? PREF.film : 0) + (shown.tension ? PREF.tension : 0);
     const any = pref > 0;
     const stage = viewsBottom - top;
     const sceneMin = portrait ? SCENE_MIN_PORTRAIT : Math.min(SCENE_MIN_LANDSCAPE, stage * 0.5);
@@ -131,7 +133,7 @@ export function makePanel({ params, onChange }) {
     const k = clamp(state.k, kMin, kMax);
     const filmH = shown.film ? Math.round(PREF.film * k) : 0;
     const tensionH = shown.tension ? Math.round(PREF.tension * k) : 0;
-    const filmTop = viewsBottom - filmH;
+    const filmTop = viewsBottom - (filmInScene ? filmH : 0);
     const tensionBottom = filmTop - (both ? GAP : 0);
     const tensionTop = tensionBottom - tensionH;
     const sceneBottom = any ? tensionTop - GRIP : viewsBottom;
@@ -140,7 +142,7 @@ export function makePanel({ params, onChange }) {
 
     put(el.bar, 'top', `${barTop}px`);
     el.strip.hidden = !shown.film;
-    put(el.strip, 'top', `${filmTop}px`);
+    if (!dockFilm) put(el.strip, 'top', `${filmTop}px`);
     put(el.strip, 'height', `${filmH}px`);
     el.grip.hidden = !any;
     if (any) {

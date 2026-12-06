@@ -25,10 +25,13 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=1143afd899';
 import { castById, buildCast, castStart } from './casts.js?v=734f51c7c0';
-import { makePanel } from './panel.js?v=57fa226697';
-import { makeFilmstrip } from './filmstrip.js?v=7428aa007f';
+import { makePanel } from './panel.js?v=169b2106d3';
+import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
 const params = new URLSearchParams(location.search);
+// The page puts the readout and controls outside the canvas viewport.
+const embedded = window.parent !== window;
+const frameCast = embedded;
 const lineOut = params.has('line') ? clampNum(Number(params.get('line')), 3, 18, 9) : 9;
 // The rod is fitted to Ekander's measured 9 ft 5-weight; ?rod=tube casts the
 // original computed tube instead (docs/models.md).
@@ -55,7 +58,7 @@ const btn = {
 };
 
 // The panel under the scene and its film strip. Both only read the rig.
-const panel = makePanel({ params, onChange: () => resize() });
+const panel = makePanel({ params, externalControls: embedded, onChange: () => resize() });
 const film = makeFilmstrip({ host: document.getElementById('film'), liveBtn: document.getElementById('live') });
 
 let rig;
@@ -324,7 +327,7 @@ const WORLD = { ...WORLD0 };
 // keep one size and only the view slides; when the line is longer than the
 // window, the fly's end of it stays in view.
 const PORTRAIT_SPAN = 17.5; // the caster and a 15 m landing fit together
-const portrait = () => window.innerWidth < window.innerHeight;
+const portrait = () => embedded ? window.innerWidth < 600 : window.innerWidth < window.innerHeight;
 let camX = null; // centre of the portrait window, metres
 function followWorld() {
   // A moment held from the film strip is what the window should show.
@@ -346,7 +349,48 @@ function followWorld() {
   WORLD.x1 = camX + PORTRAIT_SPAN / 2;
   resize();
 }
+// The casting stage follows the rod and line. A minimum window keeps the
+// stop readable, and the field expands immediately enough to contain a shoot.
+let castWindow = null;
+function frameCurrentCast() {
+  const subject = film.held || rig;
+  const sameSubject = castWindow?.subject === subject;
+  if (sameSubject && castWindow.time === rig.time) return;
+  const elapsed = sameSubject ? Math.max(0, rig.time - castWindow.time) : Infinity;
+  let left = FEET - 0.5;
+  let right = FEET + 0.5;
+  let subjectTop = 2;
+  for (let i = 0; i < subject.n; i++) {
+    left = Math.min(left, subject.x[i]);
+    right = Math.max(right, subject.x[i]);
+    subjectTop = Math.max(subjectTop, subject.y[i]);
+  }
+  const top = Math.max(5.5, subjectTop);
+  const span = Math.max(11.5, right - left + 2);
+  const centre = (left + right) / 2;
+  const previous = castWindow || { span, centre, top };
+  // Ease back in after the line straightens. Clamp the moving centre so the
+  // fly and caster stay inside the frame even at the fast end of a stroke.
+  const zoomRetention = Math.exp(-1.5 * elapsed);
+  const panRetention = Math.exp(-6 * elapsed);
+  const width = Math.max(span, span + (previous.span - span) * zoomRetention);
+  const middle = Math.max(right + 0.45 - width / 2, Math.min(left - 0.45 + width / 2,
+    centre + (previous.centre - centre) * panRetention));
+  // The narrow screen has room above and below the line. Fit its horizontal
+  // extent with pixel margins for the loop marker, even after a paused resize.
+  const narrowSpan = Math.max(6, right - left);
+  const retainedSpan = (previous.narrowSpan ?? narrowSpan) - narrowSpan;
+  castWindow = { subject, time: rig.time, span: width, centre: middle,
+    narrowSpan: narrowSpan + Math.max(0, retainedSpan) * Math.exp(-8 * elapsed),
+    narrowCentre: centre, subjectTop,
+    top: Math.max(top, top + (previous.top - top) * zoomRetention) };
+  WORLD.x0 = middle - width / 2;
+  WORLD.x1 = middle + width / 2;
+  WORLD.y1 = castWindow.top + 0.8;
+  resize();
+}
 function fitWorld() {
+  if (frameCast) return frameCurrentCast();
   if (portrait()) return followWorld();
   if (WORLD.x1 - WORLD.x0 < WORLD0.x1 - WORLD0.x0 - 1e-6) {
     // Back from a portrait window (the phone turned): the full field again.
@@ -415,16 +459,25 @@ function resize() {
   const H = WORLD.y1 - WORLD.y0;
   // The control band's height, measured (it wraps to two rows on a phone).
   const band = document.getElementById('controls').getBoundingClientRect();
-  const compact = compactCast.matches;
-  const avail = compact ? band.top - 4 : Math.min(h - 64, band.top - 8);
-  const sideTop = w >= h ? 0 : 150; // portrait: below the readout
+  const compact = embedded ? w < 600 : compactCast.matches;
+  const avail = embedded ? h : compact ? band.top - 4 : Math.min(h - 64, band.top - 8);
+  const sideTop = embedded || w >= h ? 0 : 150; // portrait: below the readout
   const lay = panel.place({ w, h, top: sideTop, bottom: avail, compact });
   const sideBottom = lay.sceneBottom;
-  const s = w >= h ? Math.min((compact ? band.width : w) / W, (sideBottom - sideTop) / H) : w / W;
+  let s = frameCast ? Math.min(w / W, (sideBottom - sideTop) / H) : !portrait() ? Math.min((compact ? band.width : w) / W, (sideBottom - sideTop) / H) : w / W;
+  let centreX = WORLD.x0 + W / 2;
+  let waterY = sideBottom + s * WORLD.y0;
+  if (frameCast && castWindow && h > w) {
+    const padding = 22;
+    s = Math.min((w - 2 * padding) / castWindow.narrowSpan,
+      (sideBottom - sideTop - 2 * padding) / castWindow.subjectTop);
+    centreX = castWindow.narrowCentre;
+    waterY = (sideTop + sideBottom + s * castWindow.subjectTop) / 2;
+  }
   view = {
     s,
-    ox: (compactCast.matches ? band.left + band.width / 2 : w / 2) - s * (WORLD.x0 + W / 2),
-    oy: sideBottom + s * WORLD.y0, // water at the bottom of the side view
+    ox: (!embedded && compactCast.matches ? band.left + band.width / 2 : w / 2) - s * centreX,
+    oy: waterY,
     w,
     h,
     sideTop,
@@ -455,6 +508,23 @@ function draw(loopNode) {
   ctx.moveTo(0, sy(0));
   ctx.lineTo(w, sy(0));
   ctx.stroke();
+
+  if (frameCast) {
+    // A metre reference travels with the camera scale, independent of zoom.
+    const y = sideBottom - 8;
+    ctx.strokeStyle = '#c2d8d1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(12, y - 4);
+    ctx.lineTo(12, y);
+    ctx.lineTo(12 + view.s, y);
+    ctx.lineTo(12 + view.s, y - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#d9e9e3';
+    ctx.font = '500 16px system-ui, sans-serif';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('1 m', 18 + view.s, y + 4);
+  }
 
   // Fly touchdowns: earlier ones as short ticks, the newest as a cream tick
   // with its distance, set in the water band under it (where line lying on
@@ -821,6 +891,13 @@ for (const kind of ['strip', 'shoot']) {
     lineHand(kind, true);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => lineHand(kind, false));
+  for (const type of ['keydown', 'keyup']) b.addEventListener(type, (e) => {
+    if (e.code !== 'Space' && e.code !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) lineHand(kind, type === 'keydown');
+  });
+  b.addEventListener('blur', () => lineHand(kind, false));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 addEventListener('keyup', (e) => {
@@ -865,25 +942,39 @@ addEventListener('keydown', (e) => {
 // full casting arc, low on the water to the back stop.
 const ARC = (108 * Math.PI) / 180;
 let drag = null;
-canvas.addEventListener('pointerdown', (e) => {
+let touchStart = null;
+function beginDrag(e, startX) {
   canvas.setPointerCapture(e.pointerId);
   stroker = null;
   const sv = makeServo({ ...rig.hand });
   sv.st.t = rig.time;
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
-  drag = { id: e.pointerId, x0: e.clientX, a0: rig.hand.a, sv };
+  drag = { id: e.pointerId, x0: startX, a0: rig.hand.a, sv };
   canvas.classList.add('dragging');
   scriptLine = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (frameCast && e.pointerType === 'touch') {
+    if (e.isPrimary) touchStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  } else beginDrag(e, e.clientX);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (touchStart && touchStart.id === e.pointerId) {
+    const dx = Math.abs(e.clientX - touchStart.x);
+    const dy = Math.abs(e.clientY - touchStart.y);
+    if (Math.max(dx, dy) < 6) return;
+    if (dx > dy) beginDrag(e, touchStart.x);
+    touchStart = null;
+  }
   if (!drag || e.pointerId !== drag.id) return;
   const gain = ARC / Math.max(240, view.w / 3);
   drag.sv.setTarget(drag.a0 - (e.clientX - drag.x0) * gain);
 });
 const endDrag = (e) => {
+  if (touchStart?.id === e.pointerId) touchStart = null;
   if (drag && e.pointerId === drag.id) {
     drag = null;
     canvas.classList.remove('dragging');
@@ -894,7 +985,7 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // Probe handle for headless checks: the rig, the positions drawn this frame,
 // and an optional onStep(rig) called after every sim step.
-const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, get view() { return view; }, onStep: null, demo: null, film, panel };
+const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose() { return pose; }, get view() { return view; }, get playingDemo() { return demoPlaying(); }, get paused() { return paused; }, onStep: null, demo: null, film, panel };
 window.__cast = probe;
 
 addEventListener('resize', resize);

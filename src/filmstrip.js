@@ -365,7 +365,7 @@ export function makeFilmstrip({ host, liveBtn, onHold = () => {} }) {
     held.el.setAttribute('aria-pressed', 'false');
     held = null;
     // Focus must not stay on a button that is about to become invisible.
-    if (document.activeElement === liveBtn) was.el.focus();
+    if (liveBtn.ownerDocument.activeElement === liveBtn) was.el.focus();
     idle();
     onHold(null);
   }

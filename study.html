@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Overhead cast · Cast study</title
+  ><link rel="stylesheet" href="ui/views.css?v=72aa0e087f" />
+  <body class="study">
+    <header data-header></header>
+    <main>
+      <div class="heading">
+        <div>
+          <span class="eyebrow">Cast studies / Standard cast</span>
+          <h1>The overhead cast</h1>
+        </div>
+        <a class="primary" href="./">Cast it live →</a>
+      </div>
+      <div class="study-layout">
+        <section class="plate">
+          <div class="plate-head">
+            <h2 id="phase-name">Forward stroke</h2>
+            <div class="phase-controls" aria-label="Stroke">
+              <button id="back-phase" aria-pressed="false">Back</button
+              ><button id="fwd-phase" aria-pressed="true">Forward</button>
+            </div>
+          </div>
+          <div id="drawing"></div>
+          <div class="scrub">
+            <button id="sequence" aria-pressed="true">All instants</button
+            ><label for="instant"
+              >Instant <output id="number">12 of 12</output></label
+            ><input id="instant" type="range" min="1" max="12" value="12" />
+          </div>
+        </section>
+        <aside>
+          <section>
+            <span class="eyebrow">Cast record</span>
+            <h2 class="record">Level back cast with a continuous pickup</h2>
+            <p>9 m of line · 9 ft rod · 5-weight</p>
+          </section>
+          <section class="record-values">
+            <dl>
+              <dt>Forward arc</dt>
+              <dd id="arc"></dd>
+              <dt>Pause</dt>
+              <dd id="pause"></dd>
+              <dt>Back stop</dt>
+              <dd id="stop"></dd>
+            </dl>
+          </section>
+          <section>
+            <a href="./casts/cast-5-level/9m.svg">Full strobe figure ↗</a
+            ><br /><a href="./reference/">Model reference ↗</a>
+          </section>
+        </aside>
+      </div>
+      <p class="caption" id="caption"></p>
+    </main>
+    <script type="module" src="./ui/study.js?v=1bf59d0cdb"></script>
+  </body>
+</html>

@@ -1,0 +1,168 @@
+import "./header.js?v=0bb1292a0d";
+import { motionGlyph } from "./motion-glyphs.js?v=1dabe53d02";
+
+const picker = document.querySelector(".display-picker");
+const transport = document.querySelector(".transport");
+const bar = document.querySelector(".cast-bar");
+const siteHeader = document.querySelector("[data-header]");
+const shortLandscape = matchMedia(
+  "(orientation: landscape) and (max-height: 500px) and (min-width: 480px)"
+);
+function placeTransport() {
+  picker.open = false;
+  if (shortLandscape.matches)
+    siteHeader.insertBefore(transport, siteHeader.querySelector(".menu"));
+  else bar.append(transport);
+}
+shortLandscape.addEventListener("change", placeTransport);
+placeTransport();
+document.addEventListener("pointerdown", (event) => {
+  if (!picker.contains(event.target)) picker.open = false;
+});
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Escape" && picker.open) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      picker.open = false;
+      picker.querySelector("summary").focus();
+    }
+  },
+  true
+);
+const frame = document.querySelector("#engine");
+function attach() {
+  const w = frame.contentWindow,
+    doc = w.document;
+  if (!w.__cast) return;
+  frame.removeEventListener("load", attach);
+  window.__cast = w.__cast;
+  const style = doc.createElement("style");
+  style.textContent =
+    "#read,#controls,#panelbar{visibility:hidden!important}#controls{bottom:0;height:0;left:0;right:0}#film{z-index:2}#paused{top:8px}#view{touch-action:pan-y}";
+  doc.head.append(style);
+  const take = (id, slot, label) => {
+    const node = doc.getElementById(id);
+    if (label) node.textContent = label;
+    document.getElementById(slot).append(node);
+    return node;
+  };
+  for (const [id, label] of [
+    ["back", "Back"],
+    ["forward", "Forward"],
+    ["down", "Drop"],
+  ])
+    take(id, "rod", label);
+  for (const id of ["strip", "shoot"])
+    take(id, "line", id === "strip" ? "Strip" : "Shoot");
+  for (const button of document.querySelectorAll("#deck button")) {
+    const label = button.textContent;
+    const isHold = button.parentElement.id === "line";
+    if (isHold) {
+      button.innerHTML = `<span><span class="hold-cue">Hold </span>${label}</span>`;
+    }
+    button.insertAdjacentHTML("afterbegin", motionGlyph(button.id));
+    button.setAttribute("aria-label", (isHold ? "Hold " : "") + label + ". " + button.title);
+  }
+  const demo = take("demo", "playback", "Play demo");
+  take("slow", "playback", "¼ speed");
+  const reset = take("reset", "playback", "Reset");
+  reset.title = "Reset the line";
+  reset.setAttribute("aria-label", reset.title);
+  reset.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none"
+    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.5 10a8 8 0 1 1 .6 6M4.5 4v6h6"/></svg>`;
+  for (const [id, label] of [
+    ["vt", "Tension history"],
+    ["vf", "Film strip"],
+  ])
+    take(id, "display", label);
+  const dock = document.querySelector("#strip-dock");
+  take("live", "film-return", "Back to live");
+  const strip = take("film", "film-slot");
+  const syncDock = () => {
+    dock.classList.toggle("film-off", strip.hidden);
+  };
+  new MutationObserver(syncDock).observe(strip, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+  syncDock();
+  for (const [id, key] of [
+    ["strip", "↑"],
+    ["shoot", "Space"],
+  ]) {
+    const hint = document.createElement("kbd");
+    hint.textContent = key;
+    hint.setAttribute("aria-hidden", "true");
+    document.getElementById(id).append(hint);
+  }
+  take("read", "meters");
+  doc.addEventListener("pointerdown", () => {
+    picker.open = false;
+  });
+  const update = () => {
+    const label = w.__cast.paused
+      ? "Resume demo"
+      : w.__cast.playingDemo
+      ? "Pause demo"
+      : "Play demo";
+    const compactLabels =
+      matchMedia("(max-width:720px)").matches || shortLandscape.matches;
+    const visibleLabel = compactLabels ? label.replace(" demo", "") : label;
+    if (demo.textContent !== visibleLabel) demo.textContent = visibleLabel;
+    if (demo.getAttribute("aria-label") !== label)
+      demo.setAttribute("aria-label", label);
+  };
+  setInterval(update, 120);
+  // The engine owns held keys even when the outer page has keyboard focus.
+  addEventListener("blur", () => w.dispatchEvent(new w.Event("blur")));
+  for (const type of ["keydown", "keyup"]) {
+    addEventListener(type, (e) => {
+      if (
+        e.target.closest("a,summary,.menu") ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey
+      )
+        return;
+      if (e.code === "Space" && e.target.closest("button")) return;
+      if (
+        ![
+          "ArrowLeft",
+          "ArrowRight",
+          "ArrowUp",
+          "ArrowDown",
+          "Space",
+          "KeyD",
+          "KeyS",
+          "KeyR",
+          "KeyT",
+          "KeyF",
+          "Escape",
+          "Period",
+          "Comma",
+        ].includes(e.code)
+      )
+        return;
+      e.preventDefault();
+      doc.body.dispatchEvent(
+        new w.KeyboardEvent(type, {
+          code: e.code,
+          key: e.key,
+          bubbles: true,
+          repeat: e.repeat,
+        })
+      );
+    });
+  }
+  w.dispatchEvent(new w.Event("resize"));
+  document.body.dataset.ready = "true";
+  if (new URLSearchParams(location.search).get("demo") === "1" || !location.search)
+    demo.click();
+}
+frame.addEventListener("load", attach);
+const engineURL = new URL("engine.html", location.href);
+engineURL.search = location.search;
+frame.src = engineURL.href;

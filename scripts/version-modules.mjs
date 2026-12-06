@@ -37,7 +37,15 @@ const STEPS = [
   ['essay/essay.js', 'src/rodline.js', '../src/rodline.js'],
   ['essay/essay.js', 'src/standard.js', '../src/standard.js'],
   ['essay/essay.js', 'src/scene.js', '../src/scene.js'],
-  ['index.html', 'src/main.js', './src/main.js'],
+  ['engine.html', 'src/main.js', './src/main.js'],
+  ['ui/casting.js', 'ui/header.js', './header.js'],
+  ['ui/casting.js', 'ui/motion-glyphs.js', './motion-glyphs.js'],
+  ['ui/study.js', 'ui/header.js', './header.js'],
+  ['index.html', 'ui/casting.js', './ui/casting.js'],
+  ['index.html', 'ui/views.css', 'ui/views.css'],
+  ['index.html', 'ui/casting.css', 'ui/casting.css'],
+  ['study.html', 'ui/views.css', 'ui/views.css'],
+  ['study.html', 'ui/study.js', './ui/study.js'],
   ['essay/index.html', 'essay/essay.js', './essay.js'],
 ];
 

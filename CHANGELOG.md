@@ -4,6 +4,8 @@ Newest first. The web page at `changelog/` is generated from this file by `node 
 
 ## 6 December 2026
 
+- [Casting Sim](./) now uses the full screen width. The phone puts the five casting actions in one row. Stats shows line length and peak speeds, with switches for tension history and the film strip. [Cast Study](study.html) lets you scrub through the standard 9 m stroke.
+
 - Figure 1 of [the essay](essay/) casts the dry fly and the bass bug with the line let go after the stop. The bug lands 1.68 m short of the dry fly on the plain stroke, and shorter on all fifteen test strokes, 2.09 m on average. With the line held, a well-timed stroke lays either fly out to the end of the line and the two land 2 cm apart.
 - Every cast in the essay can be held: while a cast plays, its Cast button reads Pause, then Resume. Selecting the picture does the same.
 - The essay scores the model's haul in a table of five things a haul should do: it adds line speed, adds no distance, barely rewards peaking at the stop, does not survive friction in the guides, and is not modelled on the back cast.

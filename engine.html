@@ -60,6 +60,13 @@
       border-radius: 7px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; touch-action: manipulation;
       display: inline-flex; align-items: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     /* Sits under the film strip's held-moment plate, which is drawn at the top of the scene. */
+    /* ?voice=1: the mic's state, fixed in the corner so nothing moves when its
+       label changes. Cream on --raised 13.5:1, --bg on cream 15.4:1, --bg on
+       accent 11.6:1. */
+    #mic { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; pointer-events: none;
+      background: var(--raised); color: var(--cream); font-size: 15px; font-weight: 700; padding: 6px 12px; border-radius: 6px; }
+    #mic[data-state="on"] { background: var(--cream); color: var(--bg); }
+    #mic[data-state="wump"] { background: var(--accent); color: var(--bg); }
     #paused { position: fixed; top: max(52px, calc(env(safe-area-inset-top) + 40px)); left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none;
       background: var(--cream); color: var(--bg); font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 6px; }
     button.held { background: var(--cream); color: var(--bg); }
@@ -150,6 +157,7 @@
 <body>
   <canvas id="view"></canvas>
   <div id="paused" role="status" hidden>Paused</div>
+  <div id="mic" aria-live="off" hidden></div>
   <div id="read" aria-live="off"></div>
   <div id="controls">
     <div class="hands">
@@ -197,6 +205,6 @@
   </div>
   <div id="film" role="group" aria-label="Key moments of the last cast"></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Panel height" tabindex="0"></div>
-  <script type="module" src="./src/main.js?v=d314579a40"></script>
+  <script type="module" src="./src/main.js?v=f125994d27"></script>
 </body>
 </html>

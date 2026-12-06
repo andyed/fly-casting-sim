@@ -18,6 +18,9 @@
 //   rod is then lowered for you.
 //   ?mouse=move: the wheel drives the hand from the first scroll, a quick move
 //   of the mouse to the right is the snap, and a click lowers the rod.
+//   ?voice=1 (src/voice.js) drives the same caster in mode 'voice': the WUMP's
+//   onset is begin(), its loudness the scroll, its cut-off the snap, and the
+//   rod is lowered after the stop as in ?mouse=click.
 //
 // The back cast stays on the Back key (or ←).
 import { shape } from './stroke.js?v=24f1ab3274';
@@ -77,11 +80,14 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
     flick(t) {
       if (mode === 'move' && st.phase === 'stroke') caster.snapWrist(t);
     },
-    snapWrist(t) {
+    // `dur` overrides the snap time for this stroke (a voice fade's soft stop).
+    snapWrist(t, dur = snap) {
+      if (st.phase !== 'stroke' && st.phase !== 'ready') return;
       caster.at(t);
       st.phase = 'snap';
       st.snapT = t;
       st.snapA = st.a;
+      st.snapDur = Number.isFinite(dur) && dur > 0 ? dur : snap;
     },
     lowerRod(t) {
       if (st.phase === 'lower' || st.phase === 'done') return;
@@ -102,7 +108,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
         st.d = Math.max(0, st.d + st.v * dt);
       }
       if (st.phase === 'snap') {
-        const u = Math.min(1, (t - st.snapT) / snap);
+        const u = Math.min(1, (t - st.snapT) / st.snapDur);
         st.a = st.snapA + (fwdStop - st.snapA) * shape(u);
         if (u >= 1) {
           // The stop: rod and hand stop together.
@@ -112,7 +118,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
           st.target = st.d;
         }
       }
-      if (st.phase === 'stopped' && mode === 'click' && t - st.stopT >= MOUSE.lowerAfter) caster.lowerRod(t);
+      if (st.phase === 'stopped' && (mode === 'click' || mode === 'voice') && t - st.stopT >= MOUSE.lowerAfter) caster.lowerRod(t);
       if (st.phase === 'lower' || st.phase === 'done') {
         // The standard cast's follow-through, from where this stroke stopped,
         // and held there once it is down.

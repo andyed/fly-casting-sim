@@ -31,6 +31,9 @@ const STEPS = [
   ['src/mouse.js', 'src/stroke.js', './stroke.js'],
   ['src/mouse.js', 'src/design.js', './design.js'],
   ['src/main.js', 'src/mouse.js', './mouse.js'],
+  // ?voice=1: voice.js (the WUMP detector) and mic.js import nothing.
+  ['src/main.js', 'src/voice.js', './voice.js'],
+  ['src/main.js', 'src/mic.js', './mic.js'],
   ['src/main.js', 'src/panel.js', './panel.js'],
   ['src/main.js', 'src/filmstrip.js', './filmstrip.js'],
   ['src/main.js', 'src/casts.js', './casts.js'],

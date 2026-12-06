@@ -14,23 +14,28 @@
 
 const RAD = Math.PI / 180;
 
-export const DESIGN_LIMITS = { ms: 600, dps: 800, gap: 15, points: 8 };
+// `mps` is the hand's speed limit on the second curve, the hand's travel.
+export const DESIGN_LIMITS = { ms: 600, dps: 800, mps: 5, gap: 15, points: 8 };
 
 // "110:30,185:160,..." to [[ms, dps], ...], or null if it is not a stroke.
-export function parseStroke(str) {
+export const parseStroke = (str) => parsePoints(str, DESIGN_LIMITS.dps);
+// The hand's travel, "60:1.05,150:2.67,...": ms and metres a second.
+export const parseTravel = (str) => parsePoints(str, DESIGN_LIMITS.mps);
+function parsePoints(str, yMax) {
   if (typeof str !== 'string' || !str) return null;
   const pts = str.split(',').map((p) => p.split(':').map(Number));
   if (pts.length < 2 || pts.length > DESIGN_LIMITS.points) return null;
   let prev = 0;
   for (const p of pts) {
     if (p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-    if (p[0] < prev + DESIGN_LIMITS.gap || p[0] > DESIGN_LIMITS.ms || p[1] < 0 || p[1] > DESIGN_LIMITS.dps) return null;
+    if (p[0] < prev + DESIGN_LIMITS.gap || p[0] > DESIGN_LIMITS.ms || p[1] < 0 || p[1] > yMax) return null;
     prev = p[0];
   }
   pts[pts.length - 1][1] = 0;
   return pts;
 }
 export const formatStroke = (pts) => pts.map(([t, w]) => `${Math.round(t)}:${Math.round(w)}`).join(',');
+export const formatTravel = (pts) => pts.map(([t, v]) => `${Math.round(t)}:${Number(v.toFixed(2))}`).join(',');
 
 // The curve through the points: { T (s), w(t) (deg/s), swept(t) (deg turned
 // by t), arc (deg), peak (deg/s), peakAt (s) }.
@@ -103,16 +108,60 @@ export function fitStroke(cast) {
   const rate = rateOf(cast);
   let pk = 0, tPk = T / 2;
   for (let t = 0; t <= T; t += 1 / 960) { const r = rate(fwdStart + t); if (r > pk) { pk = r; tPk = t; } }
-  const times = [0.37 * tPk, 0.62 * tPk, 0.83 * tPk, tPk, tPk + 0.62 * (T - tPk)];
-  const pts = [...times.map((t) => [t * 1000, Math.max(0, rate(fwdStart + t))]), [T * 1000, 0]];
+  // The first point, at zero, is when the rod starts to turn: the last moment
+  // its rate is under a hundredth of the peak.
+  let t0 = 0;
+  for (let t = 0; t < tPk; t += 1 / 960) if (rate(fwdStart + t) < 0.01 * pk) t0 = t;
+  t0 = Math.max(t0, DESIGN_LIMITS.gap / 1000);
+  const times = [t0 + 0.3 * (tPk - t0), t0 + 0.55 * (tPk - t0), t0 + 0.8 * (tPk - t0), tPk, tPk + 0.62 * (T - tPk)];
+  const pts = [[t0 * 1000, 0], ...times.map((t) => [t * 1000, Math.max(0, rate(fwdStart + t))]), [T * 1000, 0]];
   const arc = (cast.at(fwdStart).a - cast.at(fwd).a) / RAD;
   const k = arc / strokeCurve(pts).arc;
   return pts.map(([t, w]) => [Math.round(t), Math.round(w * k)]);
 }
 
+const handSpeedOf = (cast) => (t) => { const a = cast.at(t - 1e-4), b = cast.at(t + 1e-4); return Math.hypot(b.x - a.x, b.y - a.y) / 2e-4; };
+const handTravel = (cast) => {
+  const { fwdStart, fwd } = cast.stops;
+  let d = 0, was = cast.at(fwdStart);
+  for (let k = 1; k <= 480; k++) { const p = cast.at(fwdStart + ((fwd - fwdStart) * k) / 480); d += Math.hypot(p.x - was.x, p.y - was.y); was = p; }
+  return d;
+};
+
+// The hand's speed through a cast's own forward stroke, [[ms, m/s], ...].
+export function travelSamples(cast, n = 80) {
+  const { fwdStart, fwd } = cast.stops;
+  const v = handSpeedOf(cast);
+  const out = [];
+  for (let k = 0; k <= n; k++) {
+    const t = ((fwd - fwdStart) * k) / n;
+    out.push([t * 1000, k === 0 || k === n ? 0 : v(fwdStart + t)]);
+  }
+  return out;
+}
+
+// Points that draw the hand's travel in a cast's own forward stroke, scaled so
+// the curve moves the hand the same distance.
+export function fitTravel(cast) {
+  const { fwdStart, fwd } = cast.stops;
+  const T = fwd - fwdStart;
+  const v = handSpeedOf(cast);
+  const pts = [...[0.15, 0.4, 0.55, 0.74, 0.9].map((u) => [u * T * 1000, v(fwdStart + u * T)]), [T * 1000, 0]];
+  const k = handTravel(cast) / strokeCurve(pts).arc;
+  return pts.map(([t, s]) => [Math.round(t), Number((s * k).toFixed(2))]);
+}
+
 // `cast` ({ at, end, stops: { fwdStart, fwd } }, as standardCast returns) with
 // its forward stroke replaced by the curve through `pts`.
-export function designedCast(cast, pts) {
+//
+// With `travel`, a second curve of the hand's speed (m/s) on the same clock,
+// the hand moves along the cast's own forward path by the distance that curve
+// has covered, whatever the rod's angle: the arm and the wrist each have their
+// own timing. A hand sent past the end of the path keeps its last direction.
+// The stroke ends when the later of the two curves does. Without `travel` the
+// hand is read off the cast's path by rod angle.
+export function designedCast(cast, pts, travel = null) {
+  if (travel) return twoCurveCast(cast, pts, travel);
   const c = strokeCurve(pts);
   const { fwdStart, fwd } = cast.stops;
   // The hand by rod angle, from the cast's forward stroke and follow-through.
@@ -146,5 +195,51 @@ export function designedCast(cast, pts) {
   return {
     ...cast, at, end: tStop + (cast.end - fwd), stops: { ...cast.stops, fwd: tStop }, kind: 'designed',
     design: { arcDeg: (a0 - aStop) / RAD, startDeg: a0 / RAD, stopDeg: aStop / RAD, lowDeg: low / RAD, seconds: c.T, peak: c.peak, peakAt: c.peakAt },
+  };
+}
+
+function twoCurveCast(cast, pts, travel) {
+  const c = strokeCurve(pts), h = strokeCurve(travel);
+  const { fwdStart, fwd } = cast.stops;
+  // The hand's forward path by distance along it.
+  const N = 480, P = [cast.at(fwdStart)], S = [0];
+  for (let k = 1; k <= N; k++) {
+    const p = cast.at(fwdStart + ((fwd - fwdStart) * k) / N);
+    S.push(S[k - 1] + Math.hypot(p.x - P[k - 1].x, p.y - P[k - 1].y));
+    P.push(p);
+  }
+  const total = S[N];
+  // The path's direction over its last tenth, for a hand that goes on past it.
+  let j = N;
+  while (j > 0 && S[j] > 0.9 * total) j--;
+  const span = Math.hypot(P[N].x - P[j].x, P[N].y - P[j].y) || 1;
+  const dir = { x: (P[N].x - P[j].x) / span, y: (P[N].y - P[j].y) / span };
+  const along = (d) => {
+    if (d >= total) return { x: P[N].x + dir.x * (d - total), y: P[N].y + dir.y * (d - total) };
+    let lo = 0, hi = N;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (S[mid] <= d) lo = mid; else hi = mid; }
+    const u = (d - S[lo]) / (S[hi] - S[lo] || 1);
+    return { x: P[lo].x + (P[hi].x - P[lo].x) * u, y: P[lo].y + (P[hi].y - P[lo].y) * u };
+  };
+  const a0 = P[0].a, castStop = cast.at(fwd);
+  const low = cast.at(cast.end).a;
+  const aStop = Math.max(low, a0 - c.arc * RAD);
+  const T = Math.max(c.T, h.T);
+  const tStop = fwdStart + T;
+  const pStop = along(h.arc);
+  const at = (t) => {
+    if (t <= fwdStart) return cast.at(t);
+    if (t <= tStop) {
+      const p = along(h.swept(t - fwdStart));
+      return { t, a: Math.max(low, a0 - c.swept(t - fwdStart) * RAD), x: p.x, y: p.y };
+    }
+    // The cast's own follow-through, from where this stroke stopped.
+    const f = cast.at(Math.min(cast.end, fwd + (t - tStop)));
+    return { t, a: Math.max(low, aStop + f.a - castStop.a), x: pStop.x + f.x - castStop.x, y: pStop.y + f.y - castStop.y };
+  };
+  return {
+    ...cast, at, end: tStop + (cast.end - fwd), stops: { ...cast.stops, fwd: tStop }, kind: 'designed',
+    design: { arcDeg: (a0 - aStop) / RAD, startDeg: a0 / RAD, stopDeg: aStop / RAD, lowDeg: low / RAD, seconds: T, peak: c.peak, peakAt: c.peakAt,
+      handTravel: h.arc, handPeak: h.peak, handPeakAt: h.peakAt, pathLength: total },
   };
 }

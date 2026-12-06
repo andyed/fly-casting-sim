@@ -36,73 +36,73 @@
   color: var(--paper);
   border-color: var(--ink);
 }
-#curve {
+.curve {
   background: #f0efe3;
   border-block: 1px solid var(--line);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-#curve svg {
+.curve svg {
   display: block;
   width: 100%;
 }
-#curve text {
+.curve text {
   font: 500 16px var(--sans);
   fill: var(--ink);
 }
-#curve .own-label {
+.curve .own-label {
   fill: var(--ink);
   font-weight: 650;
 }
-#curve .grid {
+.curve .grid {
   stroke: #c9cfc2;
   stroke-width: 1;
 }
-#curve .axis {
+.curve .axis {
   stroke: var(--muted);
   stroke-width: 1.5;
 }
-#curve .ghost {
+.curve .ghost {
   fill: none;
   stroke: var(--muted);
   stroke-width: 2;
   stroke-dasharray: 6 5;
 }
-#curve .area {
+.curve .area {
   fill: #28545033;
 }
-#curve .line {
+.curve .line {
   fill: none;
   stroke: var(--ink);
   stroke-width: 3;
   stroke-linejoin: round;
 }
-#curve .handle {
+.curve .handle {
   cursor: grab;
   outline: none;
 }
-#curve .handle .hit {
+.curve .handle .hit {
   fill: transparent;
 }
-#curve .handle .dot {
+.curve .handle .dot {
   fill: #9b4529;
   stroke: #fbf7ed;
   stroke-width: 2;
 }
-#curve .handle.stop {
+.curve .handle.stop {
   cursor: ew-resize;
 }
-#curve .handle:hover .dot,
-#curve .handle.dragging .dot {
+.curve .handle:hover .dot,
+.curve .handle.dragging .dot {
   fill: #6f2f1a;
 }
-#curve .handle:focus-visible .ring {
+.curve .handle:focus-visible .ring {
   stroke: #b26927;
   stroke-width: 3;
   fill: none;
 }
-#curve .handle .ring {
+.curve .handle .ring {
   fill: none;
   stroke: none;
 }
@@ -161,4 +161,17 @@
   .design-actions button {
     flex: 1;
   }
+}
+
+.design .plate-head h2 small {
+  font: 500 16px var(--sans);
+  color: var(--muted);
+  margin-left: 8px;
+}
+.design .record-values dl {
+  gap: 6px 14px;
+  margin-bottom: 14px;
+}
+.design .record-values dd {
+  font-size: 21px;
 }

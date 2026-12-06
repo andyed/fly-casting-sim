@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { runBuilt } from '../src/caster-run.js';
-import { parseStroke, formatStroke, strokeCurve, fitStroke, designedCast, DESIGN_LIMITS } from '../src/design.js';
+import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, DESIGN_LIMITS } from '../src/design.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -14,6 +14,9 @@ const DEG = 180 / Math.PI;
 test('design: a stroke in the address reads back as written, and a bad one is refused', () => {
   const s = '108:41,181:158,242:279,292:328,348:219,382:0';
   assert.equal(formatStroke(parseStroke(s)), s);
+  const h = '57:1.06,153:2.69,210:2.45,283:3.05,344:1.81,382:0';
+  assert.equal(formatTravel(parseTravel(h)), h);
+  assert.equal(parseTravel(`100:${DESIGN_LIMITS.mps + 0.1},200:0`), null);
   assert.equal(parseStroke('100:200,300:150').at(-1)[1], 0, 'the last point is the stop');
   for (const bad of ['', '100:200', '200:100,100:50', '100:x,200:0', `100:${DESIGN_LIMITS.dps + 1},200:0`, `100:50,${DESIGN_LIMITS.ms + 1}:0`, '100:50,105:0']) {
     assert.equal(parseStroke(bad), null, bad);
@@ -62,4 +65,28 @@ test('design: the fitted stroke casts as the standard cast does, and a slower on
   const slow = runBuilt((t0, hand, L) => { const c = std(t0, hand, L); return designedCast(c, fitStroke(c).map(([t, w]) => [t * 1.5, w / 1.5])); }, opt);
   assert.ok(Math.abs(slow.fwdArc - fitted.fwdArc) < 0.5);
   assert.ok(slow.tipSpeed < fitted.tipSpeed - 3 && slow.flyX < fitted.flyX - 2, `slow: tip ${slow.tipSpeed.toFixed(1)}, lands ${slow.flyX.toFixed(2)}`);
+});
+
+test('design: with a hand-travel curve, the arm and the wrist are timed apart', () => {
+  const rot = fitStroke(cast), hand = fitTravel(cast);
+  const { fwdStart, fwd } = cast.stops;
+  // Both fitted: the standard cast's own stroke, hand and rod.
+  const d = designedCast(cast, rot, hand);
+  let worst = 0;
+  for (let t = fwdStart; t <= cast.end; t += 1 / 960) { const p = d.at(t), q = cast.at(t); worst = Math.max(worst, Math.hypot(p.x - q.x, p.y - q.y)); }
+  assert.ok(worst < 0.04, `hand ${worst.toFixed(3)} m from the cast's`);
+  assert.ok(Math.abs(d.design.handTravel - d.design.pathLength) < 0.01);
+  // The wrist held back to the last 150 ms: the hand has moved while the rod has not turned.
+  const T = rot.at(-1)[0], s0 = rot[0][0], k = 150 / (T - s0);
+  const late = designedCast(cast, rot.map(([t, w]) => [T - (T - t) * k, w / k]), hand);
+  const mid = late.at(fwdStart + 0.2), from = cast.at(fwdStart);
+  assert.ok(Math.abs(mid.a - from.a) < 1e-9, 'rod not yet turning');
+  assert.ok(Math.hypot(mid.x - from.x, mid.y - from.y) > 0.2, 'hand well on its way');
+  assert.ok(Math.abs(late.design.arcDeg - d.design.arcDeg) < 0.5, 'the same arc');
+  // No travel at all: the hand stays where the stroke began.
+  const still = designedCast(cast, rot, [[100, 0], [382, 0]]);
+  const end = still.at(fwdStart + 0.38);
+  assert.ok(Math.hypot(end.x - from.x, end.y - from.y) < 1e-9);
+  // The later curve ends the stroke.
+  assert.ok(Math.abs(designedCast(cast, rot, hand.map(([t, v]) => [t * 1.2, v])).stops.fwd - (fwdStart + 0.382 * 1.2)) < 2e-3 && fwd > fwdStart);
 });

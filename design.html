@@ -5,7 +5,7 @@
   <title>Stroke designer · Fly casting sim</title>
   <meta name="description" content="Draw the forward stroke of a fly cast as a curve of rod rotation speed against time, and cast it." />
   <link rel="stylesheet" href="ui/views.css?v=72aa0e087f" />
-  <link rel="stylesheet" href="ui/design.css?v=64cc2c8513" />
+  <link rel="stylesheet" href="ui/design.css?v=b6119b8130" />
   <body class="study design">
     <header data-header></header>
     <main>
@@ -19,25 +19,37 @@
       <div class="study-layout">
         <section class="plate">
           <div class="plate-head">
-            <h2>Rod rotation through the stroke</h2>
+            <h2>Hand travel <small>the arm</small></h2>
             <div class="design-actions">
               <button id="standard" type="button">Standard stroke</button
               ><button id="slow" type="button" aria-pressed="false">¼ speed</button
               ><button id="cast" type="button" class="primary">Cast</button>
             </div>
           </div>
-          <div id="curve"></div>
+          <div id="hand-curve" class="curve"></div>
+          <div class="plate-head"><h2>Rod rotation <small>the wrist</small></h2></div>
+          <div id="curve" class="curve"></div>
         </section>
         <aside>
           <section class="record-values">
             <span class="eyebrow">Stroke</span>
             <div id="dial"></div>
             <dl>
-              <dt>Arc</dt>
+              <dt>Hand travels</dt>
+              <dd id="travel"></dd>
+              <dt>over</dt>
+              <dd id="hand-takes"></dd>
+              <dt>at most</dt>
+              <dd id="hand-peak"></dd>
+            </dl>
+            <dl>
+              <dt>Rod turns</dt>
               <dd id="arc"></dd>
-              <dt>Time</dt>
-              <dd id="time"></dd>
-              <dt>Fastest</dt>
+              <dt>starting</dt>
+              <dd id="starts"></dd>
+              <dt>over</dt>
+              <dd id="takes"></dd>
+              <dt>at most</dt>
               <dd id="peak"></dd>
             </dl>
           </section>
@@ -54,10 +66,11 @@
         </aside>
       </div>
       <p class="caption">
-        The pickup, the back cast and the pause are the standard cast's, with 9 m of line. Through the stroke the hand
-        keeps to the standard cast's path, and the line is let go for a fifth of a second after the stop.
+        The pickup, the back cast and the pause are the standard cast's, with 9 m of line. The hand moves along the
+        standard cast's path. The bars at the ends of a curve move the whole of it in time and keep its amount; the
+        round points change its shape. The line is let go for a fifth of a second after the stop.
       </p>
     </main>
-    <script type="module" src="./ui/design.js?v=bdc6039000"></script>
+    <script type="module" src="./ui/design.js?v=5396124bd2"></script>
   </body>
 </html>

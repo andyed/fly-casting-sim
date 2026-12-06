@@ -557,6 +557,17 @@ fitted standard curve lands 14.81 m as the standard cast does; the same arc 1.5x
 1.25x faster 14.91 m, 1.6x faster 13.37 m with a 0.9 m tail, 2.2x faster 12.01 m with a 2.5 m
 tail; 0.7 of the arc a 0.4 m loop, 1.3 of it a 2.2 m loop. The page reports tip speed and
 landing, not the tail. Back stroke and pause are not designable yet.
+2026-12-06, Andy and the instructor talking it through: the big muscles move the hand first and
+the wrist gives the final acceleration and the stop; “how do we get the translation prior to the
+rotation?”; “we have to design 2 different paths of motion”; for the wrist, “would you want to set
+the start point and the duration?”. Built: a second curve, the hand's speed along the standard
+forward path (?travel=), on the same clock as rotation; the bars at a curve's ends move it in time
+and keep its amount (arc or distance). Headless, standard hand travel (0.76 m of path): rotation
+starting 100 ms later, loop 0.91 to 0.54 m, lands 14.01 m; rotation finished at 70%, tail 0.29 m,
+lands 11.64 m; no hand travel, tip 22.6 to 19.2 m/s, lands 13.9 m; 1.5x the travel lands 13.14 m.
+Also raised and not built: analog input for a live cast (game controller sticks, or two fingers
+on a trackpad, one for the arm and one for the wrist), a jointed arm with published body
+measurements, and translation that grows with the line (6 in to 2 ft or more).
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

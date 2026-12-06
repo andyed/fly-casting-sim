@@ -5,7 +5,7 @@
  "lineOut": 10.5,
  "physics": {},
  "generated": {
-  "commit": "07abcf4"
+  "commit": "b70188a"
  },
  "figure": {
   "file": "10.5m.svg",
@@ -48,10 +48,65 @@
    "handBow": 0.171,
    "lift": 23.426,
    "followDelay": 0.004,
+   "pickup": "carry",
    "pauseAdd": 0
   }
  },
  "measures": {
+  "pickupRotAtLiftEnd": {
+   "label": "Pickup: butt rotation rate at the lift's end",
+   "unit": "°/s",
+   "plain": 113.582,
+   "mean": 113.582,
+   "min": 113.582,
+   "max": 113.582,
+   "n": 15
+  },
+  "pickupRotMin": {
+   "label": "Pickup: slowest rotation from there to the back stroke's peak",
+   "unit": "°/s",
+   "plain": 18.608,
+   "mean": 18.593,
+   "min": 18.525,
+   "max": 18.616,
+   "n": 15
+  },
+  "pickupRotDip": {
+   "label": "Pickup: rotation falls below the lift's rate by",
+   "unit": "°/s",
+   "plain": 94.974,
+   "mean": 94.989,
+   "min": 94.966,
+   "max": 95.057,
+   "n": 15
+  },
+  "pickupTipDip": {
+   "label": "Pickup: tip speed falls back by, lift's end to back-stroke peak",
+   "unit": "m/s",
+   "plain": 2.381,
+   "mean": 2.397,
+   "min": 2.379,
+   "max": 2.461,
+   "n": 15
+  },
+  "pickupTipWiggleDeg": {
+   "label": "Pickup: tip path turns back on its own curve by",
+   "unit": "°",
+   "plain": 34.278,
+   "mean": 34.368,
+   "min": 34.122,
+   "max": 34.519,
+   "n": 15
+  },
+  "pickupLineWiggleDeg": {
+   "label": "Pickup: line in the air turns back on its own curve by, worst frame",
+   "unit": "°",
+   "plain": 44.842,
+   "mean": 42.261,
+   "min": 31.533,
+   "max": 45.28,
+   "n": 15
+  },
   "backFlyLegDeg": {
    "label": "Back cast launch: fly leg's travel above level",
    "unit": "°",

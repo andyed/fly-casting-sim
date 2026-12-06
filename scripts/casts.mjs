@@ -44,6 +44,12 @@ export const KIND_LABEL = { measured: 'Measured cast', simulated: 'Simulation', 
 
 // [key in runBuilt's result, label, unit, decimals]
 export const MEASURES = [
+  ['pickupRotAtLiftEnd', 'Pickup: butt rotation rate at the lift\'s end', '°/s', 0],
+  ['pickupRotMin', 'Pickup: slowest rotation from there to the back stroke\'s peak', '°/s', 0],
+  ['pickupRotDip', 'Pickup: rotation falls below the lift\'s rate by', '°/s', 1],
+  ['pickupTipDip', 'Pickup: tip speed falls back by, lift\'s end to back-stroke peak', 'm/s', 2],
+  ['pickupTipWiggleDeg', 'Pickup: tip path turns back on its own curve by', '°', 1],
+  ['pickupLineWiggleDeg', 'Pickup: line in the air turns back on its own curve by, worst frame', '°', 0],
   ['backFlyLegDeg', 'Back cast launch: fly leg\'s travel above level', '°', 1],
   ['backApexDeg', 'Back cast launch: rod tip to loop front above level', '°', 1],
   ['fwdFlyLegDeg', 'Forward cast launch: fly leg\'s travel (minus is down)', '°', 1],

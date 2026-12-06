@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeRig, layOut, step, findLoop, speed, lineOutOf } from '../src/rodline.js';
 import { overheadCast } from '../src/stroke.js';
-import { casterCast, REFERENCE_LEVEL_RUNNING as REFERENCE_LEVEL, REFERENCE_HIGH_BACK } from '../src/caster.js';
+import { casterCast, REFERENCE_LEVEL_CONTINUOUS as REFERENCE_LEVEL, REFERENCE_HIGH_BACK_CONTINUOUS as REFERENCE_HIGH_BACK } from '../src/caster.js';
 import { runCaster } from '../src/caster-run.js';
 import { standardCast, standardStart, standardOptions, standardKind, standardVersion, oldCast, FALLBACK_BELOW, STANDARD_LENGTHS, STANDARD_PLAN } from '../src/standard.js';
 
@@ -57,7 +57,7 @@ test('standard cast at 9 m is the level stroke, with power as a multiplier and t
   const a = standardCast(1, hand, { lineOut: 9 });
   const b = casterCast(1, hand, REFERENCE_LEVEL[9]);
   assert.equal(a.kind, 'reference');
-  assert.equal(a.id, 'cast-4-level');
+  assert.equal(a.id, 'cast-5-level');
   assert.equal(a.end, b.end);
   assert.deepEqual(a.stops, b.stops);
   for (let t = 0.9; t < a.end + 0.2; t += 0.013) assert.deepEqual(a.at(t), b.at(t));
@@ -96,7 +96,7 @@ test('standard cast: the line goes back, a loop runs out along it, it lays out s
 // Clearance is the lowest any part of the line, leader or fly more than 0.5 m
 // behind the caster gets (src/caster-run.js): from the back stop to the
 // forward stop, and after the stop while the fly leg comes through. Measured
-// (casts/cast-4-level/9m.json): clearance 1.94 to 2.85 m and 1.07 to 1.58 m,
+// (casts/cast-5-level/9m.json): clearance 1.94 to 2.85 m and 1.07 to 1.58 m,
 // back cast launched 12.5 to 13.6 degrees up, 12 to 16 degrees off a straight
 // line with the forward cast, tail 0 to 8 cm, layout 0.94, tip 21.5 to 22.6 m/s
 // at rod-straight, peak rotation 293 to 333 deg/s, half cycle 1.22 to 1.43 s.
@@ -127,22 +127,23 @@ test('standard cast is deterministic: two runs from scratch give the same landin
 });
 
 test('line length: which version plays where, presets at their own lengths, interpolation between', () => {
-  assert.deepEqual(STANDARD_LENGTHS, [6, 6.75, 7.5, 9, 10.5]);
-  assert.deepEqual(STANDARD_PLAN.map((r) => [r.below, r.id]), [[FALLBACK_BELOW, 'cast-0-scripted'], [10.500001, 'cast-4-level'], [Infinity, 'cast-2-high-back']]);
-  for (const [L, id] of [[3, 'cast-0-scripted'], [5.25, 'cast-4-level'], [6, 'cast-4-level'], [9, 'cast-4-level'], [10.5, 'cast-4-level'], [10.6, 'cast-2-high-back'], [12, 'cast-2-high-back'], [18, 'cast-2-high-back']]) {
+  assert.deepEqual(STANDARD_LENGTHS, [5.25, 6, 6.75, 7.5, 8.25, 8.625, 9, 9.75, 10.5]);
+  assert.deepEqual(STANDARD_PLAN.map((r) => [r.below, r.id]), [[FALLBACK_BELOW, 'cast-0-scripted'], [10.500001, 'cast-5-level'], [Infinity, 'cast-6-high-back']]);
+  for (const [L, id] of [[3, 'cast-0-scripted'], [5.25, 'cast-5-level'], [6, 'cast-5-level'], [9, 'cast-5-level'], [10.5, 'cast-5-level'], [10.6, 'cast-6-high-back'], [12, 'cast-6-high-back'], [18, 'cast-6-high-back']]) {
     assert.equal(standardVersion(L), id, `${L} m`);
   }
   for (const L of STANDARD_LENGTHS) {
     const o = standardOptions(L);
     for (const [k, v] of Object.entries(REFERENCE_LEVEL[L])) assert.equal(o[k], v, `${k} at ${L} m`);
   }
-  const mid = standardOptions(8.25);
-  assert.ok(Math.abs(mid.pause - (REFERENCE_LEVEL[7.5].pause + REFERENCE_LEVEL[9].pause) / 2) < 1e-12);
-  assert.ok(Math.abs(mid.travel - (REFERENCE_LEVEL[7.5].travel + REFERENCE_LEVEL[9].travel) / 2) < 1e-12);
-  assert.equal(mid.lineOut, 8.25);
-  // Below its shortest preset the level cast is the 6 m stroke; past 10.5 m
-  // the high-back version takes over, its 12 m stroke as it is from 12 m up.
-  assert.equal(standardOptions(5.5).pause, REFERENCE_LEVEL[6].pause);
+  const mid = standardOptions(7.125);
+  assert.ok(Math.abs(mid.pause - (REFERENCE_LEVEL[6.75].pause + REFERENCE_LEVEL[7.5].pause) / 2) < 1e-12);
+  assert.ok(Math.abs(mid.travel - (REFERENCE_LEVEL[6.75].travel + REFERENCE_LEVEL[7.5].travel) / 2) < 1e-12);
+  assert.equal(mid.lineOut, 7.125);
+  // Past 10.5 m the high-back version takes over, its 12 m stroke as it is
+  // from 12 m up.
+  const low = standardOptions(5.625);
+  assert.ok(Math.abs(low.pause - (REFERENCE_LEVEL[5.25].pause + REFERENCE_LEVEL[6].pause) / 2) < 1e-12);
   const far = standardOptions(11.25);
   assert.ok(Math.abs(far.pause - (REFERENCE_HIGH_BACK[10.5].pause + REFERENCE_HIGH_BACK[12].pause) / 2) < 1e-12);
   for (const L of [13, 15, 18]) {
@@ -188,8 +189,44 @@ test('standard cast lays out and turns the leader over from 6 to 12 m, with at m
 // and 0.88, 7.5 m 1.00 and 0.91, 8.25 m 1.00 and 0.93, 9 m 1.00 and 0.94,
 // 10.5 m 0.87 and 0.92. At 6 m the line and leader are too short to lay out
 // 0.88 straight on any stroke (0.85 to 0.87).
+// The pickup is one motion at every preset length, on all fifteen strokes.
+// From the lift's end to the back stroke's fastest rotation: the butt's
+// rotation never falls below the rate the lift ended on, the tip's speed
+// never falls back more than 0.3 m/s from a value it had reached, and the
+// tip's path does not turn back on its own curve by more than 16 degrees.
+// Measured (casts/cast-5-level): rotation dip 0 everywhere; tip speed dip at
+// most 0.27 m/s (6 m); tip-path wiggle at most 15 degrees (9 m), under 8
+// elsewhere. cast-4-level, for scale: 95 to 119 deg/s, 2.4 to 6.9 m/s and up
+// to 110 degrees.
+test('standard cast, all fifteen strokes at every preset length: the pickup is one continuous motion', () => {
+  for (const L of STANDARD_LENGTHS) {
+    for (const [power, pauseAdd] of FAMILY15) {
+      const c = casterCast(1, { x: 0, y: 1.3 }, standardOptions(L, { power, pauseAdd }));
+      const rate = (t) => (c.at(t + 1e-4).a - c.at(t - 1e-4).a) / 2e-4;
+      const label = `${L} m, power x${power}, pause ${pauseAdd}`;
+      // Rotation: continuous through the join, and never slower before the peak.
+      const v0 = rate(c.stops.liftEnd - 3e-4);
+      assert.ok(Math.abs(rate(c.stops.liftEnd + 3e-4) - v0) < 0.02 * v0 + 1e-3, `${label}: rotation rate jumps at the join`);
+      let tPk = c.stops.liftEnd, wPk = -Infinity;
+      for (let t = c.stops.liftEnd; t <= c.stops.back; t += 1 / 960) { const w = rate(t); if (w > wPk) { wPk = w; tPk = t; } }
+      for (let t = c.stops.liftEnd + 3e-4; t <= tPk; t += 1 / 960) assert.ok(rate(t) >= v0 - 1e-3 * v0 - 1e-6, `${label}: rotation falls below the lift's rate at ${(t - c.stops.liftEnd).toFixed(3)} s`);
+      // Hand velocity: continuous through the join.
+      const hv = (t) => [(c.at(t + 1e-4).x - c.at(t - 1e-4).x) / 2e-4, (c.at(t + 1e-4).y - c.at(t - 1e-4).y) / 2e-4];
+      const [ax, ay] = hv(c.stops.liftEnd - 3e-4), [bx, by] = hv(c.stops.liftEnd + 3e-4);
+      assert.ok(Math.hypot(bx - ax, by - ay) < 0.05, `${label}: hand velocity jumps at the join`);
+    }
+    for (const [power, pauseAdd] of FAMILY15) {
+      const m = runCaster(standardOptions(L, { power, pauseAdd }));
+      const label = `${L} m, power x${power}, pause ${pauseAdd}`;
+      assert.ok(m.pickupRotDip <= 0.5, `${label}: rotation dips ${m.pickupRotDip.toFixed(1)} deg/s in the pickup`);
+      assert.ok(m.pickupTipDip <= 0.3, `${label}: tip speed falls back ${m.pickupTipDip.toFixed(2)} m/s in the pickup`);
+      assert.ok(m.pickupTipWiggleDeg <= 16, `${label}: tip path wiggles ${m.pickupTipWiggleDeg.toFixed(1)} degrees in the pickup`);
+    }
+  }
+});
+
 test('standard cast, all fifteen strokes at every preset length: the leader turns over and the line lays out', () => {
-  for (const L of [...STANDARD_LENGTHS, 8.25]) {
+  for (const L of STANDARD_LENGTHS) {
     let leader = Infinity;
     let layout = Infinity;
     for (const [power, pauseAdd] of FAMILY15) {

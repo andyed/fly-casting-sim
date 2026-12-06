@@ -5,9 +5,9 @@ import os from 'node:os';
 import { runCaster } from '../src/caster-run.js';
 
 if (!isMainThread && workerData === 'caster-pool') {
-  parentPort.on('message', ({ id, opts, rig, noGravity }) => {
+  parentPort.on('message', ({ id, opts, rig, noGravity, shoot, moments }) => {
     let res;
-    try { res = runCaster(opts, { rig, noGravity }); } catch (e) { res = { error: String(e) }; }
+    try { res = runCaster(opts, { rig, noGravity, shoot, moments }); } catch (e) { res = { error: String(e) }; }
     parentPort.postMessage({ id, res });
   });
 }
@@ -23,7 +23,7 @@ export function makePool(jobs = defaultJobs()) {
       const w = idle.pop();
       const job = queue.shift();
       w.once('message', ({ res }) => { idle.push(w); job.resolve(res); pump(); });
-      w.postMessage({ id: 0, opts: job.opts, rig: job.rig, noGravity: job.noGravity });
+      w.postMessage({ id: 0, opts: job.opts, rig: job.rig, noGravity: job.noGravity, shoot: job.shoot, moments: job.moments });
     }
   };
   for (let i = 0; i < jobs; i++) {
@@ -33,7 +33,7 @@ export function makePool(jobs = defaultJobs()) {
   }
   return {
     run: (opts, rig) => new Promise((resolve) => { queue.push({ opts, rig, resolve }); pump(); }),
-    all: (list) => Promise.all(list.map((t) => new Promise((resolve) => { queue.push({ opts: t.opts ?? t, rig: t.rig, noGravity: t.noGravity, resolve }); pump(); }))),
+    all: (list) => Promise.all(list.map((t) => new Promise((resolve) => { queue.push({ opts: t.opts ?? t, rig: t.rig, noGravity: t.noGravity, shoot: t.shoot, moments: t.moments, resolve }); pump(); }))),
     close: () => Promise.all(workers.map((w) => w.terminate())),
   };
 }

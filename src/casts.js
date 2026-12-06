@@ -15,8 +15,8 @@
 // scripts/casts.mjs draws every entry at every length it covers and writes
 // its measures to casts/; tests/casts.test.js fails when this file, those
 // files and the code drift apart.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=d6df6c6442';
-import { presetOptions, oldCast } from './standard.js?v=08160074f9';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=13707d7d8e';
+import { presetOptions, oldCast } from './standard.js?v=1143afd899';
 
 export const CASTS = [
   {
@@ -74,10 +74,34 @@ export const CASTS = [
     fn: 'casterCast', file: 'src/caster.js', preset: 'REFERENCE_LEVEL_RUNNING', presets: REFERENCE_LEVEL_RUNNING,
     lengths: Object.keys(REFERENCE_LEVEL_RUNNING).map(Number).sort((a, b) => a - b),
     physics: {},
-    status: 'standard',
+    status: 'superseded',
     introduced: { date: '2026-12-05', commit: '7474a5d' },
     why: 'The level search with the line threaded through the guides: strokes at 6.75 and 7.5 m that turn the leader over on all fifteen strokes, with cast-3-level\'s own strokes at 6, 9 and 10.5 m.',
-    wrong: 'Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight.',
+    wrong: 'Off the plain stroke the fly leg drops as much as 17 cm below the rod leg at 7.5 and 8.25 m, and at 6 m the line lands 0.85 to 0.87 straight. Between the lift and the back stroke the rod\'s rotation falls from 131 to 31°/s at 9 m before it builds again.',
+  },
+  {
+    id: 'cast-5-level',
+    aliases: [],
+    name: 'Level back cast with a continuous pickup',
+    fn: 'casterCast', file: 'src/caster.js', preset: 'REFERENCE_LEVEL_CONTINUOUS', presets: REFERENCE_LEVEL_CONTINUOUS,
+    lengths: Object.keys(REFERENCE_LEVEL_CONTINUOUS).map(Number).sort((a, b) => a - b),
+    physics: {},
+    status: 'standard',
+    introduced: { date: '2026-12-05', commit: '59cd968' },
+    why: 'The level cast with the pickup as one motion: the rod keeps turning at the rate the lift ended on until the back stroke\'s own turn-over reaches that rate, then finishes at the back stop. Searched with that rule in place at nine lengths from 5.25 to 10.5 m; the 9 m stroke keeps cast-4-level\'s forward stroke.',
+    wrong: 'The fly leg comes through as low as 1.0 m behind the caster at 9 m and beyond, the tip path dips up to 10 cm in the power stroke at 9 m, and at 6 m and under the line lands 0.85 to 0.87 straight.',
+  },
+  {
+    id: 'cast-6-high-back',
+    aliases: [],
+    name: 'High back cast with a continuous pickup',
+    fn: 'casterCast', file: 'src/caster.js', preset: 'REFERENCE_HIGH_BACK_CONTINUOUS', presets: REFERENCE_HIGH_BACK_CONTINUOUS,
+    lengths: [10.5, 12],
+    physics: {},
+    status: 'candidate',
+    introduced: { date: '2026-12-05', commit: '3a3413f' },
+    why: 'The high back cast with the pickup as one motion, for the lengths past 10.5 m where the standard cast plays it: strokes at 10.5 and 12 m.',
+    wrong: 'At 12 m the tip\'s speed falls back 0.4 m/s in the pickup, and on its weakest stroke the back cast is 0.87 unrolled when the power comes on.',
   },
   {
     id: 'whatif-1-low-line-drag',

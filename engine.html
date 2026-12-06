@@ -19,7 +19,9 @@
     /* Every text pair is ≥ 8:1 on --bg. */
     :root { --bg: #0a0a0f; --raised: #171b22; --cream: #e6e4d2; --muted: #c2cbd0; --accent: #7fd3e3; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream);
-      font-family: "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      font-family: "SF Pro Display", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+      /* A cast is clicks, drags and wheel turns: none of them should select text. */
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
     /* Readout: four speeds as bars on one 0-40 m/s scale, so they compare at a
        glance, each with a tick that holds its peak (a stroke's speeds are over

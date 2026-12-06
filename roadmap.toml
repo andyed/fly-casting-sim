@@ -586,6 +586,13 @@ momentum, travel allowed to 1.5 m) and the figure's forearm ran from a fixed elb
 Now the hand coasts to a stop at the snap, travel is capped at the standard path (0.76 m at 9 m),
 the figure has a two-segment arm, and the flick threshold is 48 px at 900 px/s. Scripted, snap
 0.25 s at 40 to 55% of the travel lands 13.1 to 13.4 m with no tail; 0.3 s lands 14.0 m.
+Andy: “so for wheel, we want speed to be proportaitonl and for it to work good in slow mo mode”.
+The snap's time now follows the hand's mean speed to the snap (0.25 s x 1.76 m/s / mean, held to
+0.15 to 0.5 s); with no click it fires at half the standard travel; the wheel-quiet fallback counts
+in sim time. Scripted 0.5x/1x/2x wheel: tip 14.6/19.0/26.0 m/s, lands 5.3/14.2/12.9 m (the last
+tails 1.6 m). Headless browser with the wheel sent on the sim clock: 1x, 1/4 and 1/8 playback give
+16.2/18.7/22.1 m/s at 0.7x/1x/1.4x wheel speed, landing 13.7 to 13.8 m at 1x in all three. A peak or
+smoothed-rate measure of the wheel misread 100 px notches bunched into one frame; the mean does not.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

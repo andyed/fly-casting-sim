@@ -8,6 +8,7 @@
 // unless the caller passes `rig` options itself.
 import { makeRig, step, layOut, lineOutOf, speed, G } from './rodline.js';
 import { casterCast } from './caster.js';
+import { makeMoments } from './moments.js';
 import { loopGeometry, hollowDepth, FRAME, SETTLE_FRAMES } from './measure.js';
 
 const DEG = 180 / Math.PI;
@@ -65,7 +66,10 @@ export function runCaster(opts = {}, extra = {}) {
 // { at, end, start, stops: { liftEnd, back, fwdStart, fwd } } (standardCast,
 // src/casts.js buildCast, ...). The first call is made with lineOut null, for
 // the start pose. `record` adds every frame and the cast itself to the result.
-export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, record = false } = {}) {
+// `shoot: [a, b]` lets go of the line from a to b seconds after the forward
+// stop (the demo's shoot is [0.1, 0.3]). `moments` runs the sim's key-moment
+// detector (src/moments.js) and reports whether it saw the leader turn over.
+export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, record = false, shoot = null, moments = false } = {}) {
   const r = makeRig({ lineOut, ...rig });
   const start = build(0, r.o.hand, null).start;
   r.hand = { ...start };
@@ -88,8 +92,11 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
   // The tip through the back stroke, for the back cast's launch angle.
   const Sb = [];
   let nextB = c.stops.liftEnd - 0.1;
+  const det = moments ? makeMoments() : null;
+  let sawTurnover = 0;
   const at = (t) => {
     const hp = t < t0 ? start : c.at(t);
+    if (det) det.sample(t, hp, r);
     if (t >= nextB && t <= c.stops.back + 0.25) { nextB = t + 1 / 480; Sb.push({ t, x: r.x[tip], y: r.y[tip] }); }
     if (t >= next && t <= stop + 0.6) {
       next = t + 1 / 480;
@@ -129,7 +136,9 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
   const endT = c.end + 1.5; // as figures.mjs; then on until the fly is down
   while (r.time < endT || (r.y[fly()] >= 0.05 && r.time < endT + 3)) {
     const before = r.time;
+    if (shoot) { const ds = r.time - stop; r.lineHand = ds > shoot[0] && ds < shoot[1] ? 'shoot' : 'hold'; }
     step(r, FRAME, at);
+    if (det) for (const e of det.step(r)) if (e.id === 'turnover') sawTurnover = 1;
     if (noGravity) for (let i = tip + 1; i < r.n; i++) r.vy[i] += G * FRAME;
     // The line through the pickup: how much it wiggles (see pickupLineWiggleDeg below).
     if (r.time >= c.stops.liftEnd && r.time <= tBackPk + 0.1) {
@@ -350,6 +359,7 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
     rotPeak: c.peaks ? c.peaks.forward.rotSpeed : wPk * DEG, stretch: c.stretch ? Math.max(...Object.values(c.stretch)) : 1,
   };
   Object.assign(res, ev);
+  if (det) res.momentsTurnover = sawTurnover;
   if (record) { res.frames = frames; res.cast = c; res.t0 = t0; }
   return res;
 }

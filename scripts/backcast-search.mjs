@@ -4,7 +4,10 @@
 // back cast that falls; this one adds the back cast to the score.
 //   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clear=2] [--clearAfter=1]
 //                                    [--level] [--rounds15=5] [--kids15=16]
-//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95] [--tailWeight=1] [--tailCap=cm] [--freeLift]
+//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95] [--tailWeight=1] [--tailCap=cm] [--freeLift] [--only=lift,back,...] [--withShoot]
+// --withShoot adds two casts of the plain stroke to each score: one with the
+// key-moment detector (the leader must be seen to turn over) and one with the
+// demo's shoot (it must land at least 0.2 m past the held cast, leader 0.9).
 // --rounds15 adds rounds of refinement scored on all fifteen strokes; without
 // it the search refines on the 3 x 3 family and only its best six strokes are
 // run on the fifteen (that is how the first back-cast presets were found).
@@ -152,15 +155,15 @@ export const famScore = (rows, power) => {
   const tailMax = worst('tailEarlyCm', (v) => v);
   const extra = 20 * pos(tailMax - TAIL_CAP) + (Number.isFinite(TAIL_CAP) ? 1.5 * tailMax + 400 * pos(0.97 - Math.min(...rows.map((r) => (Number.isFinite(r.leaderLayout) ? r.leaderLayout : 0)))) + 400 * pos(0.91 - Math.min(...rows.map((r) => (Number.isFinite(r.layout) ? r.layout : 0)))) + (LEVEL ? 60 * pos(worst('oppositeDeg', Math.abs) - 17.3) : 0)
     // and the worst stroke's loop no taller than about 1.1 m, its tip no slower than 21 m/s at rod-straight
-    + 3 * pos(worst('loopCm', (v) => v) - 112) + 40 * pos(20.9 - Math.min(...rows.map((r) => (Number.isFinite(r.tipSpeedAtRsp) ? r.tipSpeedAtRsp : 0)))) + 150 * pos(1.03 - Math.min(...rows.map((r) => (Number.isFinite(r.backClearAfterStop) ? r.backClearAfterStop : 0)))) : 0);
+    + 3 * pos(worst('loopCm', (v) => v) - 112) + 40 * pos(21.5 - Math.min(...rows.map((r) => (Number.isFinite(r.tipSpeedAtRsp) ? r.tipSpeedAtRsp : 0)))) + 150 * pos(1.03 - Math.min(...rows.map((r) => (Number.isFinite(r.backClearAfterStop) ? r.backClearAfterStop : 0)))) : 0);
   return mean + 0.5 * (Math.max(...cs) - mean) + 150 * pos(-mg) + 4 * power + extra;
 };
 
 export const KEYS = ['pickupRotAtLiftEnd', 'pickupRotMin', 'pickupRotDip', 'pickupRotPeak', 'pickupTipDip', 'pickupTipWiggleDeg', 'pickupLineWiggleDeg', 'backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg', 'oppositeDeg', 'backStraightenAboveTip', 'flyYAtFwdTurnover', 'backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
 const r3 = (v) => Number(v.toFixed(3));
-export const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
+export const brief = (e) => ({ shoot: e.shoot ?? null, score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
 
-export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, tailWeight = 1, tailCap = Infinity, freeLift = false, log = () => {} }) {
+export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, tailWeight = 1, tailCap = Infinity, freeLift = false, only = null, withShoot = false, log = () => {} }) {
   TAIL_W = tailWeight; TAIL_CAP = tailCap; FREE_LIFT = freeLift;
   LAUNCH_MAX = launchMax; OPPOSITE_MAX = oppositeMax; UNROLL_W = unrollWeight; UNROLL_MIN = unrollMin;
   CLEAR = clear;
@@ -174,11 +177,14 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
   const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
   const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
   const sample = () => Object.fromEntries(NAMES.map((k) => [k, DIMS[k][0] + rnd() * (DIMS[k][1] - DIMS[k][0])]));
+  // --only=a,b,c: the search moves these parameters and leaves the rest as the
+  // starting stroke has them (a forward stroke kept exactly, say).
+  const FREE = only ? NAMES.filter((k) => only.includes(k)) : NAMES;
   const mutate = (p, sigma) => {
     const q = { ...p };
     let any = false;
-    for (const k of NAMES) if (rnd() < 0.35) { q[k] = clamp(p[k] + gauss() * sigma * (DIMS[k][1] - DIMS[k][0]), DIMS[k]); any = true; }
-    if (!any) { const k = NAMES[Math.floor(rnd() * NAMES.length)]; q[k] = clamp(p[k] + gauss() * sigma * (DIMS[k][1] - DIMS[k][0]), DIMS[k]); }
+    for (const k of FREE) if (rnd() < 0.35) { q[k] = clamp(p[k] + gauss() * sigma * (DIMS[k][1] - DIMS[k][0]), DIMS[k]); any = true; }
+    if (!any) { const k = FREE[Math.floor(rnd() * FREE.length)]; q[k] = clamp(p[k] + gauss() * sigma * (DIMS[k][1] - DIMS[k][0]), DIMS[k]); }
     return q;
   };
   const task = (p, f) => ({ opts: f ? withFamily({ ...FIXED, ...p }, f) : { ...FIXED, ...p }, rig });
@@ -194,9 +200,21 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
   log(`stage 1: ${N1} strokes, best single-cast cost ${ranked[0].c.toFixed(1)}, median ${ranked[N1 >> 1].c.toFixed(1)}`);
 
   const evaluated = [];
+  // The plain stroke held (with the moment detector) and with the demo's shoot.
+  const shootScores = async (list) => {
+    if (!withShoot) return list.map(() => ({ cost: 0 }));
+    const res = await pool.all(list.flatMap((p) => [{ ...task(p), moments: true }, { ...task(p), shoot: [0.1, 0.3] }]));
+    return list.map((_, i) => {
+      const held = res[2 * i], shot = res[2 * i + 1];
+      if (held.error || shot.error) return { cost: 1e4 };
+      const gain = shot.flyX - held.flyX;
+      return { gain, shotLeader: shot.leaderLayout, shotLayout: shot.layout, shotOut: shot.lineOut, turnoverSeen: held.momentsTurnover, cost: 300 * pos(0.35 - gain) + 300 * pos(0.94 - shot.leaderLayout) + 200 * pos(0.91 - shot.layout) + (held.momentsTurnover ? 0 : 150) };
+    });
+  };
   const evalFamily = async (list) => {
     const rows = await pool.all(list.flatMap((p) => FAMILY.map((f) => task(p, f))));
-    list.forEach((p, i) => { const fam = rows.slice(i * FAMILY.length, (i + 1) * FAMILY.length); evaluated.push({ p, score: famScore(fam, p.power), fam }); });
+    const extra = await shootScores(list);
+    list.forEach((p, i) => { const fam = rows.slice(i * FAMILY.length, (i + 1) * FAMILY.length); evaluated.push({ p, score: famScore(fam, p.power) + extra[i].cost, fam, shoot: extra[i] }); });
     evaluated.sort((a, b) => a.score - b.score);
   };
   await evalFamily(ranked.slice(0, 40).map((r) => r.p));
@@ -215,7 +233,8 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
   const final = [];
   const eval15 = async (list) => {
     const rows = await pool.all(list.flatMap((p) => FAMILY15.map((f) => task(p, f))));
-    list.forEach((p, i) => { const fam = rows.slice(i * 15, i * 15 + 15); final.push({ p, score: famScore(fam, p.power), fam }); });
+    const extra = await shootScores(list);
+    list.forEach((p, i) => { const fam = rows.slice(i * 15, i * 15 + 15); final.push({ p, score: famScore(fam, p.power) + extra[i].cost, fam, shoot: extra[i] }); });
     final.sort((a, b) => a.score - b.score);
   };
   await eval15(evaluated.slice(0, finalists).map((e) => e.p));
@@ -286,7 +305,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     start: json(arg('start', null)), sigma0: arg('sigma', null) ? Number(arg('sigma')) : undefined, rig: json(arg('rig', null)) ?? undefined,
     clear: Number(arg('clear', 2)), clearAfter: Number(arg('clearAfter', arg('clear', 2))), level: process.argv.includes('--level'),
     rounds15: Number(arg('rounds15', 0)), kids15: Number(arg('kids15', 16)),
-    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)), tailWeight: Number(arg('tailWeight', 1)), tailCap: Number(arg('tailCap', Infinity)), freeLift: process.argv.includes('--freeLift'),
+    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)), tailWeight: Number(arg('tailWeight', 1)), tailCap: Number(arg('tailCap', Infinity)), freeLift: process.argv.includes('--freeLift'), only: arg('only', null) ? arg('only').split(',') : null, withShoot: process.argv.includes('--withShoot'),
     log: (s) => process.stderr.write(s + '\n'),
   });
   await pool.close();

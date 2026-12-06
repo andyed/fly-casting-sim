@@ -208,7 +208,22 @@ export function makeStroker(hand, rest = { x: 0, y: 1.3 }) {
       const dur = kind === 'down' ? 0.9 : Math.max(0.22, 0.0055 * span);
       move = { t0: t, dur, from, to: { a: a1, x: rest.x + stop.x, y: rest.y + stop.y } };
     },
+    // Ease to a pose that is not one of the stops, over `dur` seconds.
+    moveTo(pose, t, dur) {
+      move = { t0: t, dur, from: this.at(t), to: { a: pose.a, x: pose.x, y: pose.y } };
+    },
+    // Hand the rod to a script, (t) => { a, x, y }, until time `until`.
+    follow(script, t, until) {
+      this.at(t);
+      move = { script, until };
+    },
     at(t) {
+      if (move && move.script) {
+        const p = move.script(Math.min(t, move.until));
+        cur = { a: p.a, x: p.x, y: p.y };
+        if (t >= move.until) move = null;
+        return cur;
+      }
       if (move) {
         const u = (t - move.t0) / move.dur;
         const s = shape(u);

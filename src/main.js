@@ -22,9 +22,9 @@
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
-import { makeServo, makePathServo, makeStroker } from './stroke.js?v=df1ad11016';
-import { standardCast, standardStart } from './standard.js?v=432c9e5483';
-import { castById, buildCast, castStart } from './casts.js?v=6b3687435f';
+import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
+import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
+import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
 import { parseStroke, designedCast, fitStroke, strokeSamples } from './design.js?v=40eebd8bd5';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -927,8 +927,22 @@ function stroke(kind) {
     const sk = stroker;
     ctrl = { at: (t) => sk.at(t) };
   }
+  // The pickup. The demo's cast starts with the rod tip at the water; a hand
+  // cast starts with the rod at rest above it. Drop with the rod already low
+  // puts the tip at the water, in the demo cast's starting pose, and Back from
+  // there is that cast's own pickup: the lift running into the back cast.
+  const c = pathCast();
+  const h = stroker.at(rig.time);
+  if (c.start && c.start.a < 0) {
+    if (kind === 'down' && h.a < LOW) return stroker.moveTo(c.start, rig.time, 0.6);
+    if (kind === 'back' && Math.abs(h.a - c.start.a) < 0.04 && Math.hypot(h.x - c.start.x, h.y - c.start.y) < 0.05) {
+      const t0 = rig.time;
+      return stroker.follow((t) => c.at(t - t0), t0, t0 + c.stops.back);
+    }
+  }
   stroker.command(kind, rig.time);
 }
+const LOW = (16 * Math.PI) / 180; // at or below the lowered rod (12°) and the rod at rest (15°)
 btn.reset.onclick = () => reset();
 for (const kind of ['back', 'forward', 'down']) btn[kind].onclick = () => stroke(kind);
 btn.slow.onclick = () => {

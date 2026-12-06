@@ -12,9 +12,10 @@
 //   in a casting stroke, and the hand stops with it. The player times when it
 //   comes, not how it ends.
 //
-//   ?mouse=click: press the button to begin the stroke (the wheel drives the
-//   hand only while it is down) and let go of it for the snap. The rod is then
-//   lowered for you.
+//   ?mouse=click: press the button to begin the stroke and let go of it for
+//   the snap. A trackpad cannot scroll with the button held, so a stroke the
+//   wheel begins (begin()) snaps on the next press instead. Either way the
+//   rod is then lowered for you.
 //   ?mouse=move: the wheel drives the hand from the first scroll, a quick move
 //   of the mouse to the right is the snap, and a click lowers the rod.
 //
@@ -46,7 +47,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
   const perPx = path.total / MOUSE.pxPerPath;
   // phase: 'ready' (waiting for the stroke), 'stroke' (the wheel drives the
   // hand), 'snap', 'stopped', 'lower', 'done'.
-  const st = { phase: mode === 'move' ? 'stroke' : 'ready', t: null, a: hand.a, d: 0, v: 0, target: 0, snapT: null, snapA: null, stopT: null, stopAt: null, lowT: null };
+  const st = { phase: mode === 'move' ? 'stroke' : 'ready', held: false, t: null, a: hand.a, d: 0, v: 0, target: 0, snapT: null, snapA: null, stopT: null, stopAt: null, lowT: null };
 
   const caster = {
     st,
@@ -56,13 +57,21 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
       if (st.phase !== 'stroke' && st.phase !== 'snap') return;
       st.target = Math.min(MOUSE.maxTravel, st.target + Math.abs(px) * perPx);
     },
+    // The wheel began the stroke, with no button down.
+    begin() {
+      if (st.phase === 'ready') st.phase = 'stroke';
+    },
     press(t) {
       if (mode === 'click') {
-        if (st.phase === 'ready') st.phase = 'stroke';
+        if (st.phase === 'ready') {
+          st.phase = 'stroke';
+          st.held = true;
+        } else if (st.phase === 'stroke' && !st.held) caster.snapWrist(t);
       } else if (st.phase === 'stroke' || st.phase === 'stopped') caster.lowerRod(t);
     },
     release(t) {
-      if (mode === 'click' && st.phase === 'stroke') caster.snapWrist(t);
+      if (mode === 'click' && st.phase === 'stroke' && st.held) caster.snapWrist(t);
+      st.held = false;
     },
     // The mouse moved to the right quickly (?mouse=move).
     flick(t) {

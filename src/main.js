@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=91f44a0af1';
+import { makeMouseCaster, FLICK } from './mouse.js?v=b7ebec1726';
 import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -1080,12 +1080,34 @@ function startMouseStroke() {
   ctrl = { at: (t) => mc.at(t) };
 }
 let flickRun = null; // the pointer's run to the right: { x, t } where it began
+// A wheel gesture: events closer than GESTURE_GAP ms apart, so a trackpad
+// swipe and the momentum scroll after it are one gesture. A new gesture with
+// the rod low makes the back cast (the standard pickup from the water); with
+// the rod up it begins the forward stroke. The rest of a gesture that made a
+// back cast is spent, so its momentum cannot start the forward stroke.
+const GESTURE_GAP = 150;
+let lastWheel = -Infinity, spent = false;
 if (mouseMode) {
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (e.ctrlKey) return; // a pinch
+    const now = performance.now();
+    const fresh = now - lastWheel > GESTURE_GAP;
+    lastWheel = now;
+    if (fresh) spent = false;
+    if (spent) return;
     const px = Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX)) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
-    if (mouseMode === 'move' && !mouseActive() && rodUp()) startMouseStroke();
-    if (mcast) mcast.scroll(px, rig.time);
+    if (!mouseActive()) {
+      if (!fresh) return;
+      if (!rodUp()) {
+        stroke('back');
+        spent = true;
+        return;
+      }
+      startMouseStroke();
+      mcast.begin();
+    } else if (mcast.st.phase === 'ready') mcast.begin();
+    mcast.scroll(px, rig.time);
   }, { passive: false });
 }
 canvas.addEventListener('pointerdown', (e) => {

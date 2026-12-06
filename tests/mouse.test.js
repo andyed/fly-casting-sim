@@ -59,3 +59,16 @@ test('mouse=move: the wheel starts the stroke, a flick snaps the wrist, a click 
   run(mc, 0.8, 2);
   assert.equal(mc.st.phase, 'done');
 });
+
+test('mouse=click: a stroke the wheel began snaps on the next press (a trackpad cannot scroll with the button held)', () => {
+  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click' });
+  mc.begin();
+  mc.scroll(600, 0);
+  const moved = run(mc, 0, 0.15);
+  assert.ok(Math.hypot(moved.x - start.x, moved.y - start.y) > 0.1);
+  mc.press(0.15);
+  assert.equal(mc.st.phase, 'snap');
+  mc.release(0.16);
+  const stop = run(mc, 0.15, 0.15 + MOUSE.snap + 0.01);
+  assert.ok(Math.abs(stop.a - fwdStop) < 1e-9);
+});

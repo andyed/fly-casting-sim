@@ -25,7 +25,9 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=af81be7a05';
+import { makeMouseCaster, FLICK } from './mouse.js?v=7d6a4bc03e';
+import { makeWumpDetector, makeVoiceControl } from './voice.js?v=f9d62ef7fc';
+import { startMic } from './mic.js?v=b3e9577a9b';
 import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -1081,19 +1083,20 @@ const snapS = params.has('snap') ? clampNum(Number(params.get('snap')), 0.08, 0.
 let mcast = null;
 const rodUp = () => rig.hand.a > (80 * Math.PI) / 180;
 const mouseActive = () => mcast && ['ready', 'stroke', 'snap'].includes(mcast.st.phase);
-function startMouseStroke() {
+function startMouseStroke(mode = mouseMode) {
   stroker = null;
   scriptLine = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
-  const mc = makeMouseCaster({ ...rig.hand }, pathCast(), { mode: mouseMode, snap: snapS });
+  const mc = makeMouseCaster({ ...rig.hand }, pathCast(), { mode, snap: snapS });
   mc.at(rig.time);
   mcast = mc;
   castResult.tip = 0;
   castResult.lands = null;
   castResult.from = rig.time;
   ctrl = { at: (t) => mc.at(t) };
+  return mc;
 }
 let flickRun = null; // the pointer's run to the right: { x, t } where it began
 // A wheel gesture: events closer than GESTURE_GAP ms apart, so a trackpad
@@ -1177,6 +1180,58 @@ function touchUp(e) {
   }
   if (!touches.size && mcast && mcast.st.phase === 'stroke' && !mcast.st.held && mcast.st.target > 0) mcast.snapWrist(rig.time);
 }
+// ?voice=1 (src/voice.js, src/mic.js): one spoken WUMP a stroke. The onset
+// starts it, loudness is the hand's speed, the P cut-off is the wrist snap.
+// With the rod low a WUMP is the back cast, as a turn of the wheel is in
+// ?mouse; with the rod up it is the forward stroke. The mic starts on the
+// first click or key in the scene (browsers start audio only from a gesture);
+// that first click does nothing else.
+const voiceMode = params.get('voice') === '1';
+const voiceOpts = {};
+if (params.has('onsetdb')) voiceOpts.onsetDb = clampNum(Number(params.get('onsetdb')), 4, 40, 12);
+if (params.has('dropdb')) voiceOpts.dropDb = clampNum(Number(params.get('dropdb')), 6, 40, 15);
+const voice = { mic: null, state: 'off', detector: null, control: null, log: [] };
+const micPlate = document.getElementById('mic');
+const MIC_LABEL = { off: 'Mic off', asking: 'Mic…', on: 'Listening', wump: 'Whump', denied: 'Mic blocked', none: 'No mic' };
+function showMic(s) {
+  voice.state = s;
+  const shown = s === 'on' && voice.control?.stroke ? 'wump' : s;
+  micPlate.hidden = false;
+  micPlate.dataset.state = shown;
+  if (micPlate.textContent !== MIC_LABEL[shown]) micPlate.textContent = MIC_LABEL[shown];
+}
+if (voiceMode) {
+  voice.detector = makeWumpDetector(voiceOpts);
+  voice.control = makeVoiceControl({
+    now: () => rig.time,
+    rodUp,
+    backCast: () => stroke('back'),
+    startForward: () => startMouseStroke('voice'),
+    snap: snapS,
+    rate: () => playback,
+    opts: voiceOpts,
+  });
+  showMic('off');
+  const onFrame = (db, t, dt) => {
+    for (const ev of voice.detector.push(db, t, dt)) {
+      const kind = voice.control.event(ev);
+      if (ev.type !== 'level') {
+        voice.log.push({ ...ev, sim: rig.time, stroke: kind ?? null, a: (rig.hand.a * 180) / Math.PI });
+        if (voice.log.length > 64) voice.log.shift();
+        showMic(voice.state);
+      }
+    }
+  };
+  // Capture phase, so the click that starts the mic reaches nothing else.
+  const gesture = (e) => {
+    if (voice.mic && !['denied', 'none', 'off'].includes(voice.state)) return voice.mic.resume();
+    if (e.type === 'pointerdown' && e.target !== canvas) return;
+    if (e.type === 'pointerdown') e.stopPropagation();
+    voice.mic = startMic({ onFrame, onState: showMic });
+  };
+  addEventListener('pointerdown', gesture, true);
+  addEventListener('keydown', gesture, true);
+}
 canvas.addEventListener('pointerdown', (e) => {
   if (mouseMode && e.pointerType === 'touch') return touchDown(e);
   if (mouseMode && e.pointerType !== 'touch') {
@@ -1245,6 +1300,7 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   get result() { return castResult; },
   get speed() { return playback; },
   get mouse() { return mcast; },
+  get voice() { return voiceMode ? voice : null; },
   ownStroke() {
     const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });
     const fit = fitStroke(c);

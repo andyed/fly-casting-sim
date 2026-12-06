@@ -593,6 +593,20 @@ in sim time. Scripted 0.5x/1x/2x wheel: tip 14.6/19.0/26.0 m/s, lands 5.3/14.2/1
 tails 1.6 m). Headless browser with the wheel sent on the sim clock: 1x, 1/4 and 1/8 playback give
 16.2/18.7/22.1 m/s at 0.7x/1x/1.4x wheel speed, landing 13.7 to 13.8 m at 1x in all three. A peak or
 smoothed-rate measure of the wheel misread 100 px notches bunched into one frame; the mean does not.
+Built as ?voice=1 (src/voice.js, src/mic.js), on the casting instructor's description: WH the onset
+starts the stroke (hand first, wrist locked), U the swell is speed, P the cut-off fires the snap;
+rod low = back cast, rod up = forward; mic on the first click or key (Psychodeli's mic conventions:
+context made in the gesture, AGC/noise suppression/echo cancellation off). Detector: RMS envelope
+at ~100 Hz over an adaptive floor; onset +12 dB for 20 ms; P = a 15 dB fall within 40 ms to within
+15 dB of the floor; a fade with no P ends at +6 dB with a 1.6x slower snap. Swell length counts in
+sim time (scaled by playback). Node casts on 9 m: swells of 0.1 to 0.4 s at drives 0.3 to 0.6 land
+12.0 to 13.7 m without a shoot; tip speed stays 20 to 22 m/s, set by the fixed snap, so loudness
+moves hand travel more than tip speed. Headless Chromium with a synthesized WAV as the mic: pickup
+from the water, 0.9 s silence, forward 0.4 s whump: back stop 112.4 deg, snap to 55 deg in 0.25 s,
+lowered to 12 deg, tip 22.7 m/s, lands 14.4 m; at quarter speed (said 4x slower) 13.9 m; with the
+standard 0.92 s pause after the back stop, 9.6 m. Not tried with a real voice or on Safari/iOS.
+Merged after the wheel changes: in voice mode the snap's time follows the hand's mean speed
+as the wheel's does (loudness sets it), and the halfway auto-snap is off, so the P is the stop.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

@@ -22,6 +22,8 @@
 //   In both, a forward stroke the wheel began snaps on its own when the wheel
 //   goes quiet (main.js), so a turn of the wheel alone is a forward cast; the
 //   rod is lowered after the stop.
+//   ?voice=1 (src/voice.js) drives the same caster in mode 'voice': the WUMP's
+//   onset is begin(), its loudness the scroll, its cut-off the snap.
 //
 // The back cast stays on the Back key (or ←).
 import { shape } from './stroke.js?v=24f1ab3274';
@@ -52,7 +54,8 @@ export const MOUSE = {
 };
 
 // `snap` fixes the wrist's time (?snap=); left out, it follows the arm's speed.
-export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 40, snapAlong = MOUSE.snapAlong } = {}) {
+// In mode 'voice' the P is the stop, so no snap comes on its own halfway.
+export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 40, snapAlong = mode === 'voice' ? 0 : MOUSE.snapAlong } = {}) {
   const path = forwardPath(cast);
   const p0 = path.along(0);
   // The path is the standard cast's, moved to start where the hand is.
@@ -99,7 +102,9 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 
       if (mode === 'move' && st.phase === 'stroke') caster.snapWrist(t);
     },
     // `inside`: called from at(), which has already brought the state to t.
-    snapWrist(t, inside = false) {
+    // `scale` stretches this stroke's snap (a voice fade's soft stop).
+    snapWrist(t, inside = false, scale = 1) {
+      if (st.phase !== 'stroke' && st.phase !== 'ready') return;
       if (!inside) caster.at(t);
       // The arm gives way to the wrist: the hand coasts to a stop in a few
       // hundredths of a second, so what turns the rod is the wrist.
@@ -107,6 +112,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 
       st.phase = 'snap';
       const mean = st.tFirst === null || t <= st.tFirst ? 0 : st.d / (t - st.tFirst);
       st.snapDur = snap ?? Math.min(MOUSE.snapMax, Math.max(MOUSE.snapMin, (MOUSE.snap * MOUSE.refHand) / Math.max(1e-3, mean)));
+      st.snapDur *= Number.isFinite(scale) && scale > 0 ? scale : 1;
       st.snapT = t;
       st.snapA = st.a;
     },

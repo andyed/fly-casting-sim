@@ -50,11 +50,11 @@ One particle chain runs from the butt of the rod to the fly, stepped with XPBD a
 - **Line**: a near-inextensible tapered chain with separate normal and tangential air drag, after Robson's lumped-mass line and Gatti-Bono and Perkins's tapered line. The first 30 ft weigh 140 grains, the AFTMA 5-weight standard.
 - **Line hand**: strip pulls line in through the tip; shoot lets the line's tension pull more out. The line between the hand and the tip-top is a running line: fly line with its real mass, threaded through a guide at each rod node, with friction at the guides and its tension loading the rod. Its friction values are guesses. `?linehand=lump` (`LUMP_LINE_HAND`) selects a simpler line hand, one 2 g lump behind the tip-top. Segments split and merge at the tip so the chain keeps its resolution.
 - **Hand**: kinematic. It is a grip with a position and an angle and no arm, and it does not yield to the rod.
-- **The standard cast** (`src/standard.js`): the cast the model plays at a given length of line. From 5.25 to 10.5 m it is the level cast (cast-4-level), found by searching the hand's motion with the rod, line and drag untouched, held to a back cast near level that stays more than 1 m above the water behind the caster. At 9 m the line lands 0.94 straight, the tip passes straight at 21.9 m/s (filmed casts: 22 to 26) and successive strokes are 1.31 s apart. Above 10.5 m it is cast-2-high-back and below 5.25 m the keyframed cast, `overheadCast`.
+- **The standard cast** (`src/standard.js`): the cast the model plays at a given length of line. From 5.25 to 10.5 m it is the level cast (cast-5-level), found by searching the hand's motion with the rod, line and drag untouched, held to a back cast near level that stays more than 1 m above the water behind the caster and to a lift that runs into the back cast with the rod's rotation never slowing. At 9 m the line lands 0.94 straight, the tip passes straight at 22.2 m/s (filmed casts: 22 to 26) and successive strokes are 1.30 s apart. Above 10.5 m it is cast-6-high-back and below 5.25 m the keyframed cast, `overheadCast`.
 
 The distance constraints' multipliers give each segment's tension, which is what the tension view draws.
 
-Known to be wrong: the back cast clears the water by little over 1 m, the forward stroke starts late against it, the tip is slow early in the stroke, rod damping is several times too high, a haul's gain on the 9 m cast disappears with a small drag in the guides, the best release comes later than instructors teach, slack line runs out of a rod at rest, and nothing lays out at 15 m of line. Not modelled yet: a caster's arm, the rear taper, wind, the third dimension (curve and reach casts, mends), and line memory. Air drag on the line, guide friction, rod damping and the hand's limits are guesses. `docs/models.md` has the detail and the numbers.
+Known to be wrong: the back cast clears the water by little over 1 m, the forward stroke starts late against it, the tip is slow at the rod's deepest bend, rod damping is several times too high, a haul's effect on the 9 m cast is small and changes sign with the guessed friction in the guides, the best release comes later than instructors teach, slack line runs out of a rod at rest, and nothing lays out at 15 m of line. Not modelled yet: a caster's arm, the rear taper, wind, the third dimension (curve and reach casts, mends), and line memory. Air drag on the line, guide friction, rod damping and the hand's limits are guesses. `docs/models.md` has the detail and the numbers.
 
 ## Use the model in your own code
 
@@ -84,7 +84,7 @@ for (let f = 0; f < 90; f++) step(rig, 1 / 60, () => start);
 const t0 = rig.time + 0.05;
 const cast = standardCast(t0, rig.o.hand, { lineOut: lineOutOf(rig) });
 while (rig.time < cast.end + 1.5) step(rig, 1 / 60, (t) => (t < t0 ? start : cast.at(t)));
-console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past the tip'); // 11.00
+console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past the tip'); // 10.98
 ```
 
 | File | What it holds |
@@ -106,7 +106,7 @@ console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past
 npm test
 ```
 
-Eighty-one tests in ten files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; the fault definitions; the numbers on the technical reference page; that the change log page matches `CHANGELOG.md`; and the detector that finds each cast's key moments for the film strip.
+Eighty-two tests in ten files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; the fault definitions; the numbers on the technical reference page; that the change log page matches `CHANGELOG.md`; and the detector that finds each cast's key moments for the film strip.
 
 ```bash
 npm run figures                        # the standard cast -> essay/figures.json

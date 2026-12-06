@@ -162,10 +162,17 @@ test('wide arc and no crisp stop: domed tip path, tall loop', () => {
   assert.ok(soft.line.loopHeightCm > clean.line.loopHeightCm + 25, `loop ${soft.line.loopHeightCm} cm`);
 });
 
-test('timing: too soon cracks the fly and crosses, the scripted pause crosses, too late drops the back cast', () => {
+test('timing: too soon cracks the fly, a 0.3 s cut and the scripted pause cross, too late drops the back cast', () => {
+  // At the level shown (0.45 s cut) the crack is the robust effect: the fly
+  // peaks 48 m/s against 29 on this stroke, and faster on all fifteen strokes
+  // of the family (by 5 to 33 m/s). The fly leg crosses on only 8 of those
+  // fifteen (2.3 cm here), so no crossing is asserted at that level.
   const soon = shown('pause-short');
   assert.ok(soon.back.unrollAtPower < 0.8 && soon.line.peakFly > clean.line.peakFly + 10, `fly peak ${soon.line.peakFly} m/s`);
-  assert.ok(soon.line.tailCm > 4, `tail ${soon.line.tailCm} cm`);
+  // A 0.3 s cut does cross: 15 cm here in the tailing-loop shape, and 8 to
+  // 18 cm on all fifteen strokes of the family.
+  const cut = runCast(fault('pause-short').spec(-0.3));
+  assert.ok(cut.line.tailCm > 6 && cut.line.tailShape === 'dip', `0.3 s cut: tail ${cut.line.tailCm} cm, ${cut.line.tailShape}`);
   assert.ok(shown('pause-quarter-short').line.tailCm > 4);
   const late = shown('pause-long');
   assert.ok(late.back.lowInPause < clean.back.lowInPause - 1, `line fell to ${late.back.lowInPause} m`);
@@ -207,13 +214,27 @@ test('verdicts are what the committed numbers give: no written verdict can drift
   }
 });
 
-test('the well-timed haul adds distance on the default line hand, and an early one gives some back', () => {
+// The model does not show a well-timed haul adding distance robustly. On this
+// stroke it lands 15.00 m against 14.77 m for the same release with no haul
+// (+0.23 m); over the fifteen strokes of the family the hauled cast lands 14.84
+// to 15.11 m and the unhauled one 13.05 to 15.35 m (faults/faults.json,
+// referenceVsHold of haul-timing and of shoot-early), so the haul is ahead by
+// 0.29 m on average and behind on some strokes. What the haul does robustly is
+// add fly speed (32.2 against 29.1 m/s here), and an early haul gives that
+// back (27.5 m/s) for 0.2 m of distance (0.04 to 0.7 m over the family). If
+// the first assertion below fails because the haul adds more, the verdict and
+// text of haul-timing in src/faults.js need revisiting.
+test('the well-timed haul adds fly speed and little distance; an early one gives the speed back', () => {
   const f = fault('haul-timing');
   const shootOnly = runCast({}, { lineHand: fault('shoot-early').refLineHand });
   const timed = runCast({}, { lineHand: f.refLineHand });
-  const early = runCast({}, { lineHand: f.windows(-0.55) });
-  assert.ok(timed.line.flyX > shootOnly.line.flyX + 0.3, `haul ${timed.line.flyX} vs shoot alone ${shootOnly.line.flyX} m`);
-  assert.ok(early.line.flyX < timed.line.flyX - 0.5, `early haul ${early.line.flyX} m`);
+  const early = shown('haul-timing');
+  assert.ok(Math.abs(timed.line.flyX - shootOnly.line.flyX) < 0.5, `haul ${timed.line.flyX} vs shoot alone ${shootOnly.line.flyX} m`);
+  assert.ok(timed.line.flyX > clean.line.flyX + 0.8, `haul and release ${timed.line.flyX} vs line held ${clean.line.flyX} m`);
+  assert.ok(timed.line.peakFly > shootOnly.line.peakFly + 1.5, `fly peak ${timed.line.peakFly} vs ${shootOnly.line.peakFly} m/s`);
+  assert.ok(early.line.peakFly < timed.line.peakFly - 2, `early haul: fly peak ${early.line.peakFly} m/s`);
+  assert.ok(early.line.flyX < timed.line.flyX && early.line.flyX > timed.line.flyX - 0.5, `early haul ${early.line.flyX} vs ${timed.line.flyX} m`);
+  assert.equal(fault('haul-timing').verdict, 'reproduced-differently');
   assert.ok(early.line.minOut < 8.8, 'the haul takes line in');
 });
 

@@ -2,8 +2,9 @@
 //
 // The standard cast is whatever src/standard.js plays (the registry in
 // src/casts.js names it: the level cast). At 9 m of line that is
-// a back stop at 111 degrees, a 0.93 s pause with no drift of the rod, and a
-// 0.38 s forward stroke through a 56 degree casting arc to a stop at 55, with
+// a pickup that runs into the back stroke in one motion, a back stop at 112
+// degrees, a 0.92 s pause with no drift of the rod, and a
+// 0.38 s forward stroke through a 57 degree casting arc to a stop at 55, with
 // 57 cm of hand travel bowed 23 cm upward and the rotation peaking 76% of the
 // way through. A fault here changes that stroke in the caster's own
 // parameters (src/caster.js: stroke length, stops, peak position, rotation
@@ -276,7 +277,7 @@ export const FAULTS = [
     title: 'Casting arc too narrow',
     expect: 'tailing loop',
     motion: 'The forward stop is higher than the standard 55 degrees and the caster punches the narrow casting arc, reaching the standard stroke\'s speed in proportionally less time.',
-    param: 'forward stop (degrees; 55 is standard, 79 leaves a 32 degree arc)',
+    param: 'forward stop (degrees; 55 is standard, 79 leaves a 33 degree arc)',
     unit: '°',
     levels: [55, 61, 67, 73, 79],
     show: 73,
@@ -308,7 +309,7 @@ export const FAULTS = [
     id: 'pause-short',
     title: 'Forward stroke started too soon',
     expect: 'forward cast starts into a back cast that has not straightened: tailing loop, or a crack',
-    motion: 'The pause at the back stop is cut from the standard 0.93 s, so the forward stroke starts while the back cast is still unrolling.',
+    motion: 'The pause at the back stop is cut from the standard 0.92 s, so the forward stroke starts while the back cast is still unrolling.',
     param: 'pause change (s)',
     unit: ' s',
     levels: [0, -0.15, -0.3, -0.45, -0.6],
@@ -319,7 +320,7 @@ export const FAULTS = [
     id: 'pause-quarter-short',
     title: 'Pause a quarter second short',
     expect: 'forward cast starts into a back cast that has not straightened',
-    motion: 'The pause at the back stop is 0.70 s in place of the standard 0.93 s, with the stroke otherwise standard.',
+    motion: 'The pause at the back stop is 0.70 s in place of the standard 0.92 s, with the stroke otherwise standard.',
     param: 'pause change (s)',
     unit: ' s',
     levels: [0, Number((RULE_PAUSE - S.pause).toFixed(3))],
@@ -330,7 +331,7 @@ export const FAULTS = [
     id: 'pause-long',
     title: 'Forward stroke started too late',
     expect: 'the straightened back cast drops behind the caster',
-    motion: 'The pause at the back stop is stretched from the standard 0.93 s, so the forward stroke starts well after the back cast has straightened.',
+    motion: 'The pause at the back stop is stretched from the standard 0.92 s, so the forward stroke starts well after the back cast has straightened.',
     param: 'pause change (s)',
     unit: ' s',
     levels: [0, 0.15, 0.3, 0.5, 0.7, 1.0],
@@ -341,8 +342,8 @@ export const FAULTS = [
     id: 'back-cast-low',
     title: 'Back cast aimed low',
     expect: 'line low behind the caster, forward cast thrown up or into the water behind',
-    motion: 'On the back cast the hand travels downward as it goes back instead of level and without its upward bow, so the back cast is aimed below level; the stops, the pause and the forward stroke are standard.',
-    param: 'back hand path (degrees below level going back; the standard path is 1 degree above)',
+    motion: 'On the back cast the hand travels downward in a straight line as it goes back instead of rising slightly, so the back cast is aimed below level; the stops, the pause and the forward stroke are standard.',
+    param: 'back hand path (degrees below level going back; the standard path is 5 degrees above)',
     unit: '°',
     levels: [0, 10, 20, 30, 40],
     show: 30,
@@ -352,8 +353,8 @@ export const FAULTS = [
     id: 'back-too-far',
     title: 'Back cast stop too far back',
     expect: 'line driven low behind',
-    motion: 'The wrist breaks: the rod rotates well past the standard 111 degree back stop with no extra stroke length, and both strokes are made with the same force over their wider arcs.',
-    param: 'back stop (degrees; 111 is standard, 150 is 2 o\'clock)',
+    motion: 'The wrist breaks: the rod rotates well past the standard 112 degree back stop with no extra stroke length, and both strokes are made with the same force over their wider arcs.',
+    param: 'back stop (degrees; 112 is standard, 150 is 2 o\'clock)',
     unit: '°',
     levels: [deg0(S.back), 125, 140, 155, 170],
     show: 155,
@@ -400,17 +401,17 @@ export const FAULTS = [
     title: 'Pickup with the tip high and slack',
     expect: 'weak back cast',
     motion: 'Before the cast the rod is raised slowly from the water (1.0 s, then 0.6 s still), leaving slack hanging under the tip, and the back cast starts from there instead of from a tip at the water.',
-    param: 'rod angle at the start of the back cast (degrees above level; the standard pickup starts at the water and lifts to 30)',
+    param: 'rod angle at the start of the back cast (degrees above level; the standard pickup starts at the water and lifts to 36)',
     unit: '°',
-    levels: [30, 45, 60, 75],
+    levels: [deg0(S.lift), 45, 60, 75],
     show: 60,
-    spec: (v) => (v === 30 ? {} : { raise: { a: v, time: 1.0, wait: 0.6 } }),
+    spec: (v) => (v === deg0(S.lift) ? {} : { raise: { a: v, time: 1.0, wait: 0.6 } }),
   },
   {
     id: 'fixed-arc-more-line',
     title: 'Fixed casting arc, more line carried',
     expect: 'fat loop with little line, tight at a comfortable length, tailing with more',
-    motion: 'The 9 m stroke exactly (56 degree casting arc, 57 cm stroke length, 0.38 s), cast with more or less line out; only the pause follows the line.',
+    motion: 'The 9 m stroke exactly (57 degree casting arc, 57 cm stroke length, 0.38 s), cast with more or less line out; only the pause follows the line.',
     param: 'line out past the tip (m; 9 is standard)',
     unit: ' m',
     levels: [9, 6, 7.5, 10.5, 12, 13.5],
@@ -496,82 +497,82 @@ export function withStroke(spec, st) {
 const FOUND = {
   'early-power': {
     verdict: 'not-reproduced',
-    pattern: 'The model fails to reproduce the tailing loop: the tip path in the power stroke domes instead of dipping (its dip goes from 9 to 5 cm), the fly leg never crosses the rod leg, and what the model gives instead is a loop more than twice as tall with more counterflex and a line that lands 1.4 m short.',
+    pattern: 'The model fails to reproduce the tailing loop: the tip path in the power stroke domes instead of dipping (its dip goes from 7 to 5 cm and its dome from 5 to 21), the fly leg never crosses the rod leg, and what the model gives instead is a loop more than twice as tall with more counterflex and a line that lands 1.9 m short.',
     key: { metric: 'tip.dipCm', label: 'tip-path dip in the power stroke', unit: 'cm' },
   },
   'creep': {
     verdict: 'reproduced',
-    pattern: 'The tip path in the power stroke dips more than twice as deep, and on all fifteen strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape; the line lands little more than half straight.',
+    pattern: 'The tip path in the power stroke dips more than twice as deep, and on 11 of 15 strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape; the line lands little more than half straight.',
     key: { metric: 'tip.dipCm', label: 'tip-path dip in the power stroke', unit: 'cm' },
   },
   'creep-punch': {
     verdict: 'reproduced',
-    pattern: 'The tip path in the power stroke dips three and a half times as deep, the loop closes, and on all fifteen strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape.',
+    pattern: 'The tip path in the power stroke dips nearly four times as deep, the loop closes, and on 14 of 15 strokes the fly leg dips below the rod leg and climbs again, the tailing-loop shape.',
     key: { metric: 'tip.dipCm', label: 'tip-path dip in the power stroke', unit: 'cm' },
   },
   'overpower': {
     verdict: 'reproduced-differently',
-    pattern: 'The model fails to reproduce the larger counterflex and the waves in the rod leg (both shrink slightly and line tension rises); instead the rod bends deeper, the tip path dips more than three times as deep, the loop closes by a third, and the fly leg crosses below the rod leg on 10 of 15 strokes, on 7 of them in the tailing-loop shape.',
+    pattern: 'The model fails to reproduce the larger counterflex and the waves in the rod leg (both shrink slightly and line tension rises); instead the rod bends deeper, the tip path dips more than three times as deep, the loop closes by more than a quarter, and the fly leg crosses below the rod leg on 9 of 15 strokes, on 8 of them in the tailing-loop shape.',
     key: { metric: 'rod.counterflexCm', label: 'counterflex', unit: 'cm' },
   },
   'underpower': {
     verdict: 'reproduced',
-    pattern: 'The loop runs out of speed, the line lands little more than half straight and the fly 4 m short on all fifteen strokes, and the fly leg sags to 0.6 m above the water behind the caster on its way through.',
+    pattern: 'The loop runs out of speed: the line lands under two-thirds straight and the fly short on all fifteen strokes, by 3.5 m on average (0.2 to 5.2 m), and the fly leg sags to 0.5 m above the water behind the caster on its way through.',
     key: { metric: 'line.flyX', label: 'fly lands', unit: 'm out' },
   },
   'wide-arc': {
     verdict: 'reproduced',
-    pattern: 'The tip travels over a dome, the loop is three times as tall with waves in the rod leg two and a half times as large, and the fly lands 1.5 m short on all fifteen strokes.',
+    pattern: 'The tip travels over a dome, the loop is more than two and a half times as tall with waves in the rod leg two and a half times as large, and the fly lands short on all fifteen strokes, by 1.4 m on average.',
     key: { metric: 'line.loopHeightCm', label: 'loop height', unit: 'cm' },
   },
   'narrow-arc': {
     verdict: 'reproduced',
-    pattern: 'The tip path in the power stroke dips more than three times as deep and the fly leg crosses below the rod leg on all fifteen strokes, on 10 as a dip that climbs again (the tailing-loop shape) and on 5 with its far end hanging below.',
+    pattern: 'The tip path in the power stroke dips more than three times as deep and the fly leg crosses below the rod leg on 12 of 15 strokes, on 6 as a dip that climbs again (the tailing-loop shape) and on 6 with its far end hanging below.',
     key: { metric: 'line.tailCm', label: 'fly leg below rod leg', unit: 'cm' },
   },
   'no-stop': {
     verdict: 'reproduced',
-    pattern: 'The tip path domes and the loop is two-thirds taller on all fifteen strokes; the model fails to reproduce the poor turnover, the line landing as straight as the standard cast\'s and within 20 cm as far.',
+    pattern: 'The tip path domes and the loop is taller on all fifteen strokes, by half on average; the model fails to reproduce the poor turnover, the line landing nearly as straight as the standard cast\'s (0.92 against 0.94) and within 30 cm as far.',
     key: { metric: 'line.loopHeightCm', label: 'loop height', unit: 'cm' },
   },
   'flat-hand-path': {
     verdict: 'reproduced-differently',
-    pattern: 'The tip path dips 3 cm deeper in the power stroke on all fifteen strokes (and 27 cm against 12 over the whole stroke), but the model does not turn that into a tailing loop: on 9 of 15 strokes the far end of the fly leg hangs below the rod leg, on one it dips and climbs again, and the fly lands 0.7 m short.',
+    pattern: 'The tip path dips 3 cm deeper in the power stroke on all fifteen strokes (and 25 cm against 10 over the whole stroke), but the model does not turn that into a tailing loop: on 7 of 15 strokes the far end of the fly leg hangs below the rod leg, on one it dips and climbs again, and the fly lands 0.5 m short.',
     key: { metric: 'tip.dipCm', label: 'tip-path dip in the power stroke', unit: 'cm' },
   },
   'pause-short': {
     verdict: 'reproduced',
-    pattern: 'The forward stroke starts 0.36 s before the back cast straightens and the power comes on with it 0.6 unrolled: the fly is cracked round at 48 m/s against 28, and the fly leg crosses below the rod leg on 14 of 15 strokes (8 in the tailing-loop shape) with no dip in the tip path at all.',
+    pattern: 'The forward stroke starts 0.37 s before the back cast straightens and the power comes on with it 0.6 unrolled: the fly is cracked round at 49 m/s against 30, faster on all fifteen strokes, and the fly leg crosses below the rod leg on 8 of them (4 in the tailing-loop shape) with almost no dip in the tip path. With the pause cut by 0.15 or 0.3 s the plain stroke\'s fly leg dips 9 and 15 cm below the rod leg in the tailing-loop shape.',
     key: { metric: 'line.peakFly', label: 'fly peak speed', unit: 'm/s' },
   },
   'pause-quarter-short': {
     verdict: 'reproduced',
-    pattern: 'The forward stroke leads the back cast\'s straightening by 0.28 s instead of 0.07, and the fly leg crosses below the rod leg on all fifteen strokes (4 in the tailing-loop shape, 11 with the far end hanging below) although the tip path dips less than the standard cast\'s; the line still lands straight.',
+    pattern: 'The forward stroke leads the back cast\'s straightening by 0.29 s instead of 0.10, and the fly leg crosses below the rod leg on all fifteen strokes (8 in the tailing-loop shape, 7 with the far end hanging below) although the tip path dips less than the standard cast\'s; the line still lands straight.',
     key: { metric: 'line.tailCm', label: 'fly leg below rod leg', unit: 'cm' },
   },
   'pause-long': {
     verdict: 'reproduced',
-    pattern: 'The forward stroke starts 0.43 s after the back cast has straightened: by then the line behind has sunk 2.5 m from its apex to 0.5 m above the water, it touches the water as the fly leg comes through on all fifteen strokes, and the forward cast leaves aimed 11 degrees up.',
+    pattern: 'The forward stroke starts 0.40 s after the back cast has straightened: by then the line behind has sunk 2.2 m from its apex to 0.8 m above the water, it is on the water or within 2 cm of it as the fly leg comes through on all fifteen strokes, and the forward cast leaves aimed 11 degrees up.',
     key: { metric: 'back.clear', label: 'lowest line behind the caster before the forward stop', unit: 'm up' },
   },
   'back-cast-low': {
     verdict: 'not-reproduced',
-    pattern: 'The model fails to reproduce a back cast driven low: the fly leg still leaves 10 degrees above level against 13, the line behind is only 0.4 m lower and never touches the water, and the forward cast lands as far; in the model the rod\'s rotation sets the back cast\'s direction far more than the hand path does.',
+    pattern: 'The model fails to reproduce a back cast driven low: the fly leg still leaves 12 degrees above level against 15, the line behind is only 0.5 m lower and never touches the water, and the forward cast lands as far; in the model the rod\'s rotation sets the back cast\'s direction far more than the hand path does.',
     key: { metric: 'back.launchDeg', label: 'back cast launched above level', unit: '°' },
   },
   'back-too-far': {
     verdict: 'reproduced',
-    pattern: 'The back cast is launched 7 degrees above level instead of 13 and is on the water behind the caster on all fifteen strokes before the forward stop; the forward cast leaves aimed 20 degrees up with a loop three times as tall and lands 3.6 m short.',
+    pattern: 'The back cast is launched 9 degrees above level instead of 15 and is on the water behind the caster on all fifteen strokes before the forward stop; the forward cast leaves aimed 21 degrees up with a loop more than three and a half times as tall and lands 4.5 m short.',
     key: { metric: 'back.clear', label: 'lowest line behind the caster before the forward stop', unit: 'm up' },
   },
   'back-cast-falls': {
     verdict: 'reproduced',
-    pattern: 'The forward stroke starts 0.13 s after the back cast has straightened: the line behind sinks 2.3 m from its apex to 1.3 m above the water, and as the fly leg comes through it hangs to within 35 cm of the water on every stroke and touches it on some; the forward loop itself has no tail.',
+    pattern: 'The forward stroke starts 0.13 s after the back cast has straightened: the line behind sinks 2.3 m from its apex to 1.3 m above the water, and as the fly leg comes through it hangs to within 32 cm of the water on every stroke and touches it on 5 of the fifteen; the forward loop itself has no tail.',
     key: { metric: 'back.clearAfterStop', label: 'lowest line behind the caster after the forward stop', unit: 'm up' },
   },
   'back-cast-high': {
     verdict: 'reproduced',
-    pattern: 'The back cast leaves 24 degrees above level instead of 13 and the forward cast 6 degrees below level, so the pair is further off a straight line through the caster; nothing comes near the water behind, and the loop is tighter.',
+    pattern: 'The back cast leaves 24 degrees above level instead of 15 and the forward cast 6 degrees below level, so the pair is further off a straight line through the caster (18 degrees against 15); nothing comes near the water behind, and the loop is tighter.',
     key: { metric: 'back.launchDeg', label: 'back cast launched above level', unit: '°' },
   },
   'short-pause-short-stroke': {
@@ -581,32 +582,32 @@ const FOUND = {
   },
   'pickup-high': {
     verdict: 'reproduced',
-    pattern: 'The back cast reaches 6 m behind instead of 12.6 and is 0.4 unrolled when the forward power comes on; the forward cast cracks the fly round at 43 m/s against 28 and lands 3.2 m short.',
+    pattern: 'The back cast reaches 6.8 m behind instead of 12 and is 0.4 unrolled when the forward power comes on; the forward cast cracks the fly round at 49 m/s against 30 and lands 2.9 m short.',
     key: { metric: 'back.reach', label: 'back cast reach', unit: 'm (negative is behind)' },
   },
   'fixed-arc-more-line': {
     verdict: 'not-reproduced',
-    pattern: 'The loop does tighten as line is added (111 cm tall with 6 m out, 89 with 9, 49 with 12), but the model fails to reproduce the tailing loop said to follow: at 12 and 13.5 m the fly leg never crosses the rod leg and the tip path dips no deeper; instead the back cast is not unrolled when the power comes on and the line fails to turn over.',
+    pattern: 'With less line the loop is about as tall (106 cm with 6 m out, 102 with 9) and with more it tightens (59 with 12), but the model fails to reproduce the tailing loop said to follow: at 12 m the fly leg never crosses the rod leg on any of fifteen strokes and the tip path dips no deeper; instead the back cast is 0.8 unrolled when the power comes on and the line lands little more than half straight. With 13.5 m out the plain stroke\'s fly leg does dip 64 cm below the rod leg, in a cast that lands 0.23 straight.',
     key: { metric: 'line.loopHeightCm', label: 'loop height', unit: 'cm' },
   },
   'haul-timing': {
-    verdict: 'reproduced',
-    pattern: 'The early haul gives up part of what the well-timed haul adds: the fly lands 0.4 m shorter on average (up to 2.7 m, and shorter on all fifteen strokes), its peak speed falls from 29 to 28 m/s, the tip path lifts into a dome and the loop is a third taller; the model fails to reproduce the tailing loop said to go with it, and with the other line-hand option (one lump of line behind the tip) the early haul costs only 0.1 m.',
+    verdict: 'reproduced-differently',
+    pattern: 'The early haul costs little distance: the fly lands 0.2 m shorter on average (shorter on all fifteen strokes, by 0.04 to 0.7 m). What it gives up is speed and loop shape: the fly\'s peak speed falls from 31 to 29 m/s on average, the tip path lifts into a dome and the loop is a third taller. The model fails to reproduce the tailing loop said to go with it: the fly leg crosses below the rod leg on 6 of 15 strokes, 2 of them in the tailing-loop shape, against 3 for the well-timed haul. The well-timed haul itself lands the fly 15.0 m out (14.8 to 15.1 over fifteen strokes) against 14.7 m (13.1 to 15.4) for the same release with no haul. With the other line-hand option (one lump of line behind the tip) the early haul also costs 0.2 m.',
     key: { metric: 'line.flyX', label: 'fly lands', unit: 'm out' },
   },
   'haul-late-hard': {
     verdict: 'reproduced-differently',
-    pattern: 'The late haul adds less than the well-timed one: 0.3 m less line shoots and the fly lands 0.5 m shorter on all fifteen strokes; the model fails to reproduce a loop pulled open by it, the loop standing only 6 cm taller.',
+    pattern: 'The late haul adds less than the well-timed one: 0.3 m less line shoots and the fly lands short of it on all fifteen strokes, by 0.8 m on average (0.1 to 3.3 m); the model fails to reproduce a loop pulled open by it, the loop standing only 6 cm taller.',
     key: { metric: 'line.flyX', label: 'fly lands', unit: 'm out' },
   },
   'shoot-early': {
     verdict: 'reproduced',
-    pattern: 'Letting go 0.1 s before the stop lets 3.3 m of line run through the guides while the rod is still driving it, counterflex nearly doubles, and the cast collapses on all fifteen strokes, the fly landing less than 6 m out; the other line-hand option (one lump of line behind the tip) collapses the same way.',
+    pattern: 'Letting go 0.1 s before the stop lets 3.4 m of line run through the guides while the rod is still driving it, counterflex nearly doubles, and the cast collapses on all fifteen strokes, the fly landing 2 to 6.4 m out; the other line-hand option (one lump of line behind the tip) collapses the same way.',
     key: { metric: 'line.flyX', label: 'fly lands', unit: 'm out' },
   },
   'shoot-late': {
     verdict: 'reproduced',
-    pattern: 'Letting go 0.4 s after the stop shoots 0.2 m of line against 1.3 m, on all fifteen strokes; in this model the fly still lands within 15 cm as far, the well-timed shoot\'s line lying less straight (0.87 against 0.94).',
+    pattern: 'Letting go 0.4 s after the stop shoots 0.2 m of line against 1.3 m, on all fifteen strokes; the fly lands 0.65 m shorter on average and farther on 2 of the fifteen, the well-timed release\'s line lying less straight (0.91 against 0.94).',
     key: { metric: 'line.shot', label: 'line shot', unit: 'm' },
   },
 };
@@ -739,8 +740,8 @@ for (const f of FAULTS) {
 export const CLEAN = {
   id: 'standard',
   title: 'The standard cast',
-  motion: `The sim's standard overhead cast with 9 m of line (${STANDARD}): a pickup from the water, a back stop at 111 degrees, a 0.93 s pause with no drift of the rod, then a 0.38 s forward stroke through a 56 degree casting arc with 57 cm of stroke length bowed 23 cm upward.`,
-  pattern: 'The loop is about 90 cm tall and the line lands 0.94 straight; the tip path dips 3 to 11 cm in the power stroke, on 5 of 15 strokes the far end of the fly leg hangs up to 8 cm below the rod leg, and the fly leg passes little more than 1 m above the water behind the caster on its way through.',
+  motion: `The sim's standard overhead cast with 9 m of line (${STANDARD}): a pickup from the water that runs into the back stroke in one motion, a back stop at 112 degrees, a 0.92 s pause with no drift of the rod, then a 0.38 s forward stroke through a 57 degree casting arc with 57 cm of stroke length bowed 23 cm upward.`,
+  pattern: 'The loop is about 100 cm tall and the line lands 0.94 straight; the tip path dips 4 to 10 cm in the power stroke, on 2 of 15 strokes the far end of the fly leg hangs up to 4 cm below the rod leg, and the fly leg passes as little as 1.0 m above the water behind the caster on its way through.',
   verdict: 'reproduced',
   confidence: 'normal',
   rigOptions: { lineOut: 9 },

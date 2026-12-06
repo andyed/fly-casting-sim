@@ -568,6 +568,18 @@ lands 11.64 m; no hand travel, tip 22.6 to 19.2 m/s, lands 13.9 m; 1.5x the trav
 Also raised and not built: analog input for a live cast (game controller sticks, or two fingers
 on a trackpad, one for the arm and one for the wrist), a jointed arm with published body
 measurements, and translation that grows with the line (6 in to 2 ft or more).
+Andy's spec, same day: “Mouse controller mode, in which the scroll wheel moves the rod, and it is
+sensitive to rotational speed. You should also be able to do a 1/2x, 4x. Let's add some additional
+slowdown modes ... we want the mouse down to trigger the cast, so that the mouse up can start the
+wrist rotation at the end. Alternatively ... mouse movement to trigger the wrist rotation ... mouse
+to the right, and then you could do mouse down to bring the rod down”. Built as ?mouse=click and
+?mouse=move (src/mouse.js): the wheel drives the hand along the standard forward path, wrist
+locked; the snap is a set 0.25 s turn to the forward stop (?snap=), the hand stopping with it.
+Speeds 1, 1/2, 1/4, 1/8. Scripted: snap 0.25 s fired at 40 to 70% of a 0.38 s hand stroke lands
+14.3 to 14.4 m, at 85% 12.97 m with a 1.2 m tail; snaps of 0.12 to 0.16 s tail by 1.5 to 2.3 m.
+In a headless browser with a real wheel at 1/4 and 1/8 speed both modes landed 13.2 to 13.3 m. The
+back cast is still the Back key; a voice mode (one spoken "whump" a stroke: the onset starts it,
+loudness is speed, the P is the stop) was discussed and not built.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

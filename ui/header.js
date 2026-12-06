@@ -40,9 +40,13 @@ function setMenu(open) {
   menu.setAttribute("aria-expanded", String(open));
 }
 menu.onclick = () => setMenu(menu.getAttribute("aria-expanded") === "false");
-header.onkeydown = (e) => {
-  if (e.key === "Escape" && header.classList.contains("open")) {
-    setMenu(false);
-    menu.focus();
-  }
-};
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !header.classList.contains("open")) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  setMenu(false);
+  menu.focus();
+}, true);
+document.addEventListener("pointerdown", (event) => {
+  if (!menu.contains(event.target) && !nav.contains(event.target)) setMenu(false);
+});

@@ -1,4 +1,4 @@
-import "./header.js?v=0bb1292a0d";
+import "./header.js?v=063a4d49a3";
 import { motionGlyph } from "./motion-glyphs.js?v=1dabe53d02";
 
 const picker = document.querySelector(".display-picker");

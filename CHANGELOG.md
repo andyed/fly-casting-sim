@@ -6,28 +6,29 @@ Newest first. The web page at `changelog/` is generated from this file by `node 
 
 ### The cast
 
-- The standard cast is a level overhead cast. With 9 m (30 ft) of line the back cast leaves 13° above level, the forward cast goes out level, and the two are 14° off a straight line. The fly leg stays more than 1 m above the water behind the caster on all fifteen test strokes.
-- Its timing sits beside published casts: 1.31 s from back stop to forward stop, and the rod tip passes straight at 21.9 m/s, just under the 22 to 26 m/s Løvoll and Borger filmed.
-- The level cast plays from 5.25 to 10.5 m of line. Longer lines play a cast with a higher back cast.
+- The standard cast is a level overhead cast. With 9 m (30 ft) of line the back cast leaves 15° above level, the forward cast goes out level, and the two are 15° off a straight line. The fly leg stays more than 1 m above the water behind the caster on all fifteen test strokes.
+- The pickup is one motion: the lift runs into the back cast with the rod's rotation never slowing.
+- Its timing sits beside published casts: 1.30 s from back stop to forward stop, and the rod tip passes straight at 22.2 m/s, inside the 22 to 26 m/s Løvoll and Borger filmed.
+- The level cast plays from 5.25 to 10.5 m of line. Longer lines play a cast searched for 2 m of clearance behind the caster.
 - [Cast versions](casts/) draws each cast the model ships as a strobe figure, the rod and line at a dozen instants, with its measures beside the published ones. Any of them plays in the sim with `?cast=<id>`.
 
 ### Casting faults
 
 - [Twenty-three casting faults on video](faults/videos.html). Each clip shows the standard cast above and the fault below, from the same camera, with the hand's path and the line's tension. Each has a verdict on whether the model reproduces it, and [drawings with numbers](faults/).
-- Creep, a narrow casting arc and a short pause all make the model's loop tail. Creep followed by a punched stroke deepens the dip in the tip's path from 9 to 30 cm.
+- Creep, a narrow casting arc and a short pause all make the model's loop tail. Creep followed by a punched stroke deepens the dip in the tip's path from 8 to 31 cm.
 - Three are open problems the model does not reproduce: power applied too early (the model opens the loop and does not tail), a back cast aimed low, and a fixed casting arc with more line carried.
 
 ### The essay
 
-- The essay is titled "The Loop Acts Like a Wave". Its second section gives the relation behind the title: a loop travels at the speed of a wave on a line carrying the loop's own tension. The model's tension at the loop is 0.95 of that value.
-- Section 3 of [the essay](essay/) is "A fly rod is a lever that bends". It sets the model's forward stroke beside the four casts Løvoll and Borger filmed at 500 frames a second, event by event. A rigid lever moved as the model's grip is moved reaches 81% of the bending rod's tip speed at rod-straight; in the filmed casts it reached 83 to 89%.
+- The essay is titled "The Loop Acts Like a Wave". Its second section gives the relation behind the title: a loop travels at the speed of a wave on a line carrying the loop's own tension. The model's tension at the loop is 0.94 of that value.
+- Section 3 of [the essay](essay/) is "A fly rod is a lever that bends". It sets the model's forward stroke beside the four casts Løvoll and Borger filmed at 500 frames a second, event by event. A rigid lever moved as the model's grip is moved reaches 82% of the bending rod's tip speed at rod-straight; in the filmed casts it reached 83 to 89%.
 - The essay opens with the standard cast's own measures and what is wrong with it.
 - A script checks every number the essay quotes against the data it was generated from.
 
 ### The line hand
 
 - The fly line runs from the line hand through a guide at each point on the rod to the tip, with its own mass and with friction at the guides. Its tension loads the rod along its length.
-- With it, a haul adds distance on the 9 m cast: 0.35 m for a steady pull ending at the stop, and 0.65 m for one that builds to its peak at the stop. The gain depends on how freely the line shoots. With a little constant drag in the guides it is gone, and guide friction is a guess.
+- With it, a haul raises the fly's peak speed on the 9 m cast from 29.6 to 32.5 m/s, and distance hardly moves: a steady pull ending at the stop lands 0.05 m shorter on average, and one that builds to its peak at the stop 0.24 m farther, on 10 of fifteen strokes. Both averages are small against the spread across strokes, and they depend on guide friction, which is a guess.
 - `?linehand=lump` casts with a single 2 g lump standing in for the line behind the tip.
 
 ### New pages
@@ -51,9 +52,10 @@ Newest first. The web page at `changelog/` is generated from this file by `node 
 
 1. Does the standard cast read as an overhead cast? Behind the caster the fly leg comes through a little over a metre above the water, and the forward stroke starts less than a tenth of a second before the back cast has straightened.
 2. Which of the fault clips look right, and which look wrong for the fault they name?
-3. A short pause crosses the legs in the model with no dip in the tip's path. Is that what a short pause does?
+3. A pause that is too short cracks the fly in the model (48 m/s against 29) and crosses the legs on about half the test strokes, with no dip in the tip's path. Is that what a short pause does?
 4. The model's grip stops and stays stopped. In the filmed casts the rod butt is rotating again at about 160°/s within a tenth of a second of the rod coming straight; the model's reaches 45°/s.
-5. A haul adds about half a metre on the model's 9 m cast, most when it builds to its peak at the stop. Is that the order of gain a haul gives on a short cast?
+5. A haul adds line speed on the model's 9 m cast and almost no distance. Is that what a haul does on a short cast, or should it carry farther?
+6. Does the pickup read as one motion from the lift into the back cast, and is the rod tip's path through it a clean arc?
 
 ## 4 December 2026
 

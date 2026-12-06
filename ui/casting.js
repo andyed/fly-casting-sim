@@ -73,7 +73,7 @@ function attach() {
   const SPEED_NAME = { 1: ["1×", "Full speed"], 0.5: ["½×", "Half speed"], 0.25: ["¼×", "Quarter speed"], 0.125: ["⅛×", "Eighth speed"] };
   function labelSpeed() {
     const [short, long] = SPEED_NAME[w.__cast.speed] ?? SPEED_NAME[1];
-    const text = smallPhone.matches ? short : short + " speed";
+    const text = smallPhone.matches ? short : short.replace("×", "").replace(/^1$/, "Full") + " speed";
     if (slow.textContent !== text) slow.textContent = text;
     if (slow.getAttribute("aria-label") !== long) slow.setAttribute("aria-label", long);
   }

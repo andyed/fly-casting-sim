@@ -1111,36 +1111,79 @@ const WHEEL_QUIET = 0.22; // s of sim time
 function wheelQuiet() {
   if (mcast && mcast.st.phase === 'stroke' && !mcast.st.held && mcast.st.target > 0 && rig.time - lastWheelSim > WHEEL_QUIET) mcast.snapWrist(rig.time);
 }
+// With the rod low: after a forward cast, put the tip on the water for the
+// next pickup; otherwise make the back cast (from the water, the pickup).
+// So the wheel runs a cycle: back cast, forward cast, rod down, back cast...
+function lowInput() {
+  const afterForward = mcast && ['stopped', 'lower', 'done'].includes(mcast.st.phase);
+  stroke(afterForward ? 'down' : 'back');
+}
+// `px` of scroll; `fresh` when it begins a gesture (a turn of the wheel, a swipe).
+function scrollInput(px, fresh) {
+  if (fresh) spent = false;
+  if (spent) return;
+  if (!mouseActive()) {
+    if (!fresh) return;
+    if (!rodUp()) {
+      lowInput();
+      spent = true;
+      return;
+    }
+    startMouseStroke();
+    mcast.begin();
+  } else if (mcast.st.phase === 'ready') mcast.begin();
+  mcast.scroll(px, rig.time);
+  lastWheelSim = rig.time;
+}
+// Touch: a swipe of one or two fingers, either way, is a turn of the wheel,
+// the first finger's travel counted. Lifting the fingers ends the stroke.
+const TOUCH_GAIN = 2; // wheel px per px of finger: a 400 px swipe on a phone is the standard stroke's 800
+const TOUCH_SLOP = 6; // px a finger moves before it is a swipe, not a tap
+const touches = new Map(); // pointerId -> last { x, y }
+let swipe = null; // { lead: pointerId, moved, fresh }
 if (mouseMode) {
+  canvas.style.touchAction = 'none';
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (e.ctrlKey) return; // a pinch
     const now = performance.now();
     const fresh = now - lastWheel > GESTURE_GAP;
     lastWheel = now;
-    if (fresh) spent = false;
-    if (spent) return;
-    const px = Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX)) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
-    if (!mouseActive()) {
-      if (!fresh) return;
-      if (!rodUp()) {
-        stroke('back');
-        spent = true;
-        return;
-      }
-      startMouseStroke();
-      mcast.begin();
-    } else if (mcast.st.phase === 'ready') mcast.begin();
-    mcast.scroll(px, rig.time);
-    lastWheelSim = rig.time;
+    scrollInput(Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX)) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1), fresh);
   }, { passive: false });
 }
+function touchDown(e) {
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!swipe) swipe = { lead: e.pointerId, moved: 0, fresh: true };
+}
+function touchMove(e) {
+  const was = touches.get(e.pointerId);
+  if (!was) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!swipe || e.pointerId !== swipe.lead) return;
+  const d = Math.hypot(e.clientX - was.x, e.clientY - was.y);
+  if (swipe.fresh) {
+    swipe.moved += d;
+    if (swipe.moved < TOUCH_SLOP) return;
+    swipe.fresh = false;
+    scrollInput(swipe.moved * TOUCH_GAIN, true);
+  } else scrollInput(d * TOUCH_GAIN, false);
+}
+function touchUp(e) {
+  if (!touches.delete(e.pointerId)) return;
+  if (swipe && e.pointerId === swipe.lead) {
+    const next = touches.keys().next();
+    swipe = next.done ? null : { ...swipe, lead: next.value };
+  }
+  if (!touches.size && mcast && mcast.st.phase === 'stroke' && !mcast.st.held && mcast.st.target > 0) mcast.snapWrist(rig.time);
+}
 canvas.addEventListener('pointerdown', (e) => {
+  if (mouseMode && e.pointerType === 'touch') return touchDown(e);
   if (mouseMode && e.pointerType !== 'touch') {
     if (e.button !== 0) return;
-    // ?mouse=click: with the rod low a click is the back cast (the standard
-    // pickup from the water), as a turn of the wheel is.
-    if (mouseMode === 'click' && !mouseActive() && !rodUp()) return stroke('back');
+    // ?mouse=click: with the rod low a click does what a turn of the wheel
+    // does (lowInput).
+    if (mouseMode === 'click' && !mouseActive() && !rodUp()) return lowInput();
     if (mouseMode === 'click' && !mouseActive() && rodUp()) startMouseStroke();
     if (mcast) mcast.press(rig.time);
     return;
@@ -1150,6 +1193,7 @@ canvas.addEventListener('pointerdown', (e) => {
   } else beginDrag(e, e.clientX);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (mouseMode && e.pointerType === 'touch') return touchMove(e);
   if (mouseMode === 'move' && e.pointerType !== 'touch' && mouseActive()) {
     // A quick move to the right: FLICK.px of travel at FLICK.speed px/s or faster.
     const now = performance.now();
@@ -1178,6 +1222,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 const endDrag = (e) => {
+  if (mouseMode && e.pointerType === 'touch') return touchUp(e);
   if (mouseMode && e.pointerType !== 'touch' && mcast && e.type === 'pointerup') mcast.release(rig.time);
   if (touchStart?.id === e.pointerId) touchStart = null;
   if (drag && e.pointerId === drag.id) {

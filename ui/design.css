@@ -1,0 +1,164 @@
+/* Stroke designer (design.html). On --paper #fbf7ed text is --ink #282d25
+   (13.2:1) or --muted #424b40 (8.5:1). On the plot's #f0efe3 it is --ink only
+   (12.2:1): --muted there is 7.9:1. */
+.design-stage {
+  height: clamp(200px, 28vh, 380px);
+  background: #0a0a0f;
+  margin-bottom: 22px;
+}
+.design-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.design main {
+  padding-top: 18px;
+}
+.design .heading {
+  padding: 0 0 12px;
+}
+.design h1 {
+  font-size: clamp(30px, 2.6vw, 40px);
+  margin-top: 2px;
+}
+.design .plate-head {
+  padding: 10px 0;
+}
+.design-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.design-actions button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+#curve {
+  background: #f0efe3;
+  border-block: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#curve svg {
+  display: block;
+  width: 100%;
+}
+#curve text {
+  font: 500 16px var(--sans);
+  fill: var(--ink);
+}
+#curve .own-label {
+  fill: var(--ink);
+  font-weight: 650;
+}
+#curve .grid {
+  stroke: #c9cfc2;
+  stroke-width: 1;
+}
+#curve .axis {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+#curve .ghost {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+#curve .area {
+  fill: #28545033;
+}
+#curve .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+#curve .handle {
+  cursor: grab;
+  outline: none;
+}
+#curve .handle .hit {
+  fill: transparent;
+}
+#curve .handle .dot {
+  fill: #9b4529;
+  stroke: #fbf7ed;
+  stroke-width: 2;
+}
+#curve .handle.stop {
+  cursor: ew-resize;
+}
+#curve .handle:hover .dot,
+#curve .handle.dragging .dot {
+  fill: #6f2f1a;
+}
+#curve .handle:focus-visible .ring {
+  stroke: #b26927;
+  stroke-width: 3;
+  fill: none;
+}
+#curve .handle .ring {
+  fill: none;
+  stroke: none;
+}
+#dial svg {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 8px 0 14px;
+}
+#dial .rod {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+#dial .rod.from {
+  stroke-width: 1.5;
+}
+#dial .wedge {
+  fill: #28545033;
+}
+#dial .ghost {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+#dial .ground {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.design .record-values dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.design .record-values dd small {
+  font: 500 16px var(--sans);
+  color: var(--muted);
+}
+#before {
+  color: var(--muted);
+  min-height: 1.4em;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+  .design-stage {
+    margin-inline: -16px;
+    height: clamp(200px, 32vh, 300px);
+  }
+  .design .plate-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .design-actions {
+    justify-content: stretch;
+  }
+  .design-actions button {
+    flex: 1;
+  }
+}

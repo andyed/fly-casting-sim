@@ -524,3 +524,44 @@ done_when = [
   { id = "clearance", text = "A clearance measure, in cm: how close the fly leg comes to the rod leg when it does not cross, reported with the tail measures." },
   { id = "petted", text = "A faults-page entry or what-if: a cast that wants to tail, cast with the tip dropped lower at the stop, showing the tip-path dip kept and the crossing gone." },
 ]
+
+[item.drag-power]
+title = "Cast by hand with power application as the input: how fast the rod turns, how that builds, where it stops"
+kind = "feature"
+asked = "Andy, 2026-12-06, on a casting instructor's question (“how might sim input stroke length and speed/acceleration of the casting stroke? would it be possible to use a quick swipe of the keyboard or the mouse for speed and direction?”): “lets explore the pointer approach”"
+relates = ["controls-page", "sim-ui", "caster-grip"]
+notes = """
+The arrow keys play a fixed stroke. A drag already turns the rod at the pointer's speed, with
+the hand held still. 2026-12-06 exploration with scripted swipes on the 9 m cast, after the
+standard cast's own back cast: proportional mappings (hand travel tied linearly to the rod's
+angle, or the pointer as the rod tip's target) all crossed the loop's legs and landed 1.5 to
+3 m short of the scripted cast; a straight swipe as the tip's target makes the tip path dip 14
+to 36 cm. Reading the hand's position off the standard cast's own path at the rod's angle
+reproduces the scripted cast to its stop when fed its rotation, and an accelerating 0.25 s
+swipe with a follow-through lands 13.85 to 13.99 m against the script's 13.91. The follow-
+through is worth 1.7 m: the script lowers the rod and hand after the stop. A vertical pointer
+axis that raised the hand changed the landing by under 0.3 m; the direction of a cast is set
+by where the rod stops, which the one axis already controls.
+Landed behind ?drag=path (makePathServo, src/stroke.js). Not tried by a person yet.
+Andy, after trying to tell a low-power cast from a high-power one: “i'm not grokking”, then
+“maye if we offered a 10/2 cosntraint?”. ?drag=stops holds the rod between the cast's stops
+(1 and 11 o'clock in this model) and lowers it after the forward stop, so a drag's speed is the
+only thing varied. Scripted building swipes: 120 deg/s collapses, 300 to 400 lands 12.8 to
+13.2 m, 600 and up tails and lands 9.7 to 11 m. A swipe
+along a row of keys gives about ten samples a stroke and was not built.
+Andy, next: “Could we just offer a power/speed curve designer?” Built as design.html
+(src/design.js, ui/design.js): the forward stroke as draggable points on a curve of rotation
+speed against time, cast in the engine and carried in the address as ?stroke=. The pickup, back
+cast, pause and hand path stay the standard cast's. Headless runs with the demo's shoot: the
+fitted standard curve lands 14.81 m as the standard cast does; the same arc 1.5x slower 9.49 m,
+1.25x faster 14.91 m, 1.6x faster 13.37 m with a 0.9 m tail, 2.2x faster 12.01 m with a 2.5 m
+tail; 0.7 of the arc a 0.4 m loop, 1.3 of it a 2.2 m loop. The page reports tip speed and
+landing, not the tail. Back stroke and pause are not designable yet.
+"""
+done_when = [
+  { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },
+  { id = "by-hand", text = "A person has cast with it on a mouse, a trackpad and a phone, and said whether it reads as applying power." },
+  { id = "trace", text = "After each stroke, the rod's rotation rate over time is drawn beside the standard cast's." },
+  { id = "default", text = "A decision on whether it replaces the rotate-only drag." },
+  { id = "designer", text = "A page where the stroke's rotation speed is drawn as a curve and cast, with a casting instructor's word on whether it captures power application." },
+]

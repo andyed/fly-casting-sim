@@ -1,8 +1,11 @@
 const current = location.pathname.endsWith("study.html")
   ? "Cast study"
+  : location.pathname.endsWith("design.html")
+  ? "Stroke designer"
   : "Simulator";
 const destinations = [
   ["Simulator", "./"],
+  ["Stroke designer", "./design.html"],
   ["Essay", "./essay/"],
   ["Faults", "./faults/videos.html"],
   ["Cast library", "./casts/"],
@@ -21,7 +24,7 @@ for (const [name, url] of destinations) {
   const a = document.createElement("a");
   a.href = url;
   a.textContent = name;
-  if (name === "Simulator" && current === "Simulator")
+  if (name === current)
     a.setAttribute("aria-current", "page");
   nav.append(a);
 }

@@ -17,7 +17,7 @@
 //   const cast = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
 //   // step(rig, 1 / 60, cast.at) ... cast.stops.fwd is the forward stop.
 import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS } from './caster.js?v=13707d7d8e';
-import { overheadCast } from './stroke.js?v=b9c8dfa768';
+import { overheadCast } from './stroke.js?v=24f1ab3274';
 
 // The rig's rod angle at rest (rodline.js makeRig), for the scripted cast's start.
 const REST_ANGLE = 0.26;

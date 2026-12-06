@@ -12,7 +12,7 @@ const fwdStop = cast.at(cast.stops.fwd).a;
 const run = (mc, from, to, each) => { let h; for (let t = from; t <= to; t += 1 / 480) { if (each) each(t); h = mc.at(t); } return h; };
 
 test('mouse=click: the wheel does nothing until the button is down, then moves the hand with the wrist locked', () => {
-  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click' });
+  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click', snap: MOUSE.snap, snapAlong: 0 });
   mc.scroll(400, 0);
   let h = run(mc, 0, 0.3);
   assert.ok(Math.hypot(h.x - start.x, h.y - start.y) < 1e-9 && h.a === start.a, 'still before the press');
@@ -24,7 +24,7 @@ test('mouse=click: the wheel does nothing until the button is down, then moves t
 });
 
 test('mouse=click: letting go snaps the wrist to the forward stop in the set time, the hand stops, and the rod is lowered', () => {
-  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click' });
+  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click', snap: MOUSE.snap, snapAlong: 0 });
   mc.press(0);
   mc.scroll(800, 0);
   run(mc, 0, 0.15);
@@ -44,7 +44,7 @@ test('mouse=click: letting go snaps the wrist to the forward stop in the set tim
 
 test('mouse=move: the wheel starts the stroke and a flick or a click snaps the wrist; the rod is then lowered', () => {
   for (const snap of ['flick', 'press']) {
-    const mc = makeMouseCaster({ ...start }, cast, { mode: 'move' });
+    const mc = makeMouseCaster({ ...start }, cast, { mode: 'move', snap: MOUSE.snap, snapAlong: 0 });
     mc.scroll(500, 0);
     const moved = run(mc, 0, 0.2);
     assert.ok(Math.hypot(moved.x - start.x, moved.y - start.y) > 0.2);
@@ -59,7 +59,7 @@ test('mouse=move: the wheel starts the stroke and a flick or a click snaps the w
 });
 
 test('mouse=click: a stroke the wheel began snaps on the next press (a trackpad cannot scroll with the button held)', () => {
-  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click' });
+  const mc = makeMouseCaster({ ...start }, cast, { mode: 'click', snap: MOUSE.snap, snapAlong: 0 });
   mc.begin();
   mc.scroll(600, 0);
   const moved = run(mc, 0, 0.15);
@@ -69,4 +69,30 @@ test('mouse=click: a stroke the wheel began snaps on the next press (a trackpad 
   mc.release(0.16);
   const stop = run(mc, 0.15, 0.15 + MOUSE.snap + 0.01);
   assert.ok(Math.abs(stop.a - fwdStop) < 1e-9);
+});
+
+test('mouse: left to itself the wrist keeps pace with the arm, a faster wheel a quicker snap', () => {
+  const snapFor = (pxPerStep) => {
+    const mc = makeMouseCaster({ ...start }, cast, { mode: 'move', snapAlong: 0 });
+    let t = 0;
+    for (; t < 0.15; t += 1 / 480) { mc.scroll(pxPerStep, t); mc.at(t); }
+    mc.flick(t);
+    return mc.st.snapDur;
+  };
+  const slow = snapFor(2), std = snapFor(5), fast = snapFor(12);
+  assert.ok(slow > std && std > fast, `${slow} ${std} ${fast}`);
+  assert.ok(fast >= MOUSE.snapMin && slow <= MOUSE.snapMax);
+});
+
+test('mouse: with no click the wrist snaps halfway along the hand\'s path, but not while the button is held', () => {
+  const mc = makeMouseCaster({ ...start }, cast, { mode: 'move' });
+  let t = 0;
+  for (; t < 0.6 && mc.st.phase === 'stroke'; t += 1 / 480) { mc.scroll(4, t); mc.at(t); }
+  assert.equal(mc.st.phase, 'snap');
+  const held = makeMouseCaster({ ...start }, cast, { mode: 'click' });
+  held.press(0);
+  for (t = 0; t < 0.6; t += 1 / 480) { held.scroll(4, t); held.at(t); }
+  assert.equal(held.st.phase, 'stroke', 'held: the release is the snap');
+  held.release(t);
+  assert.equal(held.st.phase, 'snap');
 });

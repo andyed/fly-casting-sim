@@ -30,14 +30,29 @@ import { forwardPath } from './design.js?v=cae61a0076';
 const deg = (d) => (d * Math.PI) / 180;
 
 export const MOUSE = {
-  snap: 0.25, // s the wrist takes to turn the rod to the forward stop
+  snap: 0.25, // s the wrist takes to turn the rod to the forward stop, for an arm at refHand
+  // The wrist keeps pace with the arm: the snap's time is snap x refHand / the
+  // hand's mean speed from the first turn of the wheel to the snap, so a
+  // faster turn of the wheel is a faster stroke all through. A mean, not a
+  // peak, because a mouse wheel arrives in 100 px notches, often bunched into
+  // one busy frame. refHand is the standard stroke's mean hand speed to half
+  // its travel (0.38 m in 0.216 s).
+  refHand: 1.76, // m/s
+  snapMin: 0.15, // s; quicker snaps tail by 1.5 m and more in scripted casts
+  snapMax: 0.5, // s
+  // With no click or flick, the wrist snaps once the hand is this share of
+  // the way along the standard path: the arm leads and the wrist comes in
+  // mid-stroke, as in a casting stroke. Scripted, a snap at half the travel
+  // lays the line out; one at the end of it, after the arm has stopped, tails.
+  snapAlong: 0.5,
   pxPerPath: 800, // wheel pixels that carry the hand the length of the standard path
   handMax: 6, // m/s, as src/caster.js's HUMAN_LIMITS.handSpeed
   lower: 0.8, // s to lower the rod after the stroke
   lowerAfter: 0.05, // s after the stop that ?mouse=click lowers the rod
 };
 
-export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap, wn = 40 } = {}) {
+// `snap` fixes the wrist's time (?snap=); left out, it follows the arm's speed.
+export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 40, snapAlong = MOUSE.snapAlong } = {}) {
   const path = forwardPath(cast);
   const p0 = path.along(0);
   // The path is the standard cast's, moved to start where the hand is.
@@ -50,7 +65,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
   const perPx = path.total / MOUSE.pxPerPath;
   // phase: 'ready' (waiting for the stroke), 'stroke' (the wheel drives the
   // hand), 'snap', 'stopped', 'lower', 'done'.
-  const st = { phase: mode === 'move' ? 'stroke' : 'ready', held: false, t: null, a: hand.a, d: 0, v: 0, target: 0, snapT: null, snapA: null, stopT: null, stopAt: null, lowT: null };
+  const st = { phase: mode === 'move' ? 'stroke' : 'ready', held: false, t: null, a: hand.a, d: 0, v: 0, tFirst: null, snapDur: null, target: 0, snapT: null, snapA: null, stopT: null, stopAt: null, lowT: null };
 
   const caster = {
     st,
@@ -60,6 +75,7 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
     // the drawn arm only reaches, and the wrist is what is left to do.
     scroll(px, t) {
       if (st.phase !== 'stroke') return;
+      if (st.tFirst === null) st.tFirst = t;
       st.target = Math.min(path.total, st.target + Math.abs(px) * perPx);
     },
     // The wheel began the stroke, with no button down.
@@ -82,12 +98,15 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
     flick(t) {
       if (mode === 'move' && st.phase === 'stroke') caster.snapWrist(t);
     },
-    snapWrist(t) {
-      caster.at(t);
+    // `inside`: called from at(), which has already brought the state to t.
+    snapWrist(t, inside = false) {
+      if (!inside) caster.at(t);
       // The arm gives way to the wrist: the hand coasts to a stop in a few
       // hundredths of a second, so what turns the rod is the wrist.
       st.target = Math.min(path.total, st.d + Math.max(0, st.v) * 0.03);
       st.phase = 'snap';
+      const mean = st.tFirst === null || t <= st.tFirst ? 0 : st.d / (t - st.tFirst);
+      st.snapDur = snap ?? Math.min(MOUSE.snapMax, Math.max(MOUSE.snapMin, (MOUSE.snap * MOUSE.refHand) / Math.max(1e-3, mean)));
       st.snapT = t;
       st.snapA = st.a;
     },
@@ -108,9 +127,12 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = MOUSE.snap,
         const acc = wn * wn * (st.target - st.d) - 2 * wn * st.v;
         st.v = Math.max(-MOUSE.handMax, Math.min(MOUSE.handMax, st.v + acc * dt));
         st.d = Math.max(0, st.d + st.v * dt);
+        if (st.phase === 'stroke') {
+          if (snapAlong && !st.held && st.d >= snapAlong * path.total) caster.snapWrist(t, true);
+        }
       }
       if (st.phase === 'snap') {
-        const u = Math.min(1, (t - st.snapT) / snap);
+        const u = Math.min(1, (t - st.snapT) / st.snapDur);
         st.a = st.snapA + (fwdStop - st.snapA) * shape(u);
         if (u >= 1) {
           // The stop: rod and hand stop together.

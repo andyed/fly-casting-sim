@@ -40,7 +40,7 @@ function attach() {
   window.__cast = w.__cast;
   const style = doc.createElement("style");
   style.textContent =
-    "#read,#controls,#panelbar{visibility:hidden!important}#controls{bottom:0;height:0;left:0;right:0}#film{z-index:2}#paused{top:8px}#view{touch-action:pan-y}";
+    "#read,#controls,#panelbar{visibility:hidden!important}#controls{bottom:0;height:0;left:0;right:0}#film{z-index:2}#paused{top:8px;left:12px;transform:none}#view{touch-action:pan-y}";
   doc.head.append(style);
   const take = (id, slot, label) => {
     const node = doc.getElementById(id);
@@ -66,7 +66,13 @@ function attach() {
     button.setAttribute("aria-label", (isHold ? "Hold " : "") + label + ". " + button.title);
   }
   const demo = take("demo", "playback", "Play demo");
-  take("slow", "playback", "¼ speed");
+  take("pause", "playback");
+  const slow = take("slow", "playback", "¼ speed");
+  slow.setAttribute("aria-label", "Quarter speed");
+  const smallPhone = matchMedia("(max-width: 370px)");
+  function labelSpeed() { slow.textContent = smallPhone.matches ? "¼×" : "¼ speed"; }
+  smallPhone.addEventListener("change", labelSpeed);
+  labelSpeed();
   const reset = take("reset", "playback", "Reset");
   reset.title = "Reset the line";
   reset.setAttribute("aria-label", reset.title);
@@ -99,11 +105,23 @@ function attach() {
     document.getElementById(id).append(hint);
   }
   take("read", "meters");
+  const meters = document.getElementById("meters");
+  const speedsToggle = document.getElementById("speeds-toggle");
+  function showSpeeds(on) {
+    meters.hidden = !on;
+    speedsToggle.setAttribute("aria-pressed", String(on));
+  }
+  const speedsKey = "flycast.velocity";
+  try { showSpeeds(localStorage.getItem(speedsKey) !== "off"); } catch {}
+  speedsToggle.addEventListener("click", () => {
+    showSpeeds(meters.hidden);
+    try { localStorage.setItem(speedsKey, meters.hidden ? "off" : "on"); } catch {}
+  });
   doc.addEventListener("pointerdown", () => {
     picker.open = false;
   });
   const update = () => {
-    const label = w.__cast.paused
+    const label = w.__cast.playingDemo && w.__cast.paused
       ? "Resume demo"
       : w.__cast.playingDemo
       ? "Pause demo"
@@ -136,6 +154,7 @@ function attach() {
           "ArrowDown",
           "Space",
           "KeyD",
+          "KeyP",
           "KeyS",
           "KeyR",
           "KeyT",

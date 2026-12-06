@@ -25,7 +25,7 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
 import { standardCast, standardStart } from './standard.js?v=1143afd899';
 import { castById, buildCast, castStart } from './casts.js?v=734f51c7c0';
-import { makePanel } from './panel.js?v=169b2106d3';
+import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
 const params = new URLSearchParams(location.search);
@@ -48,6 +48,7 @@ const ctx = canvas.getContext('2d');
 const read = document.getElementById('read');
 const btn = {
   demo: document.getElementById('demo'),
+  pause: document.getElementById('pause'),
   strip: document.getElementById('strip'),
   shoot: document.getElementById('shoot'),
   slow: document.getElementById('slow'),
@@ -69,9 +70,8 @@ let kymo; // ImageData: columns = 0.15 m of line out from the tip, rows = frames
 const BIN = 0.15; // m of line per strip column
 let scriptLine = null; // demo's line hand, (t) => mode, until someone takes over
 let demoEnd = null; // sim time the demo's rod script ends, while it has the rod
-// Pause holds the demo on a frame so a cast can be looked at. It only exists
-// while a demo is playing (its rod script, then three seconds for the line to
-// land): the same keys do other work when the caster has the rod.
+// Keep the demo transport active through the landing. The core pause control
+// also works when the caster has the rod.
 let demoUntil = null;
 let paused = false;
 const pausedPlate = document.getElementById('paused');
@@ -79,10 +79,14 @@ const demoPlaying = () => demoUntil !== null && rig.time < demoUntil;
 function setPaused(on) {
   paused = on;
   pausedPlate.hidden = !on;
+  const action = on ? 'Resume cast' : 'Pause cast';
+  btn.pause.textContent = on ? '▶' : 'Ⅱ';
+  btn.pause.setAttribute('aria-label', action);
+  btn.pause.title = action + ' (P)';
 }
 // True if it paused or resumed; false when there is no demo to pause.
-function togglePause() {
-  if (!paused && !demoPlaying()) return false;
+function toggleDemoPause() {
+  if (!demoPlaying()) return false;
   setPaused(!paused);
   return true;
 }
@@ -369,6 +373,15 @@ function frameCurrentCast() {
     left = Math.min(left, subject.x[i]);
     right = Math.max(right, subject.x[i]);
     subjectTop = Math.max(subjectTop, subject.y[i]);
+  }
+  // The trace stays visible after the rod has moved on. Fit its drawn extent
+  // along with the current pose, including a moment held in the film strip.
+  for (const trail of [film.path, tipTrail]) {
+    for (const point of trail) {
+      left = Math.min(left, point.x);
+      right = Math.max(right, point.x);
+      subjectTop = Math.max(subjectTop, point.y);
+    }
   }
   if (fixed) {
     const centre = rig.o.hand.x;
@@ -773,6 +786,7 @@ const meter = {};
   read.append(hd);
   for (const [k, label, ref] of READ_ROWS) {
     const l = document.createElement('span');
+    l.className = 'meter-label';
     l.textContent = label;
     const trk = document.createElement('div');
     trk.className = 'trk';
@@ -860,10 +874,12 @@ function frame(now) {
     legV = sum / (rig.n - loopNode);
   }
   const simT = rig.time;
-  put('tip', speed(rig, rig.tip), simT);
-  put('loop', loopV, simT);
-  put('leg', legV, simT);
-  put('fly', speed(rig, rig.n - 1), simT);
+  if (!paused) {
+    put('tip', speed(rig, rig.tip), simT);
+    put('loop', loopV, simT);
+    put('leg', legV, simT);
+    put('fly', speed(rig, rig.n - 1), simT);
+  }
   const out = lineOutOf(rig).toFixed(1);
   if (outEl.textContent !== out) outEl.textContent = out;
   fitWorld();
@@ -875,7 +891,8 @@ function frame(now) {
 // ---- input --------------------------------------------------------------------
 
 // While a demo plays, its button pauses and resumes it; R then Demo starts it over.
-btn.demo.onclick = () => { if (!togglePause()) startDemo(); };
+btn.pause.onclick = () => setPaused(!paused);
+btn.demo.onclick = () => { if (!toggleDemoPause()) startDemo(); };
 
 let stroker = null;
 let strokeLit = 0; // sim time until which a keyed stroke lights the arc
@@ -938,7 +955,7 @@ let escapeHadHold = false;
 addEventListener('keydown', (e) => { if (e.code === 'Escape') escapeHadHold = !!film.heldFrame; }, true);
 
 addEventListener('keydown', (e) => {
-  if (e.repeat || e.target === pagesButton || pages.contains(e.target)) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target === pagesButton || pages.contains(e.target)) return;
   const rodKeys = { ArrowLeft: 'back', ArrowRight: 'forward', ArrowDown: 'down' };
   if (rodKeys[e.code]) {
     e.preventDefault();
@@ -949,9 +966,12 @@ addEventListener('keydown', (e) => {
   } else if (e.code === 'Space') {
     e.preventDefault();
     // During a demo Space pauses and resumes; otherwise it is the line hand letting go.
-    if (!togglePause()) lineHand('shoot', true);
+    if (!toggleDemoPause()) lineHand('shoot', true);
   } else if (e.code === 'Escape') {
-    if (!escapeHadHold && !(compactCast.matches && !pages.hidden)) togglePause();
+    if (!escapeHadHold && !(compactCast.matches && !pages.hidden)) toggleDemoPause();
+  } else if (e.code === 'KeyP') {
+    e.preventDefault();
+    btn.pause.click();
   } else if (e.code === 'KeyD') btn.demo.click();
   else if (e.code === 'KeyS') btn.slow.click();
   else if (e.code === 'KeyR') btn.reset.click();

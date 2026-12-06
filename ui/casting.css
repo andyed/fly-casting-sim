@@ -176,6 +176,7 @@
 .casting-page .strip-dock {
   padding-inline: var(--inset);
 }
+.strip-dock #film[hidden],
 .strip-dock[hidden] {
   display: none;
 }
@@ -438,6 +439,7 @@ button:is(:active, .held) .motion-glyph .direction { stroke: #186052; }
 }
 
 
+.instrument .playback #pause,
 .instrument .playback #reset { display: grid; place-items: center; min-width: 44px; padding: 0; }
 
 .instrument header .menu { width: 44px; padding: 0; flex-shrink: 0; }
@@ -445,3 +447,56 @@ button:is(:active, .held) .motion-glyph .direction { stroke: #186052; }
 .menu-glyph .menu-close,
 .menu[aria-expanded="true"] .menu-lines { display: none; }
 .menu[aria-expanded="true"] .menu-close { display: inline; }
+
+.cast-water {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.cast-water .stage { flex: 1 1 auto; }
+#meters {
+  color: var(--ink);
+  background: var(--paper);
+  padding: 5px var(--inset);
+  border-top: 1px solid var(--edge);
+}
+#meters #read {
+  grid-template-columns: auto repeat(4, auto minmax(20px, 1fr) 3ch);
+  column-gap: 8px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+#meters .hd { grid-column: auto; margin: 0 12px 0 0; gap: 12px; }
+#meters .ref { top: 8px; }
+@media (min-width: 721px) {
+  #meters .meter-label { padding-left: 8px; border-left: 1px solid var(--edge); }
+}
+@media (max-width: 720px) {
+  #meters #read { grid-template-columns: repeat(2, auto minmax(20px, 1fr) 3ch); }
+  #meters .hd { grid-column: 1 / -1; margin: 0; }
+}
+@media (max-width: 370px) {
+  .instrument .cast-bar .playback #demo { min-width: 44px; }
+  .instrument .cast-bar { padding-inline: 5px; }
+}
+
+@media (pointer: fine) and (min-width: 721px) {
+  /* Reserve the film strip before sizing the water. Focusing a frame then
+     leaves the rod tip in the same place on screen. */
+  .casting-page > main {
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - var(--site-h));
+  }
+  .casting-page .cast-field {
+    flex: 1 0 auto;
+    height: auto;
+    min-height: min-content;
+  }
+  .cast-water .stage { height: 0; min-height: 170px; }
+  .casting-page .strip-dock { flex: none; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .cast-water .stage { max-height: max(285px, calc(100svh - 260px)); }
+}

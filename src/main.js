@@ -349,13 +349,18 @@ function followWorld() {
   WORLD.x1 = camX + PORTRAIT_SPAN / 2;
   resize();
 }
-// The casting stage follows the rod and line. A minimum window keeps the
-// stop readable, and the field expands immediately enough to contain a shoot.
+// Desktop shows the back and forward casts in one field. Reserve the starting
+// line, leader, rod and a short shoot on either side of the hand. Keep any
+// extra room a longer manual shoot actually uses until the rig resets.
+const desktopPointer = matchMedia('(pointer: fine)');
+let desktopField = null;
+// Touch screens follow the rod and line to keep the stop readable.
 let castWindow = null;
 function frameCurrentCast() {
   const subject = film.held || rig;
   const sameSubject = castWindow?.subject === subject;
-  if (sameSubject && castWindow.time === rig.time) return;
+  const fixed = desktopPointer.matches;
+  if (!fixed && !desktopField && sameSubject && castWindow.time === rig.time) return;
   const elapsed = sameSubject ? Math.max(0, rig.time - castWindow.time) : Infinity;
   let left = FEET - 0.5;
   let right = FEET + 0.5;
@@ -365,6 +370,19 @@ function frameCurrentCast() {
     right = Math.max(right, subject.x[i]);
     subjectTop = Math.max(subjectTop, subject.y[i]);
   }
+  if (fixed) {
+    const centre = rig.o.hand.x;
+    const reach = lineOut + rig.o.leader + rig.o.rodLength + 2;
+    const previous = desktopField?.rig === rig ? desktopField : null;
+    const radius = Math.max(previous?.radius ?? reach, centre - left, right - centre);
+    const top = Math.max(previous?.top ?? WORLD0.y1, subjectTop);
+    if (previous && previous.radius === radius && previous.top === top) return;
+    desktopField = { rig, centre, radius, top };
+    castWindow = null;
+    resize();
+    return;
+  }
+  desktopField = null;
   const top = Math.max(5.5, subjectTop);
   const span = Math.max(11.5, right - left + 2);
   const centre = (left + right) / 2;
@@ -467,7 +485,12 @@ function resize() {
   let s = frameCast ? Math.min(w / W, (sideBottom - sideTop) / H) : !portrait() ? Math.min((compact ? band.width : w) / W, (sideBottom - sideTop) / H) : w / W;
   let centreX = WORLD.x0 + W / 2;
   let waterY = sideBottom + s * WORLD.y0;
-  if (frameCast && castWindow && h > w) {
+  if (desktopField) {
+    centreX = desktopField.centre;
+    waterY = sideBottom - 24;
+    s = Math.min((w - 40) / (2 * desktopField.radius),
+      (waterY - sideTop - 20) / desktopField.top);
+  } else if (frameCast && castWindow && h > w) {
     const padding = 22;
     s = Math.min((w - 2 * padding) / castWindow.narrowSpan,
       (sideBottom - sideTop - 2 * padding) / castWindow.subjectTop);

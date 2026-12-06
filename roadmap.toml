@@ -301,6 +301,12 @@ evidence is the first criterion.
 2026-12-04: the audit is written at notes/docs-audit-2026-12-04.md (17 findings, not yet
 committed). It also corrects several of the day's own findings; those corrections are applied
 in this file.
+2026-12-05: Andy asked to cut the essay by half (“take a pass on the essay at reducing word
+count by 50%”). f440379 cuts the body from 6,999 to 3,561 words, keeps every live figure and
+the tension check, adds Kyte and Moran's tip-path finding, and drops the "fly leg drops below
+the rod leg" sentence (a tail crosses twice, per the tailing-tendency item). check-numbers 147
+claims, 0 failed. Live on GitHub Pages; the mindbendingpixels.com deploy waits for session
+fe6c510a's science-agent prose audit (Andy: “Wait for the audit”).
 """
 done_when = [
   { id = "audit", text = "Every statement that is wrong, stale or unsupported listed with its evidence and a proposed replacement." },
@@ -472,6 +478,7 @@ day: “rod tip path isn't super visible and forward back stroke can be confused
 stroke is dashed and the forward solid, split at the detected forward-stroke start, with
 arrowheads at the back stop and at rod-straight, and the path is lighter and wider (9:1, 2 px).
 Checked headless on the Demo (12 moments, no console errors); not yet on a phone.
+Live on GitHub Pages (sim 83fcfe6) and mindbendingpixels.com (site 6349c85), bytes checked.
 """
 done_when = [
   { id = "live", text = "The latest cast's whole tip path stays visible after the cast." },

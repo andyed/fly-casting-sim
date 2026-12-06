@@ -23,6 +23,34 @@ export function backUnroll(r) {
   return s / total;
 }
 
+// Total turning less net turning along a polyline, in degrees: 0 when it bends
+// one way only. Points i0..i1 of x, y, taking every `stride`-th.
+function wiggleDeg(x, y, i0, i1, stride) {
+  let prev = null, total = 0, first = null, last = null;
+  for (let i = i0; i + stride <= i1; i += stride) {
+    const dx = x[i + stride] - x[i], dy = y[i + stride] - y[i];
+    if (dx * dx + dy * dy < 1e-10) continue;
+    let h = Math.atan2(dy, dx);
+    if (prev != null) { while (h - prev > Math.PI) h -= 2 * Math.PI; while (h - prev < -Math.PI) h += 2 * Math.PI; total += Math.abs(h - prev); }
+    if (first == null) first = h;
+    prev = h; last = h;
+  }
+  return first == null ? 0 : (total - Math.abs(last - first)) * DEG;
+}
+
+// The tip through the pickup, from its 480 Hz path: the largest fall of its
+// speed (smoothed over 5 samples) below an earlier value, and its path's wiggle.
+function pickupTip(Sb, tA, tB) {
+  const P = Sb.filter((p) => p.t >= tA - 0.05 && p.t <= tB);
+  if (P.length < 12) return { pickupTipDip: NaN, pickupTipWiggleDeg: NaN };
+  const v = P.map((p, i) => (i ? Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y) / (p.t - P[i - 1].t) : NaN));
+  const sm = v.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(1, i - 2); j <= Math.min(v.length - 1, i + 2); j++) { s += v[j]; n++; } return s / n; });
+  let hi = -Infinity, dip = 0;
+  for (let i = 1; i < sm.length; i++) { if (P[i].t >= tA) dip = Math.max(dip, hi - sm[i]); hi = Math.max(hi, sm[i]); }
+  const Q = P.filter((p) => p.t >= tA);
+  return { pickupTipDip: Math.max(0, dip), pickupTipWiggleDeg: wiggleDeg(Q.map((p) => p.x), Q.map((p) => p.y), 0, Q.length - 1, 5) };
+}
+
 const median = (a) => { if (!a.length) return null; const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };
 
 // `rig` passes options to makeRig (sensitivity studies only). `noGravity`
@@ -59,7 +87,7 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
   let next = fwdStart - 0.05;
   // The tip through the back stroke, for the back cast's launch angle.
   const Sb = [];
-  let nextB = c.stops.liftEnd;
+  let nextB = c.stops.liftEnd - 0.1;
   const at = (t) => {
     const hp = t < t0 ? start : c.at(t);
     if (t >= nextB && t <= c.stops.back + 0.25) { nextB = t + 1 / 480; Sb.push({ t, x: r.x[tip], y: r.y[tip] }); }
@@ -78,6 +106,16 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
   for (let t = fwdStart; t <= stop; t += 1 / 960) { const w = rate(t); if (w > wPk) { wPk = w; tRotPk = t; } }
   for (let t = fwdStart; t <= stop; t += 1 / 960) if (rate(t) >= 0.5 * wPk) { tPower = t; break; }
 
+  // The pickup: the back stroke's fastest rotation, and the slowest between
+  // the lift's end and it.
+  const backRate = (t) => (c.at(t + 1e-4).a - c.at(t - 1e-4).a) / 2e-4;
+  let tBackPk = c.stops.liftEnd, wBackPk = -Infinity;
+  for (let t = c.stops.liftEnd; t <= c.stops.back; t += 1 / 960) { const w = backRate(t); if (w > wBackPk) { wBackPk = w; tBackPk = t; } }
+  const rotAtLiftEnd = backRate(c.stops.liftEnd - 2e-4);
+  let rotMinPickup = Infinity;
+  for (let t = c.stops.liftEnd + 2e-4; t <= tBackPk; t += 1 / 960) rotMinPickup = Math.min(rotMinPickup, backRate(t));
+  let pickupLineWiggle = 0;
+
   let peakFly = 0, minFlyX = Infinity, turnover = 0, back = null, atPower = null, tTurn = NaN;
   // The back cast behind the caster (line, leader and fly nodes more than
   // 0.5 m behind the hand's rest position): its lowest point, and its mean
@@ -93,6 +131,12 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
     const before = r.time;
     step(r, FRAME, at);
     if (noGravity) for (let i = tip + 1; i < r.n; i++) r.vy[i] += G * FRAME;
+    // The line through the pickup: how much it wiggles (see pickupLineWiggleDeg below).
+    if (r.time >= c.stops.liftEnd && r.time <= tBackPk + 0.1) {
+      let end = tip;
+      while (end < r.n - 1 && r.y[end + 1] > 0.05) end++;
+      pickupLineWiggle = Math.max(pickupLineWiggle, wiggleDeg(r.x, r.y, tip, end, 1));
+    }
     if (record) { const h = r.time < t0 ? start : c.at(r.time); frames.push({ t: r.time, n: r.n, tip, x: Array.from(r.x.subarray(0, r.n)), y: Array.from(r.y.subarray(0, r.n)), hx: h.x, hy: h.y }); }
     const { n, x, y } = r;
     if (before < c.stops.back && r.time >= c.stops.back) tipYAtBackStop = y[tip];
@@ -272,6 +316,16 @@ export function runBuilt(build, { lineOut = 9, rig = {}, noGravity = false, reco
     backClearAfterStop: Number.isFinite(lowAfterStop) ? lowAfterStop : NaN,
     backLaunchDeg: backLaunch, backTipSpeed: bv, tipYAtBackStop, flyYAtTurnover: flyYAtTurn, backUnrollTime: tTurn - c.stops.back,
     rodLegWaveCm: wave * 100,
+    // The pickup, from the lift's end to the back stroke's fastest rotation.
+    // RotDip: how far the butt's rotation rate falls below the rate at the
+    // lift's end (0 for one continuous motion). TipDip: the most the real
+    // tip's speed falls below a value it had already reached in that stretch.
+    // TipWiggle: how much the tip's path turns back on its own curve, in
+    // degrees of heading (total turning less net turning; 0 for a path that
+    // bends one way). LineWiggle: the same for the line in the air, at its
+    // worst frame up to 0.1 s past the peak.
+    pickupRotAtLiftEnd: rotAtLiftEnd * DEG, pickupRotMin: rotMinPickup * DEG, pickupRotDip: Math.max(0, rotAtLiftEnd - rotMinPickup) * DEG,
+    pickupRotPeak: wBackPk * DEG, ...pickupTip(Sb, c.stops.liftEnd, tBackPk), pickupLineWiggleDeg: pickupLineWiggle,
     // Trajectory. Back cast: degrees above level, going back (0 is straight
     // back, + rising). Forward cast: degrees above level, going forward (- is
     // aimed down). `oppositeDeg` is their sum: 0 when the two casts are in line

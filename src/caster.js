@@ -9,8 +9,12 @@
 //
 // What it changes against overheadCast:
 //   - The pickup starts with the tip at the water and lifts with the rod near
-//     horizontal, then runs into the back cast with no stop: velocity is
-//     continuous across that join unless `liftStop` asks for one.
+//     horizontal, then runs into the back cast with no stop. The pickup is one
+//     motion: the rod keeps turning at the rate the lift ended on until the
+//     back stroke's own turn-over catches that rate up, and from there it is
+//     the back stroke (see `pickupTurn`). The rod's rotation never slows
+//     between the lift and the back stroke's peak. `liftStop` asks for a
+//     deliberate stop instead.
 //   - Rotation and hand travel have their own timing, so the turn-over can
 //     come late against the hand's travel.
 //   - Travel and arc scale with the line carried, by one of three rules.
@@ -75,6 +79,13 @@ export const CASTER_DEFAULTS = {
   liftTime: 0.6, // s
   liftEase: 1.6, // lift progress is u^liftEase: it speeds up and does not stop
   liftStop: false, // true: stop between lift and back cast (the old hitch)
+  // How the back stroke's rotation takes over from a lift that does not stop.
+  // 'continuous' (the rule): the lift's rotation rate is held until the back
+  // stroke's own rate reaches it. 'carry': the lift's rate is faded out while
+  // the back stroke's curve starts from rest, which lets the rotation sag
+  // between the two; only the presets found before the rule carry this, so
+  // that they stay exactly the strokes they were.
+  pickup: 'continuous',
   // --- the stops and the arc -------------------------------------------------
   // With the drift the forward stroke runs from 124° to 56°, centred on a
   // vertical rod. Stops further back (120 and 60) aim the cast about 4° higher
@@ -148,13 +159,13 @@ export const CASTER_DEFAULTS = {
 // neighbouring presets for the lengths in between. These two keep the search's
 // three decimals: rounded to two, the 7.5 m stroke's weak, early member lays
 // out 0.74.
-export const REFERENCE_V1 = {
+export const REFERENCE_V1 = asFound({
   6: { lineOut: 6, scaling: 'none', pause: 1.02, power: 0.68, backPower: 0.88, back: 107, fwd: 50, travel: 0.53, travelPeak: 0.63, rotationPeak: 0.84, rotationDelay: 0, drift: 1, driftTravel: 0.07, backPath: 177, fwdPath: -20, handBow: 0.19, followDelay: 0.24 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 1.14, power: 0.608, backPower: 1.207, back: 108.504, fwd: 55.397, travel: 0.499, travelPeak: 0.591, rotationPeak: 0.822, rotationDelay: 0.007, drift: 5.035, driftTravel: 0.053, backPath: 172.481, fwdPath: -29.793, handBow: 0.226, followDelay: 0.082 },
   9: { lineOut: 9, scaling: 'none', pause: 1.17, power: 0.32, backPower: 1.58, back: 114, fwd: 61, travel: 0.52, travelPeak: 0.56, rotationPeak: 0.85, rotationDelay: 0.17, drift: 8, driftTravel: 0.05, backPath: 149, fwdPath: -14, handBow: 0.17, followDelay: 0.02 },
   10.5: { lineOut: 10.5, scaling: 'none', pause: 1.269, power: 0.399, backPower: 1.673, back: 118.324, fwd: 61.097, travel: 0.371, travelPeak: 0.506, rotationPeak: 0.826, rotationDelay: 0.178, drift: 11.899, driftTravel: 0.055, backPath: 149.63, fwdPath: -9.843, handBow: 0.186, followDelay: 0.045 },
   12: { lineOut: 12, scaling: 'none', pause: 1.41, power: 0.65, backPower: 1.7, back: 123, fwd: 63, travel: 0.28, travelPeak: 0.4, rotationPeak: 0.81, rotationDelay: 0.16, drift: 15, driftTravel: 0.04, backPath: 147, fwdPath: -11, handBow: 0.16, followDelay: 0.09 },
-};
+});
 
 // The back-cast-height presets (cast-2-high-back in src/casts.js): the first
 // version's forward loop with a back cast that stays up. REFERENCE_V1 was searched with nothing
@@ -174,14 +185,14 @@ export const REFERENCE_V1 = {
 // (--clearAfter=1) and start their power with the back cast 0.86 to 1.00
 // unrolled. 6.75 m is a preset because the 6 and 7.5 m strokes are too far
 // apart to interpolate between.
-export const REFERENCE_HIGH_BACK = {
+export const REFERENCE_HIGH_BACK = asFound({
   6: { lineOut: 6, scaling: 'none', pause: 0.854, power: 0.609, backPower: 0.992, back: 97.427, fwd: 49.897, travel: 0.639, backTravel: 0.504, travelPeak: 0.485, rotationPeak: 0.789, rotationDelay: 0.26, backRotationDelay: 0.215, drift: 12.406, driftTravel: 0.07, backPath: 148.494, backBow: 0.262, fwdPath: -26.282, handBow: 0.298, lift: 29.751, followDelay: 0.173 },
   6.75: { lineOut: 6.75, scaling: 'none', pause: 0.615, power: 0.472, backPower: 0.724, back: 104.086, fwd: 48.68, travel: 0.469, backTravel: 0.559, travelPeak: 0.437, rotationPeak: 0.827, rotationDelay: 0.118, backRotationDelay: 0.085, drift: 10.976, driftTravel: 0.071, backPath: 141.104, backBow: 0.245, fwdPath: -14.759, handBow: 0.215, lift: 10.639, followDelay: 0.034 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 0.518, power: 0.371, backPower: 0.865, back: 105.78, fwd: 48.031, travel: 0.443, backTravel: 0.549, travelPeak: 0.498, rotationPeak: 0.865, rotationDelay: 0.012, backRotationDelay: 0.064, drift: 6.42, driftTravel: 0.067, backPath: 132.865, backBow: 0.257, fwdPath: 8.751, handBow: 0.059, lift: 8.869, followDelay: 0 },
   9: { lineOut: 9, scaling: 'none', pause: 0.575, power: 0.378, backPower: 0.89, back: 113.03, fwd: 48, travel: 0.468, backTravel: 0.565, travelPeak: 0.536, rotationPeak: 0.875, rotationDelay: 0.082, backRotationDelay: 0.196, drift: 3.606, driftTravel: 0.069, backPath: 112.54, backBow: 0.293, fwdPath: 7.625, handBow: 0.028, lift: 13.789, followDelay: 0 },
   10.5: { lineOut: 10.5, scaling: 'none', pause: 0.725, power: 0.407, backPower: 1.037, back: 116.707, fwd: 51.468, travel: 0.517, backTravel: 0.518, travelPeak: 0.669, rotationPeak: 0.856, rotationDelay: 0.057, backRotationDelay: 0.159, drift: 11.377, driftTravel: 0.025, backPath: 133.645, backBow: 0.289, fwdPath: 4.093, handBow: 0.049, lift: 11.002, followDelay: 0.012 },
   12: { lineOut: 12, scaling: 'none', pause: 0.979, power: 0.396, backPower: 1.331, back: 119.289, fwd: 48.734, travel: 0.374, backTravel: 0.579, travelPeak: 0.629, rotationPeak: 0.847, rotationDelay: 0.08, backRotationDelay: 0.171, drift: 6.193, driftTravel: 0.058, backPath: 126.211, backBow: 0.286, fwdPath: 6.891, handBow: -0.017, lift: 21.366, followDelay: 0.042 },
-};
+});
 
 // Level casts (cast-3-level in src/casts.js): the same search with the trajectory held to a standard overhead
 // cast (scripts/backcast-search.mjs --level --clear=1): back cast launched
@@ -196,12 +207,12 @@ export const REFERENCE_HIGH_BACK = {
 // have its back cast 0.93 or more unrolled when the power comes on. At 12 m no
 // level cast was found that is both turned over at power-on and free of a
 // tail, so there is no preset. Figures and measures: casts/.
-export const REFERENCE_LEVEL = {
+export const REFERENCE_LEVEL = asFound({
   6: { lineOut: 6, scaling: 'none', pause: 0.57, power: 0.669, backPower: 1.083, back: 116.924, fwd: 55, travel: 0.456, backTravel: 0.434, travelPeak: 0.467, rotationPeak: 0.807, rotationDelay: 0.043, backRotationDelay: 0.232, drift: 0, driftTravel: 0.014, backPath: 166.977, backBow: 0.3, fwdPath: -56.843, handBow: 0.247, lift: 29.481, followDelay: 0.016 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 0.849, power: 0.876, backPower: 1.46, back: 109.982, fwd: 56.556, travel: 0.142, backTravel: 0.179, travelPeak: 0.489, rotationPeak: 0.742, rotationDelay: 0.055, backRotationDelay: 0.06, drift: 0.604, driftTravel: 0.111, backPath: 165.56, backBow: 0.249, fwdPath: -20.961, handBow: 0.259, lift: 29.267, followDelay: 0 },
   9: { lineOut: 9, scaling: 'none', pause: 0.932, power: 0.701, backPower: 1.519, back: 110.732, fwd: 55, travel: 0.493, backTravel: 0.5, travelPeak: 0.599, rotationPeak: 0.762, rotationDelay: 0, backRotationDelay: 0.192, drift: 0, driftTravel: 0.082, backPath: 178.763, backBow: 0.116, fwdPath: -3.216, handBow: 0.231, lift: 29.918, followDelay: 0.001 },
   10.5: { lineOut: 10.5, scaling: 'none', pause: 1.061, power: 0.935, backPower: 1.097, back: 108.12, fwd: 56.015, travel: 0.618, backTravel: 0.509, travelPeak: 0.6, rotationPeak: 0.741, rotationDelay: 0.068, backRotationDelay: 0.252, drift: 7.249, driftTravel: 0.006, backPath: 156.069, backBow: 0.257, fwdPath: 8.197, handBow: 0.171, lift: 23.426, followDelay: 0.004 },
-};
+});
 
 // Level casts searched with the running line threaded through the guides, the
 // default line hand (cast-4-level in src/casts.js, the standard cast from 5.25
@@ -210,22 +221,57 @@ export const REFERENCE_LEVEL = {
 // --level --clear=1 --rounds15=6 --start=@mean.json), so every length from
 // 6.75 to 9 m turns its leader over on all fifteen; 8.25 m is interpolated.
 // The 6, 9 and 10.5 m strokes are REFERENCE_LEVEL's own.
-export const REFERENCE_LEVEL_RUNNING = {
+export const REFERENCE_LEVEL_RUNNING = asFound({
   6: REFERENCE_LEVEL[6],
   6.75: { lineOut: 6.75, scaling: 'none', pause: 0.803, power: 0.661, backPower: 1.187, back: 110.485, fwd: 55.092, travel: 0.451, backTravel: 0.449, travelPeak: 0.474, rotationPeak: 0.811, rotationDelay: 0, backRotationDelay: 0.179, drift: 1.37, driftTravel: 0.06, backPath: 178.203, backBow: 0.263, fwdPath: -35.076, handBow: 0.285, lift: 31.486, followDelay: 0.027 },
   7.5: { lineOut: 7.5, scaling: 'none', pause: 0.882, power: 0.651, backPower: 1.262, back: 109.543, fwd: 55.104, travel: 0.471, backTravel: 0.496, travelPeak: 0.482, rotationPeak: 0.784, rotationDelay: 0.04, backRotationDelay: 0.223, drift: 1.07, driftTravel: 0.05, backPath: 168.193, backBow: 0.252, fwdPath: -23.749, handBow: 0.25, lift: 30.502, followDelay: 0 },
   9: REFERENCE_LEVEL[9],
   10.5: REFERENCE_LEVEL[10.5],
-};
+});
 
 // What-if casts: the level search run again with other physics than the sim
 // ships (the physics are in src/casts.js beside each). Not for casting on the
 // shipped rig: a stroke found for thinner drag is the wrong stroke for it.
-export const WHATIF_LOW_LINE_DRAG = {
+export const WHATIF_LOW_LINE_DRAG = asFound({
   9: { lineOut: 9, scaling: 'none', pause: 0.897, power: 0.93, backPower: 1.47, back: 107.786, fwd: 55.6, travel: 0.1, backTravel: 0.399, travelPeak: 0.486, rotationPeak: 0.729, rotationDelay: 0.176, backRotationDelay: 0.102, drift: 1.033, driftTravel: 0.08, backPath: 137.826, backBow: 0.16, fwdPath: -60, handBow: 0.268, lift: 35.339, followDelay: 0 },
-};
-export const WHATIF_LOW_DRAG_LOW_DAMPING = {
+});
+export const WHATIF_LOW_DRAG_LOW_DAMPING = asFound({
   9: { lineOut: 9, scaling: 'none', pause: 0.747, power: 0.646, backPower: 0.99, back: 108.487, fwd: 57.716, travel: 0.161, backTravel: 0.336, travelPeak: 0.573, rotationPeak: 0.747, rotationDelay: 0.042, backRotationDelay: 0.315, drift: 5.189, driftTravel: 0.032, backPath: 177.907, backBow: 0.014, fwdPath: -7.773, handBow: 0.246, lift: 28.768, followDelay: 0.226 },
+});
+
+// Presets found before the pickup became one continuous motion keep the join
+// they were found with (`pickup: 'carry'`), so each stays exactly the stroke it
+// was; `continuous` gives the same strokes the rule.
+function asFound(presets) {
+  for (const k of Object.keys(presets)) presets[k] = { ...presets[k], pickup: 'carry' };
+  return presets;
+}
+const continuous = (presets) => Object.fromEntries(Object.entries(presets).map(([k, { pickup, ...p }]) => [k, p]));
+
+// The level cast and the high back cast with the pickup as one continuous
+// motion. CANDIDATES, not registered in src/casts.js and not played by
+// standardCast: at 9 m the level stroke misses two of tests/standard.test.js's
+// guards on the worst of the fifteen strokes (a 14 cm tail against 12, and
+// 18.2 degrees off a straight line against 18). Holding the
+// lift's rate through the join leaves the back stroke fewer degrees of its
+// own, so the earlier strokes built this way throw a lower, slower back cast;
+// these were searched again with the rule in place, each from the earlier
+// stroke at its length (scripts/backcast-search.mjs --start, the level terms
+// for cast-5, --clear=2 --clearAfter=1 for cast-6), and scored on the pickup
+// as well: the tip's speed not falling back and its path not wiggling between
+// the lift's end and the back stroke's peak.
+export const REFERENCE_LEVEL_CONTINUOUS = {
+  6: { lineOut: 6, scaling: 'none', pause: 0.58, power: 0.741, backPower: 1.37, back: 112.97, fwd: 55, travel: 0.427, backTravel: 0.524, travelPeak: 0.492, rotationPeak: 0.805, rotationDelay: 0, backRotationDelay: 0.203, drift: 0.361, driftTravel: 0.006, backPath: 179.369, backBow: 0.299, fwdPath: -49.238, handBow: 0.267, lift: 18.72, followDelay: 0 },
+  6.75: { lineOut: 6.75, scaling: 'none', pause: 0.724, power: 0.819, backPower: 1.416, back: 109.658, fwd: 55, travel: 0.389, backTravel: 0.398, travelPeak: 0.48, rotationPeak: 0.798, rotationDelay: 0.007, backRotationDelay: 0.133, drift: 0.067, driftTravel: 0.044, backPath: 177.17, backBow: 0.195, fwdPath: -32.449, handBow: 0.292, lift: 24.863, followDelay: 0.008 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.77, power: 0.647, backPower: 1.674, back: 109.543, fwd: 55.897, travel: 0.421, backTravel: 0.521, travelPeak: 0.485, rotationPeak: 0.781, rotationDelay: 0.006, backRotationDelay: 0.228, drift: 1.07, driftTravel: 0.012, backPath: 174.82, backBow: 0.291, fwdPath: -18.667, handBow: 0.247, lift: 19.232, followDelay: 0 },
+  8.25: { lineOut: 8.25, scaling: 'none', pause: 0.793, power: 0.638, backPower: 1.67, back: 112.763, fwd: 55, travel: 0.426, backTravel: 0.54, travelPeak: 0.506, rotationPeak: 0.79, rotationDelay: 0.011, backRotationDelay: 0.242, drift: 0.342, driftTravel: 0.047, backPath: 171.536, backBow: 0.195, fwdPath: -15.551, handBow: 0.258, lift: 21.53, followDelay: 0.005 },
+  9: { lineOut: 9, scaling: 'none', pause: 0.903, power: 0.662, backPower: 1.687, back: 113.134, fwd: 55.032, travel: 0.529, backTravel: 0.587, travelPeak: 0.516, rotationPeak: 0.767, rotationDelay: 0.004, backRotationDelay: 0.239, drift: 0.242, driftTravel: 0.106, backPath: 175.642, backBow: 0.14, fwdPath: -0.385, handBow: 0.288, lift: 24.28, followDelay: 0.002 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.061, power: 0.961, backPower: 1.217, back: 109.739, fwd: 55.55, travel: 0.585, backTravel: 0.589, travelPeak: 0.575, rotationPeak: 0.752, rotationDelay: 0.006, backRotationDelay: 0.262, drift: 5.832, driftTravel: 0.017, backPath: 162.84, backBow: 0.221, fwdPath: 8.418, handBow: 0.194, lift: 23.68, followDelay: 0 },
+};
+// Strokes at 10.5 and 12 m, for the lengths past 10.5 m where the standard cast plays them.
+export const REFERENCE_HIGH_BACK_CONTINUOUS = {
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 0.815, power: 0.374, backPower: 1.076, back: 115.393, fwd: 49.627, travel: 0.363, backTravel: 0.619, travelPeak: 0.672, rotationPeak: 0.872, rotationDelay: 0.019, backRotationDelay: 0.15, drift: 7.821, driftTravel: 0.033, backPath: 139.511, backBow: 0.291, fwdPath: 10, handBow: 0.083, lift: 5, followDelay: 0.012 },
+  12: { lineOut: 12, scaling: 'none', pause: 1.072, power: 0.559, backPower: 1.366, back: 115.676, fwd: 52.309, travel: 0.327, backTravel: 0.582, travelPeak: 0.63, rotationPeak: 0.833, rotationDelay: 0.14, backRotationDelay: 0.185, drift: 7.008, driftTravel: 0.078, backPath: 138.513, backBow: 0.298, fwdPath: 8.568, handBow: 0.009, lift: 13.361, followDelay: 0.038 },
 };
 
 // Travel and arc for a length of line.
@@ -267,6 +313,45 @@ export function strokeProgress(u, peak = 0.75, c = 0) {
 // g'(0) = 1, g'(1) = 0 (the cubic Hermite tangent term).
 const carry = (u) => u * (1 - u) * (1 - u);
 
+// The pickup's turn: a back stroke's rotation that runs on from a lift.
+// In a caster's terms: do not check the rod between the lift and the back
+// cast. The rod goes on turning at the rate the lift ended on (it may hold
+// that rate, it never drops below it) until the back stroke's own turn-over,
+// building along its usual curve toward its usual peak, reaches that rate;
+// from then on it is the back stroke, to the same stop at the same time.
+// The stroke's curve is scaled so the rod still arrives exactly at the stop:
+// the degrees the rod covered while holding the lift's rate come out of the
+// stroke's own share, so its peak is a little lower than a stroke from rest.
+//
+// As numbers: with V the carried rate times the stroke's time and S(u) the
+// stroke's own progress curve (zero until its delay is up), the angle is
+//   V u                         up to u*,
+//   V u* + D (S(u) - S(u*))     after it,
+// with u* and D set by D S'(u*) = V (the rates meet) and
+// V u* + D (1 - S(u*)) = d (the rod ends at the stop). Returns null when the
+// lift's rate is not one the stroke can meet (it turns the other way, or is
+// faster than the stroke's own peak would be): the caller then carries it.
+export function pickupTurn(d, V, peak, delay) {
+  const s = Math.sign(d);
+  const dd = Math.abs(d);
+  const VV = V * s;
+  if (!(dd > 0) || !(VV > 0)) return null;
+  const pin = clamp(delay > 0 ? (peak - delay) / (1 - delay) : peak, 0.34, 0.92);
+  const n = pin / (1 - pin);
+  const w = (u) => (delay > 0 ? Math.max(0, (u - delay) / (1 - delay)) : u);
+  const S = (u) => strokeProgress(w(u), pin);
+  const dS = (u) => ((n + 1) * (n + 2) * Math.pow(w(u), n) * (1 - w(u))) / (delay > 0 ? 1 - delay : 1);
+  const uPeak = (delay > 0 ? delay : 0) + pin * (delay > 0 ? 1 - delay : 1);
+  const f = (u) => ((dd - VV * u) / (1 - S(u))) * dS(u) - VV;
+  if (!(f(uPeak) > 0)) return null;
+  let lo = delay > 0 ? delay : 0;
+  let hi = uPeak;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+  const uStar = (lo + hi) / 2;
+  const D = (dd - VV * uStar) / (1 - S(uStar));
+  return { uStar, D: D * s, V, S, Sstar: S(uStar) };
+}
+
 // One channel of one move at u in [0, 1]. v0 is the velocity carried in.
 function channel(ph, ch, u) {
   const q0 = ph.from[ch];
@@ -274,6 +359,12 @@ function channel(ph, ch, u) {
   const v0 = ph.v0[ch];
   const sp = ch === 'a' ? ph.rot : ph.trav;
   if (sp.kind === 'ease') return q0 + d * Math.pow(u, sp.n) + v0 * ph.T * carry(u);
+  if (sp.runOn && v0 !== 0) {
+    // Solved once for the stroke's time (the limits may stretch it).
+    if (!ph.turn || ph.turn.T !== ph.T) ph.turn = { T: ph.T, j: pickupTurn(d, v0 * ph.T, sp.peak, sp.delay) };
+    const j = ph.turn.j;
+    if (j) return u <= j.uStar ? q0 + j.V * u : q0 + j.V * j.uStar + j.D * (j.S(u) - j.Sstar);
+  }
   if (sp.delay > 0) {
     const w = Math.max(0, (u - sp.delay) / (1 - sp.delay));
     return q0 + d * strokeProgress(w, (sp.peak - sp.delay) / (1 - sp.delay)) + v0 * ph.T * carry(u);
@@ -428,7 +519,8 @@ export function casterCast(t0, hand, opts = {}) {
     backStop,
     o.backTime ?? strokeTime(lifted, backStop) / Math.sqrt(o.backPower),
     { kind: 'stop', peak: o.travelPeak, delay: 0 },
-    { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay },
+    // The back stroke's turn runs on from the lift unless the lift stopped.
+    { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay, runOn: !o.liftStop && o.pickup !== 'carry' },
     -o.backBow, // the path's left is down on a back stroke
   );
   const tBackStop = t;

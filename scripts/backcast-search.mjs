@@ -4,7 +4,7 @@
 // back cast that falls; this one adds the back cast to the score.
 //   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clear=2] [--clearAfter=1]
 //                                    [--level] [--rounds15=5] [--kids15=16]
-//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95]
+//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95] [--tailWeight=1]
 // --rounds15 adds rounds of refinement scored on all fifteen strokes; without
 // it the search refines on the 3 x 3 family and only its best six strokes are
 // run on the fifteen (that is how the first back-cast presets were found).
@@ -53,7 +53,7 @@ let LEVEL = false;
 // How far the level terms may bend (--launchMax, --oppositeMax, degrees), and
 // how hard an unturned back cast is charged at power-on (--unrollWeight, per
 // unit short of --unrollMin).
-let LAUNCH_MAX = 20, OPPOSITE_MAX = 15, UNROLL_W = 150, UNROLL_MIN = 0.95;
+let LAUNCH_MAX = 20, OPPOSITE_MAX = 15, UNROLL_W = 150, UNROLL_MIN = 0.95, TAIL_W = 1;
 
 export const dimsFor = (L) => ({
   ...BASE_DIMS(L),
@@ -95,7 +95,7 @@ export function cost(m) {
   if (m.error) return 1e4;
   let c = 0;
   // Forward loop.
-  c += m.tailEarlyCm + 0.3 * pos(m.tailCm - m.tailEarlyCm);
+  c += TAIL_W * m.tailEarlyCm + 0.3 * pos(m.tailCm - m.tailEarlyCm);
   c += 2 * m.tipDipCm + 0.5 * m.tipDipWholeCm + 1.5 * pos(Math.max(m.domeCm, m.belowChordCm) - 3);
   c += Number.isFinite(m.loopCm) ? 0.5 * pos(m.loopCm - 90) : 50;
   c += 0.2 * pos(m.rodLegWaveCm - 20);
@@ -113,6 +113,9 @@ export function cost(m) {
   // Inside the human limits: a stroke the limits stretch no longer answers to
   // its own power, so the family would not be testing it.
   c += 200 * pos(m.stretch - 1.02);
+  // The pickup as one motion: the tip's speed does not fall back, its path
+  // and the line do not wiggle, between the lift's end and the back stroke's peak.
+  c += 150 * pos(m.pickupTipDip - 0.2) + 0.3 * pos(m.pickupTipWiggleDeg) + 0.1 * pos(m.pickupLineWiggleDeg - 60);
   if (LEVEL) c += levelCost(m);
   return c;
 }
@@ -140,11 +143,12 @@ export const famScore = (rows, power) => {
   return mean + 0.5 * (Math.max(...cs) - mean) + 150 * pos(-mg) + 4 * power;
 };
 
-export const KEYS = ['backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg', 'oppositeDeg', 'backStraightenAboveTip', 'flyYAtFwdTurnover', 'backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
+export const KEYS = ['pickupRotAtLiftEnd', 'pickupRotMin', 'pickupRotDip', 'pickupRotPeak', 'pickupTipDip', 'pickupTipWiggleDeg', 'pickupLineWiggleDeg', 'backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg', 'oppositeDeg', 'backStraightenAboveTip', 'flyYAtFwdTurnover', 'backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
 const r3 = (v) => Number(v.toFixed(3));
 export const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
 
-export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, log = () => {} }) {
+export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, tailWeight = 1, log = () => {} }) {
+  TAIL_W = tailWeight;
   LAUNCH_MAX = launchMax; OPPOSITE_MAX = oppositeMax; UNROLL_W = unrollWeight; UNROLL_MIN = unrollMin;
   CLEAR = clear;
   CLEAR_AFTER = clearAfter;
@@ -269,7 +273,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     start: json(arg('start', null)), sigma0: arg('sigma', null) ? Number(arg('sigma')) : undefined, rig: json(arg('rig', null)) ?? undefined,
     clear: Number(arg('clear', 2)), clearAfter: Number(arg('clearAfter', arg('clear', 2))), level: process.argv.includes('--level'),
     rounds15: Number(arg('rounds15', 0)), kids15: Number(arg('kids15', 16)),
-    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)),
+    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)), tailWeight: Number(arg('tailWeight', 1)),
     log: (s) => process.stderr.write(s + '\n'),
   });
   await pool.close();

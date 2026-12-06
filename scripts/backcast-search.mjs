@@ -4,7 +4,7 @@
 // back cast that falls; this one adds the back cast to the score.
 //   node scripts/backcast-search.mjs --line=9 [--jobs=N] [--seed=1] [--samples=1000] [--rounds=14] [--kids=28] [--clear=2] [--clearAfter=1]
 //                                    [--level] [--rounds15=5] [--kids15=16]
-//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95] [--tailWeight=1]
+//                                    [--launchMax=20] [--oppositeMax=15] [--unrollWeight=150] [--unrollMin=0.95] [--tailWeight=1] [--tailCap=cm] [--freeLift]
 // --rounds15 adds rounds of refinement scored on all fifteen strokes; without
 // it the search refines on the 3 x 3 family and only its best six strokes are
 // run on the fifteen (that is how the first back-cast presets were found).
@@ -50,6 +50,9 @@ export let CLEAR = 2.0; // m; --clear sets it
 // held between 55 and 70 degrees (10:50 to 11:20 on the repo's clock, where
 // 11 o'clock is 60 and 12 is 90).
 let LEVEL = false;
+let FREE_LIFT = false;
+// --tailCap: the worst tail over the family the stroke may have, cm (charged hard beyond it).
+let TAIL_CAP = Infinity;
 // How far the level terms may bend (--launchMax, --oppositeMax, degrees), and
 // how hard an unturned back cast is charged at power-on (--unrollWeight, per
 // unit short of --unrollMin).
@@ -58,6 +61,9 @@ let LAUNCH_MAX = 20, OPPOSITE_MAX = 15, UNROLL_W = 150, UNROLL_MIN = 0.95, TAIL_
 export const dimsFor = (L) => ({
   ...BASE_DIMS(L),
   ...(LEVEL ? { fwd: [55, 70] } : {}),
+  // --freeLift: how long the lift takes and how hard it speeds up, which set
+  // the rate it hands to the back stroke (its end angle, `lift`, is always free).
+  ...(FREE_LIFT ? { liftTime: [0.4, 1.0], liftEase: [1.0, 2.2] } : {}),
 });
 const BASE_DIMS = (L) => ({
   pause: [0.04 * L, 0.17 * L],
@@ -140,15 +146,22 @@ export const famScore = (rows, power) => {
   const cs = rows.map(cost);
   const mean = cs.reduce((a, b) => a + b, 0) / cs.length;
   const mg = Math.min(...rows.map(margin));
-  return mean + 0.5 * (Math.max(...cs) - mean) + 150 * pos(-mg) + 4 * power;
+  // The worst stroke of the family, in the order that matters: tail, then the
+  // leader turning over, then the two casts in line.
+  const worst = (k, f) => Math.max(...rows.map((r) => (Number.isFinite(r[k]) ? f(r[k]) : 0)));
+  const tailMax = worst('tailEarlyCm', (v) => v);
+  const extra = 20 * pos(tailMax - TAIL_CAP) + (Number.isFinite(TAIL_CAP) ? 1.5 * tailMax + 400 * pos(0.97 - Math.min(...rows.map((r) => (Number.isFinite(r.leaderLayout) ? r.leaderLayout : 0)))) + 400 * pos(0.91 - Math.min(...rows.map((r) => (Number.isFinite(r.layout) ? r.layout : 0)))) + (LEVEL ? 60 * pos(worst('oppositeDeg', Math.abs) - 17.3) : 0)
+    // and the worst stroke's loop no taller than about 1.1 m, its tip no slower than 21 m/s at rod-straight
+    + 3 * pos(worst('loopCm', (v) => v) - 112) + 40 * pos(20.9 - Math.min(...rows.map((r) => (Number.isFinite(r.tipSpeedAtRsp) ? r.tipSpeedAtRsp : 0)))) + 150 * pos(1.03 - Math.min(...rows.map((r) => (Number.isFinite(r.backClearAfterStop) ? r.backClearAfterStop : 0)))) : 0);
+  return mean + 0.5 * (Math.max(...cs) - mean) + 150 * pos(-mg) + 4 * power + extra;
 };
 
 export const KEYS = ['pickupRotAtLiftEnd', 'pickupRotMin', 'pickupRotDip', 'pickupRotPeak', 'pickupTipDip', 'pickupTipWiggleDeg', 'pickupLineWiggleDeg', 'backFlyLegDeg', 'backApexDeg', 'fwdFlyLegDeg', 'fwdApexDeg', 'oppositeDeg', 'backStraightenAboveTip', 'flyYAtFwdTurnover', 'backClear', 'backClearAfterStop', 'backClearToPower', 'backSink', 'backSinkFromStop', 'powerAfterApex', 'startAfterApex', 'backLaunchDeg', 'tipYAtBackStop', 'flyYAtTurnover', 'backUnrollTime', 'backUnrollAtStart', 'backUnrollAtPower', 'backFlyVxAtPower', 'strokeLeadsTurnover', 'powerAfterTurnover', 'halfCycle', 'pause', 'fwdTime', 'tipSpeedAtRsp', 'rotPeak', 'rotPeakBeforeRsp', 'bendBeforeRsp', 'counterAfterRsp', 'tailEarlyCm', 'tailCm', 'loopCm', 'rodLegWaveCm', 'tipDipCm', 'tipDipWholeCm', 'domeCm', 'belowChordCm', 'aimDeg', 'loadCm', 'counterCm', 'peakFly', 'layout', 'leaderLayout', 'flyX', 'stretch'];
 const r3 = (v) => Number(v.toFixed(3));
 export const brief = (e) => ({ score: Number(e.score.toFixed(1)), p: Object.fromEntries(Object.entries(e.p).map(([k, v]) => [k, r3(v)])), n: e.fam.length, stats: Object.fromEntries(Object.entries(stats(e.fam, KEYS)).map(([k, s]) => [k, [s.mean, s.min, s.max].map((v) => Number(v.toFixed(2)))])) });
 
-export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, tailWeight = 1, log = () => {} }) {
-  TAIL_W = tailWeight;
+export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, rounds = 14, kids = 28, start = null, sigma0 = start ? 0.1 : 0.16, rig = undefined, finalists = 6, clear = 2.0, clearAfter = clear, level = false, rounds15 = 0, kids15 = 16, launchMax = 20, oppositeMax = 15, unrollWeight = 150, unrollMin = 0.95, tailWeight = 1, tailCap = Infinity, freeLift = false, log = () => {} }) {
+  TAIL_W = tailWeight; TAIL_CAP = tailCap; FREE_LIFT = freeLift;
   LAUNCH_MAX = launchMax; OPPOSITE_MAX = oppositeMax; UNROLL_W = unrollWeight; UNROLL_MIN = unrollMin;
   CLEAR = clear;
   CLEAR_AFTER = clearAfter;
@@ -170,7 +183,7 @@ export async function search({ L = 9, pool, seed: SEED = 1, samples = 1000, roun
   };
   const task = (p, f) => ({ opts: f ? withFamily({ ...FIXED, ...p }, f) : { ...FIXED, ...p }, rig });
   // A stroke given without the newer parameters gets the caster's defaults for them.
-  const fill = (p) => ({ backTravel: p.travel, backRotationDelay: 0, backBow: 0, lift: 15, ...p });
+  const fill = (p) => ({ backTravel: p.travel, backRotationDelay: 0, backBow: 0, lift: 15, liftTime: 0.6, liftEase: 1.6, ...p });
 
   const first = [];
   if (start) first.push(Object.fromEntries(NAMES.map((k) => [k, clamp(fill(start)[k], DIMS[k])])));
@@ -273,7 +286,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     start: json(arg('start', null)), sigma0: arg('sigma', null) ? Number(arg('sigma')) : undefined, rig: json(arg('rig', null)) ?? undefined,
     clear: Number(arg('clear', 2)), clearAfter: Number(arg('clearAfter', arg('clear', 2))), level: process.argv.includes('--level'),
     rounds15: Number(arg('rounds15', 0)), kids15: Number(arg('kids15', 16)),
-    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)), tailWeight: Number(arg('tailWeight', 1)),
+    launchMax: Number(arg('launchMax', 20)), oppositeMax: Number(arg('oppositeMax', 15)), unrollWeight: Number(arg('unrollWeight', 150)), unrollMin: Number(arg('unrollMin', 0.95)), tailWeight: Number(arg('tailWeight', 1)), tailCap: Number(arg('tailCap', Infinity)), freeLift: process.argv.includes('--freeLift'),
     log: (s) => process.stderr.write(s + '\n'),
   });
   await pool.close();

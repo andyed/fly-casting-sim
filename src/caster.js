@@ -249,24 +249,20 @@ function asFound(presets) {
 const continuous = (presets) => Object.fromEntries(Object.entries(presets).map(([k, { pickup, ...p }]) => [k, p]));
 
 // The level cast and the high back cast with the pickup as one continuous
-// motion. CANDIDATES, not registered in src/casts.js and not played by
-// standardCast: at 9 m the level stroke misses two of tests/standard.test.js's
-// guards on the worst of the fifteen strokes (a 14 cm tail against 12, and
-// 18.2 degrees off a straight line against 18). Holding the
+// motion (cast-5-level and cast-6-high-back in src/casts.js). Holding the
 // lift's rate through the join leaves the back stroke fewer degrees of its
 // own, so the earlier strokes built this way throw a lower, slower back cast;
-// these were searched again with the rule in place, each from the earlier
-// stroke at its length (scripts/backcast-search.mjs --start, the level terms
-// for cast-5, --clear=2 --clearAfter=1 for cast-6), and scored on the pickup
-// as well: the tip's speed not falling back and its path not wiggling between
-// the lift's end and the back stroke's peak.
+// these were searched again with the rule in place (scripts/backcast-search.mjs
+// with --freeLift, the level terms for cast-5, --clear=2 --clearAfter=1 for
+// cast-6), scored on the pickup as well, and held to tail no more on the
+// worst of the fifteen strokes than the strokes they replace.
 export const REFERENCE_LEVEL_CONTINUOUS = {
-  6: { lineOut: 6, scaling: 'none', pause: 0.58, power: 0.741, backPower: 1.37, back: 112.97, fwd: 55, travel: 0.427, backTravel: 0.524, travelPeak: 0.492, rotationPeak: 0.805, rotationDelay: 0, backRotationDelay: 0.203, drift: 0.361, driftTravel: 0.006, backPath: 179.369, backBow: 0.299, fwdPath: -49.238, handBow: 0.267, lift: 18.72, followDelay: 0 },
-  6.75: { lineOut: 6.75, scaling: 'none', pause: 0.724, power: 0.819, backPower: 1.416, back: 109.658, fwd: 55, travel: 0.389, backTravel: 0.398, travelPeak: 0.48, rotationPeak: 0.798, rotationDelay: 0.007, backRotationDelay: 0.133, drift: 0.067, driftTravel: 0.044, backPath: 177.17, backBow: 0.195, fwdPath: -32.449, handBow: 0.292, lift: 24.863, followDelay: 0.008 },
-  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.77, power: 0.647, backPower: 1.674, back: 109.543, fwd: 55.897, travel: 0.421, backTravel: 0.521, travelPeak: 0.485, rotationPeak: 0.781, rotationDelay: 0.006, backRotationDelay: 0.228, drift: 1.07, driftTravel: 0.012, backPath: 174.82, backBow: 0.291, fwdPath: -18.667, handBow: 0.247, lift: 19.232, followDelay: 0 },
-  8.25: { lineOut: 8.25, scaling: 'none', pause: 0.793, power: 0.638, backPower: 1.67, back: 112.763, fwd: 55, travel: 0.426, backTravel: 0.54, travelPeak: 0.506, rotationPeak: 0.79, rotationDelay: 0.011, backRotationDelay: 0.242, drift: 0.342, driftTravel: 0.047, backPath: 171.536, backBow: 0.195, fwdPath: -15.551, handBow: 0.258, lift: 21.53, followDelay: 0.005 },
-  9: { lineOut: 9, scaling: 'none', pause: 0.903, power: 0.662, backPower: 1.687, back: 113.134, fwd: 55.032, travel: 0.529, backTravel: 0.587, travelPeak: 0.516, rotationPeak: 0.767, rotationDelay: 0.004, backRotationDelay: 0.239, drift: 0.242, driftTravel: 0.106, backPath: 175.642, backBow: 0.14, fwdPath: -0.385, handBow: 0.288, lift: 24.28, followDelay: 0.002 },
-  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.061, power: 0.961, backPower: 1.217, back: 109.739, fwd: 55.55, travel: 0.585, backTravel: 0.589, travelPeak: 0.575, rotationPeak: 0.752, rotationDelay: 0.006, backRotationDelay: 0.262, drift: 5.832, driftTravel: 0.017, backPath: 162.84, backBow: 0.221, fwdPath: 8.418, handBow: 0.194, lift: 23.68, followDelay: 0 },
+  6: { lineOut: 6, scaling: 'none', pause: 0.542, power: 0.749, backPower: 1.419, back: 115.542, fwd: 55, travel: 0.447, backTravel: 0.557, travelPeak: 0.477, rotationPeak: 0.805, rotationDelay: 0.007, backRotationDelay: 0.283, drift: 1.919, driftTravel: 0.005, backPath: 169.631, backBow: 0.286, fwdPath: -39.783, handBow: 0.281, lift: 19.536, followDelay: 0, liftTime: 0.644, liftEase: 1.759 },
+  6.75: { lineOut: 6.75, scaling: 'none', pause: 0.724, power: 0.819, backPower: 1.416, back: 109.658, fwd: 55, travel: 0.389, backTravel: 0.398, travelPeak: 0.48, rotationPeak: 0.798, rotationDelay: 0.007, backRotationDelay: 0.133, drift: 0.067, driftTravel: 0.044, backPath: 177.17, backBow: 0.195, fwdPath: -32.449, handBow: 0.292, lift: 24.863, followDelay: 0.008, liftTime: 0.6, liftEase: 1.6 },
+  7.5: { lineOut: 7.5, scaling: 'none', pause: 0.718, power: 0.557, backPower: 1.705, back: 118.27, fwd: 55.731, travel: 0.384, backTravel: 0.581, travelPeak: 0.457, rotationPeak: 0.804, rotationDelay: 0.01, backRotationDelay: 0.22, drift: 0, driftTravel: 0.005, backPath: 169.008, backBow: 0.299, fwdPath: -19.933, handBow: 0.3, lift: 20.006, followDelay: 0, liftTime: 0.598, liftEase: 1.658 },
+  8.25: { lineOut: 8.25, scaling: 'none', pause: 0.72, power: 0.662, backPower: 1.425, back: 120.987, fwd: 55.768, travel: 0.283, backTravel: 0.515, travelPeak: 0.49, rotationPeak: 0.782, rotationDelay: 0, backRotationDelay: 0.294, drift: 0, driftTravel: 0.051, backPath: 160.603, backBow: 0.155, fwdPath: -14.16, handBow: 0.3, lift: 22.627, followDelay: 0, liftTime: 0.606, liftEase: 1.62 },
+  9: { lineOut: 9, scaling: 'none', pause: 0.901, power: 0.7766, backPower: 1.791, back: 112.553, fwd: 55.192, travel: 0.547, backTravel: 0.608, travelPeak: 0.546, rotationPeak: 0.754, rotationDelay: 0, backRotationDelay: 0.227, drift: 0, driftTravel: 0.065, backPath: 177.803, backBow: 0.134, fwdPath: -0.449, handBow: 0.3, lift: 25.391, followDelay: 0, liftTime: 0.651, liftEase: 1.551 },
+  10.5: { lineOut: 10.5, scaling: 'none', pause: 1.038, power: 0.934, backPower: 1.285, back: 109.449, fwd: 55, travel: 0.566, backTravel: 0.7, travelPeak: 0.591, rotationPeak: 0.744, rotationDelay: 0, backRotationDelay: 0.266, drift: 5.832, driftTravel: 0.004, backPath: 162.84, backBow: 0.19, fwdPath: 8.059, handBow: 0.223, lift: 23.086, followDelay: 0, liftTime: 0.606, liftEase: 1.592 },
 };
 // Strokes at 10.5 and 12 m, for the lengths past 10.5 m where the standard cast plays them.
 export const REFERENCE_HIGH_BACK_CONTINUOUS = {

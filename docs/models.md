@@ -2,7 +2,7 @@
 
 The sim (`index.html`, `src/`) is a planar side view of one overhead cast: rod, fly line, leader and fly, driven by the caster's hand. This note records which published models it borrows from, which of its numbers are measured, derived or guessed, and where it is known to be wrong.
 
-The standard cast is the cast the model plays at a given length of line. Numbers quoted for it at 9 m come from `essay/figures.json` (`scripts/figures.mjs`), from its record `casts/cast-4-level/9m.json` (`scripts/casts.mjs`: the plain stroke, then the range over fifteen strokes) or from `essay/lever.json` (`scripts/lever.mjs`). Every cast the repo has had keeps a permanent version id in `src/casts.js` and a figure and record under `casts/`; `casts/index.html` shows them. Numbers quoted for cast-0-scripted come from `essay/figures-old-cast.json` or `roadmap.toml`, and for cast-1-clean-loop from `essay/figures-cast-1.json`. `node scripts/check-numbers.mjs` checks the numbers in this note, the essay and the README against those files.
+The standard cast is the cast the model plays at a given length of line. Numbers quoted for it at 9 m come from `essay/figures.json` (`scripts/figures.mjs`), from its record `casts/cast-5-level/9m.json` (`scripts/casts.mjs`: the plain stroke, then the range over fifteen strokes) or from `essay/lever.json` (`scripts/lever.mjs`). Every cast the repo has had keeps a permanent version id in `src/casts.js` and a figure and record under `casts/`; `casts/index.html` shows them. Numbers quoted for cast-0-scripted come from `essay/figures-old-cast.json` or `roadmap.toml`, and for cast-1-clean-loop from `essay/figures-cast-1.json`. `node scripts/check-numbers.mjs` checks the numbers in this note, the essay and the README against those files.
 
 The repo also holds the essay (`essay/`), the cast versions page (`casts/`), and a page of control instructions for the sim (`controls/`).
 
@@ -14,7 +14,7 @@ The repo also holds the essay (`essay/`), the cast versions page (`casts/`), and
 - **Wang & Wereley (2011), "Analysis of fly fishing rod casting dynamics"**, Shock and Vibration 18(6). A nonlinear finite-element rod with a lumped-parameter line (after Robson) at its tip. Their simulations suggest that the rod's flexibility has to be modelled. (They build on Hendry and Hubbard's earlier rod model, which we haven't read.)
 - **Ekander, Perkins & Richards (2025), "Development of a simulation model for fly casting and application to overhead casting"**, Sports Engineering 28, article 2. The fullest published model, and one this sim does not borrow from: rod, line, leader and fly as one continuous elastic body with the material's own damping, solved implicitly in time (generalized-α), with energies and the work done by drag, damping and the caster as outputs. Animations at [willmanco.se](https://www.willmanco.se/). This sim trades that rigour for speed: it runs in real time in a browser so it can be cast by hand.
 
-The page draws the loop as a wave. Tension carries it: a transverse disturbance in a string under tension T with mass per length μ travels at √(T/μ). By geometry alone (a line that doesn't stretch, with a still rod leg), the loop moves at half the fly leg's speed. In the standard cast at 9 m the loop's speed over the fly leg's has a median of 0.51 in the second after the forward stop (the middle half of the frames run from 0.48 to 0.57), and over that second the loop covers 0.54 of the distance the fly leg does. The loop is located at a chain node, 15 cm from the next, so the frame-by-frame ratio is coarse. That half is kinematics for a line that does not stretch. The dynamic statement is that line of mass μ per metre feeding through the loop at speed v needs a tension T = μv² there, which makes the loop's speed along the line the transverse wave speed √(T/μ). Over the fifteen strokes the model's tension at the loop is 0.95 of μv² (median; middle half of frames 0.86 to 1.00), from `node scripts/loop-tension.mjs` (`essay/loop-tension.json`). The tension strip plots tension against position along the line and time, with the loop's position marked in white.
+The page draws the loop as a wave. Tension carries it: a transverse disturbance in a string under tension T with mass per length μ travels at √(T/μ). By geometry alone (a line that doesn't stretch, with a still rod leg), the loop moves at half the fly leg's speed. In the standard cast at 9 m the loop's speed over the fly leg's has a median of 0.52 in the second after the forward stop (the middle half of the frames run from 0.49 to 0.56), and over that second the loop covers 0.53 of the distance the fly leg does. The loop is located at a chain node, 15 cm from the next, so the frame-by-frame ratio is coarse. That half is kinematics for a line that does not stretch. The dynamic statement is that line of mass μ per metre feeding through the loop at speed v needs a tension T = μv² there, which makes the loop's speed along the line the transverse wave speed √(T/μ). Over the fifteen strokes the model's tension at the loop is 0.94 of μv² (median; middle half of frames 0.88 to 0.98), from `node scripts/loop-tension.mjs` (`essay/loop-tension.json`). The tension strip plots tension against position along the line and time, with the loop's position marked in white.
 
 ## What the sim computes
 
@@ -31,7 +31,7 @@ The page draws the loop as a wave. Tension carries it: a transverse disturbance 
 
 The hand is kinematic. It is a grip with a position and an angle, it has no arm behind it, and it follows its script whatever force the rod puts on it. `src/caster.js` builds the grip's path from what a caster would name: where the rod starts, how it lifts, where it stops, how far the hand travels and in what direction, and when the rod rotates. Rotation and hand travel have separate timing curves, so the rotation can come late in the stroke. Each stroke's speed rises to a late peak and falls to zero at the stop.
 
-Four limits (hand speed 6 m/s, hand acceleration 60 m/s², rotation 600 °/s, rotational acceleration 16 000 °/s²) stretch a stroke's time when it asks for more. All four are guesses; the reasoning is beside each in `HUMAN_LIMITS`. At 9 m the standard cast stays inside them. At 10.5 m they stretch its fastest move by a factor of 1.05.
+Four limits (hand speed 6 m/s, hand acceleration 60 m/s², rotation 600 °/s, rotational acceleration 16 000 °/s²) stretch a stroke's time when it asks for more. All four are guesses; the reasoning is beside each in `HUMAN_LIMITS`. At 9 m the standard cast stays inside them. At 10.5 m they stretch its fastest move by a factor of 1.07.
 
 ### The standard cast
 
@@ -40,20 +40,20 @@ The demo, the essay's figures and `scripts/figures.mjs` all play the standard ca
 | Line out | Version | Why |
 |---|---|---|
 | under 5.25 m | cast-0-scripted | too little line for any searched stroke to do better |
-| 5.25 to 10.5 m | cast-4-level, the level cast | searched for with the running line at 6, 6.75, 7.5, 9 and 10.5 m; every motion parameter interpolated linearly between, so 8.25 m is half way between the 7.5 and 9 m strokes |
-| over 10.5 m | cast-2-high-back | no level cast was found there; this version throws its back cast 24° upward |
+| 5.25 to 10.5 m | cast-5-level, the level cast | searched for with the running line at 5.25, 6, 6.75, 7.5, 8.25, 8.625, 9, 9.75 and 10.5 m; every motion parameter interpolated linearly between, so 7.125 m is half way between the 6.75 and 7.5 m strokes |
+| over 10.5 m | cast-6-high-back | no level cast was found there; this version was searched for 2 m of clearance behind the caster and launches its back cast 17 to 19° above level |
 
-The level cast was found by a search over the hand's motion (`scripts/backcast-search.mjs --level --clear=1`), with the rod, line, drag and solver as shipped. The search held the trajectory to an overhead cast: a back cast launched between level and 20° above level, a forward cast in line with it, a back cast that has straightened before the forward stroke's force comes on, and nothing behind the caster below 1 m. It rests on one search run of two.
+The level cast was found by a search over the hand's motion (`scripts/backcast-search.mjs --level --clear=1 --freeLift`), with the rod, line, drag and solver as shipped. The search held the trajectory to an overhead cast: a back cast launched between level and 20° above level, a forward cast in line with it, a back cast that has straightened before the forward stroke's force comes on, and nothing behind the caster below 1 m. It also held the pickup to one motion: the lift runs into the back cast with the rod's rotation never slowing. It rests on one search run of two.
 
 At 9 m of line the stroke is:
 
-- **Pickup**: the rod tip starts at the water with the line laid straight. The hand lifts 0.5 m in 0.6 s while the rod rises to 30°, and runs into the back cast without a stop.
-- **Back cast**: 0.36 s, to a stop at 111° (90° is a vertical rod, so 21° past vertical), the hand travelling 0.50 m almost level.
-- **Pause**: 0.93 s. The rod does not drift; the hand drifts 8 cm further back.
-- **Forward cast**: 0.38 s through 56° of rotation to a stop at 55°, the hand travelling 57.5 cm along a path bowed 23 cm upward. Rotation peaks at 318 °/s, 76% of the way through the stroke.
+- **Pickup**: the rod tip starts at the water with the line laid straight. The hand lifts 0.5 m in 0.76 s while the rod rises to 36°, and runs into the back cast with the rod's rotation never slowing: the rod is turning at 88 °/s as the lift ends and no slower at any point before the back stroke's peak.
+- **Back cast**: 0.32 s, to a stop at 112° (90° is a vertical rod, so 22° past vertical), the hand travelling 41 cm on a path 5° above level.
+- **Pause**: 0.92 s. The rod drifts 0.03°; the hand drifts 8 cm further back.
+- **Forward cast**: 0.38 s through 57° of rotation to a stop at 55°, the hand travelling 57.5 cm along a path bowed 23 cm upward. Rotation peaks at 328 °/s, 76% of the way through the stroke.
 - **Follow-through**: the rod is lowered to 12° over 0.8 s.
 
-Result at 9 m, plain stroke (range over the fifteen strokes): the fly lands 11.00 m past the rod tip with line and leader 0.94 straight; loop 0.9 m tall (0.8 to 1.1 m); tip-path dip 9 cm (4 to 12 cm); no tail on the plain stroke and up to 9 cm on others; lowest line behind the caster after the forward stop 1.3 m (1.1 to 1.6 m). The full record is `casts/cast-4-level/9m.json`.
+Result at 9 m, plain stroke (range over the fifteen strokes): the fly lands 10.98 m past the rod tip with line and leader 0.94 straight; loop 1.0 m tall (1.0 to 1.1 m); tip-path dip 8 cm (4 to 10 cm); no tail on the plain stroke and up to 4 cm on others; lowest line behind the caster after the forward stop 1.2 m (1.0 to 1.6 m). The full record is `casts/cast-5-level/9m.json`.
 
 **The fifteen strokes.** `standardCast(t0, hand, { lineOut, power, pauseAdd })` takes `power` as a multiplier on the stroke's own power setting, where stroke time goes as 1/√power, and `pauseAdd` as seconds added to its pause. The essay's fifteen strokes are five multipliers (0.85, 0.92, 1, 1.08, 1.15), which make the strokes from 8% slower to 7% quicker, by three pause offsets (−0.08, 0, +0.08 s).
 
@@ -102,10 +102,10 @@ Status words: **measured** (taken from a measurement of the real thing), **deriv
 | Water's hold, `waterDrag` | 25 /s on line lying on the water | guessed |
 | Leader | 2.7 m nylon, 0.5 mm butt to 0.15 mm tippet, geometric taper (0.22 to 0.02 g/m) | typical 9 ft 5X |
 | Fly | 0.1 g, C_d·A = 4×10⁻⁵ m² | guessed |
-| Standard cast at 9 m, stops and arc | back stop 111°, forward stop 55°: 56° of forward rotation | derived: found by the search on the sim; not measured on a caster |
-| Standard cast at 9 m, stroke time | back 0.36 s, forward 0.38 s | derived: found by the search |
-| Standard cast, pause | 0.57, 0.80, 0.88, 0.93, 1.06 s at 6, 6.75, 7.5, 9, 10.5 m; linear between | derived: found by the search |
-| Standard cast at 9 m, hand travel | 0.50 m back, 57.5 cm forward, forward path bowed 23 cm | derived: found by the search |
+| Standard cast at 9 m, stops and arc | back stop 112°, forward stop 55°: 57° of forward rotation | derived: found by the search on the sim; not measured on a caster |
+| Standard cast at 9 m, stroke time | back 0.32 s, forward 0.38 s | derived: found by the search |
+| Standard cast, pause | 0.54, 0.54, 0.72, 0.72, 0.72, 0.89, 0.92, 0.86, 1.04 s at 5.25, 6, 6.75, 7.5, 8.25, 8.625, 9, 9.75, 10.5 m; linear between | derived: found by the search |
+| Standard cast at 9 m, hand travel | 41 cm back, 57.5 cm forward, forward path bowed 23 cm | derived: found by the search |
 | cast-0-scripted (`?cast=cast-0-scripted`) | arc 58°, stroke 0.32 s, pause 0.25 + 0.05 × metres, hand travel 25 cm | guessed |
 | Hand limits | 6 m/s, 60 m/s², 600 °/s, 16 000 °/s² | guessed |
 | Solver | 1/60 s frames, 48 line substeps, 16 rod steps per line step | chosen |
@@ -138,35 +138,35 @@ Løvoll and Borger's Tables 1 and 2 were read in full in the reprint attached to
 
 | Quantity | Standard cast at 9 m of line + 2.7 m leader: plain stroke (fifteen strokes) | Published | Source |
 |---|---|---|---|
-| Ideal rigid lever's peak speed, as a share of tip speed at rod-straight | 81% (75 to 85%) | 83 to 89% | Løvoll & Borger, four casts, 10 m of line and leader (Table 2) |
+| Ideal rigid lever's peak speed, as a share of tip speed at rod-straight | 82% (76 to 88%) | 83 to 89% | Løvoll & Borger, four casts, 10 m of line and leader (Table 2) |
 | Peak butt rotation to rod-straight | 0.128 s | 0.117 to 0.159 s | Løvoll & Borger (Table 1) |
 | Deepest bend (minimum chord) to rod-straight | 0.088 s | 0.072 to 0.093 s | Løvoll & Borger (Table 1) |
 | Rod-straight to full counterflex | 0.055 s | 0.048 to 0.060 s | Løvoll & Borger (Table 1) |
-| Tip speed at rod-straight | 21.9 m/s (21.4 to 22.8) | 22 to 26 m/s | Løvoll & Borger (Table 1) |
-| Tip speed at peak butt rotation | 12.9 m/s | 13 to 15 m/s | Løvoll & Borger (Table 1) |
-| Tip speed at the deepest bend | 16.1 m/s | 18 to 20 m/s | Løvoll & Borger (Table 1) |
+| Tip speed at rod-straight | 22.2 m/s (21.5 to 23.3) | 22 to 26 m/s | Løvoll & Borger (Table 1) |
+| Tip speed at peak butt rotation | 13.4 m/s | 13 to 15 m/s | Løvoll & Borger (Table 1) |
+| Tip speed at the deepest bend | 16.2 m/s | 18 to 20 m/s | Løvoll & Borger (Table 1) |
 | Tip speed at full counterflex | 2.1 m/s | 5 to 7 m/s | Løvoll & Borger (Table 1) |
-| Tip speed peak against rod-straight | 0.015 s before | 0.01 to 0.02 s before | Løvoll & Borger (stated) |
-| Peak butt rotation | 318 °/s (293 to 333) | about 380 °/s (Løvoll & Borger, one cast, graph); 230 °/s at 7.6 m and 410 °/s at 12.2 m (Anderson, Perkins & Richards, stated) | as named |
+| Tip speed peak against rod-straight | 0.008 s before | 0.01 to 0.02 s before | Løvoll & Borger (stated) |
+| Peak butt rotation | 328 °/s (302 to 344) | about 380 °/s (Løvoll & Borger, one cast, graph); 230 °/s at 7.6 m and 410 °/s at 12.2 m (Anderson, Perkins & Richards, stated) | as named |
 | Butt's second pulse within 0.1 s of rod-straight | 46 °/s | about 160 °/s | Løvoll & Borger (one cast, graph) |
-| Spacing of successive strokes (back stop to forward stop) | 1.31 s (1.22 to 1.43) | 1.10 s between strokes at 12.5 m (Ekander's simulated reference cast, stated); about 1.3 s between rotation peaks at 12.2 m (Anderson, Perkins & Richards, graph) | as named |
-| Forward stroke starts before the back cast has straightened | 0.08 s (0.21 s before to 0.05 s after) | about 0.23 s before (Ekander's reference cast, graph) | as named |
-| Loop height | 0.9 m (0.8 to 1.1 m) | about 40 cm at 12.2 m, robot replay of an expert's strokes (Anderson, Perkins & Richards, stated) | as named |
+| Spacing of successive strokes (back stop to forward stop) | 1.30 s (1.20 to 1.41) | 1.10 s between strokes at 12.5 m (Ekander's simulated reference cast, stated); about 1.3 s between rotation peaks at 12.2 m (Anderson, Perkins & Richards, graph) | as named |
+| Forward stroke starts before the back cast has straightened | 0.09 s (0.00 to 0.21 s before) | about 0.23 s before (Ekander's reference cast, graph) | as named |
+| Loop height | 1.0 m (1.0 to 1.1 m) | about 40 cm at 12.2 m, robot replay of an expert's strokes (Anderson, Perkins & Richards, stated) | as named |
 
-The model agrees with the films on the timing of the stop (peak rotation, deepest bend, counterflex) and on when the tip is fastest. Its tip speed at rod-straight is just under the filmed range. Its rigid lever reaches a little less of the tip's speed than theirs. It misses on speed early in the stroke and at counterflex, on the butt's motion after the stop, and on loop height.
+The model agrees with the films on the timing of the stop (peak rotation, deepest bend, counterflex). Its tip is fastest 0.008 s before rod-straight, against 0.01 to 0.02 s in the films. Its tip speed at rod-straight is at the bottom of the filmed range. Its rigid lever reaches a little less of the tip's speed than theirs. It misses on speed at the deepest bend and at counterflex, on the butt's motion after the stop, and on loop height.
 
 ## What it gets wrong
 
-- **The back cast clears the water by little.** After the forward stop the lowest line behind the caster is 1.3 m above the water on the plain stroke and 1.1 m on the worst of the fifteen.
-- **The forward stroke starts late.** It leads the back cast's straightening by 0.08 s, against about 0.23 s in Ekander's reference cast.
-- **The tip is slow early and at counterflex.** See the table above.
+- **The back cast clears the water by little.** After the forward stop the lowest line behind the caster is 1.2 m above the water on the plain stroke and 1.0 m on the worst of the fifteen.
+- **The forward stroke starts late.** It leads the back cast's straightening by 0.09 s, against about 0.23 s in Ekander's reference cast.
+- **The tip is slow at the deepest bend and at counterflex.** See the table above.
 - **The hand does not yield, and it stays stopped.** It has no arm and it does not give at the stop. After the stop the grip only begins its slow follow-through, where a filmed butt rotates again at about 160 °/s. A hand that gives would need the grip's reaction force and moment from `src/rodline.js` (the note at the bottom of `src/caster.js`).
-- **The level cast covers 5.25 to 10.5 m only**, and rests on one search run of two. Above 10.5 m the standard cast is cast-2-high-back, and at 15 and 18 m the line does not lay out.
+- **The level cast covers 5.25 to 10.5 m only**, and rests on one search run of two. Above 10.5 m the standard cast is cast-6-high-back, and at 15 and 18 m the line does not lay out.
 - **Rod damping is too high.** With no line the rod's damping ratio is 0.12 to 0.13 and it is nearly still after three cycles. Ekander's bench timing counted 30 cycles, which puts an upper bound on a real rod's damping, well below the model's, and gives no value. No measured decay rate for a graphite fly rod was found. The constant also softens the static bend, so the bench fit absorbed it, and lowering it means refitting the stiffness.
 - **Counterflex does not grow as the stroke gets quicker.** With the forward stroke shortened from 0.49 s to 0.36 s the tip's deflection under load rises from 104 to 124 cm and counterflex falls from 69 to 58 cm. By rod-straight the line has taken most of the energy stored in the bend. On cast-0-scripted with no line on the rod, counterflex grows with stroke speed (70 to 114 cm).
-- **The haul's gain rests on guessed friction.** Stripping at 3 m/s through the last 0.22 s of the forward stroke raises peak fly speed from 27.7 to 30.7 m/s, and with the same shoot the fly lands 0.35 m farther than without the haul (−0.80 to +1.12 m; 12 of 15 strokes farther). A haul that builds to 3 m/s at the stop gains 0.65 m (13 of 15), and one carried through to rod-straight 0.50 m (13 of 15). With 0.02 N of constant drag on the let-go line the three give −0.48, −0.02 and −0.10 m; with 0.02 N only to break a resting line loose, +0.10, +0.40 and +0.25 m; with the guide friction coefficient doubled, −0.06, +0.30 and +0.20 m, and halved, +0.47, +0.72 and +0.54 m (`node scripts/haul-study.mjs --friction-sweep`; `essay/haul-sweep.json`). No measurement of either friction was found, so the gain is not validated. On cast-0-scripted the same haul loses 0.59 m and on cast-1-clean-loop 1.61 m.
-- **The best release is late, and slack line runs out.** Let go for 0.3 s, the fly lands farthest with the release 0.15 s after the forward stop (0.63 m farther on average, 14 of 15 strokes; 0.8 m shot) and 0.40 m farther at 0.10 s (13 of 15). At 0.05 s the cast about breaks even (0.08 m shorter, 6 of 15 farther), and at the stop, 0.037 s before the rod is straight, 2.15 m shoots and the fly lands 1.22 m shorter (2 of 15 farther). Letting go 0.05 s before the stop lands 6.1 m short, and 0.1 s before collapses the cast (about 9 m short). From 0.25 to 0.40 s after, 0.1 to 0.3 m still shoots. Instructors put the best release at rod-straight. With the rod at rest and the hand open, line runs out of the rod.
-- **The stiffness sweep depends on the stroke.** On the standard cast at 9 m the nominal quarter and half rods land the fly within 0.06 m of the model's rod, twice as stiff 0.11 m shorter and four times as stiff 0.44 m shorter. On cast-1-clean-loop the quarter rod is 3.9 m short and the half rod 1.19 m short. The sweep measures how a stroke found on one rod carries to another more than it measures the rods.
+- **The haul's effect rests on guessed friction.** Stripping at 3 m/s through the last 0.22 s of the forward stroke raises peak fly speed from 29.6 to 32.5 m/s, and with the same shoot the fly lands 0.05 m shorter than without the haul (−0.83 to +1.11 m; 7 of 15 strokes farther). A haul that builds to 3 m/s at the stop gains 0.24 m (−0.34 to +1.28 m, 10 of 15), and one carried through to rod-straight 0.10 m (−0.69 to +1.03 m, 9 of 15). Each of the three means is small against its spread across the fifteen strokes. With 0.02 N of constant drag on the let-go line the three give −0.38, +0.03 and −0.04 m; with 0.02 N only to break a resting line loose, +0.09, +0.39 and +0.24 m; with the guide friction coefficient doubled, −0.31, +0.04 and −0.07 m, and halved, +0.14, +0.40 and +0.23 m (`node scripts/haul-study.mjs --friction-sweep`; `essay/haul-sweep.json`). No measurement of either friction was found, so no gain is validated. On cast-0-scripted the same haul loses 0.59 m and on cast-1-clean-loop 1.61 m.
+- **The best release is late, and slack line runs out.** Let go for 0.3 s, the fly lands farthest with the release 0.10 s after the forward stop (0.88 m farther on average, 14 of 15 strokes; 1.3 m shot) and 0.65 m farther at 0.15 s (14 of 15, 0.8 m shot). At 0.05 s it lands 0.15 m farther (7 of 15), and at the stop, 0.037 s before the rod is straight, 2.22 m shoots and the fly lands 0.09 m farther (7 of 15, from 1.76 m shorter to 1.66 m farther). Letting go 0.05 s before the stop lands 4.7 m short, and 0.1 s before collapses the cast (about 9 m short). From 0.25 to 0.40 s after, 0.2 to 0.3 m still shoots. Instructors put the best release at rod-straight, and the sweep's step is 0.05 s. With the rod at rest and the hand open, line runs out of the rod.
+- **The stiffness sweep depends on the stroke.** On the standard cast at 9 m the nominal quarter rod lands the fly 0.17 m shorter than the model's rod, the half rod 0.06 m farther, twice as stiff 0.26 m shorter and four times as stiff 0.24 m shorter. On cast-1-clean-loop the quarter rod is 3.9 m short and the half rod 1.19 m short. The sweep measures how a stroke found on one rod carries to another more than it measures the rods.
 - **The rod is softer than its table.** The damping term softens the static bend in proportion to the damping constant times the rod's time step. As shipped the rod delivers 0.89 to 0.93 of the stiffness written in its table, and the essay's nominal 0.25, 0.5, 2 and 4 times rods deliver about 0.27, 0.53, 1.83 and 3.12 times the model rod's stiffness (a convergence study outside the repo). The bench fit below holds only at 16 rod steps and this damping.
 - **The fault definitions use cast-0-scripted.** `src/faults.js` and `faults/` define seventeen casting faults as departures from cast-0-scripted, not from the standard cast.
 

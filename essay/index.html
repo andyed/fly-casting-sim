@@ -96,7 +96,7 @@
   .live button { font: 700 16px/1 var(--font-body); color: var(--ink); background: #1d1f27; border: 1px solid #3a3d4a; border-radius: 8px;
     min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation; }
   /* The primary action is filled; a pressed toggle gets an accent edge, so it never outshouts Cast. */
-  .live button[data-act="play"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .live button[data-act="play"] { background: var(--ink); color: var(--bg); border-color: var(--ink); min-width: 7.2em; }
   .live button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
   .live .seg { display: inline-flex; gap: 4px; }
   /* Slider value labels have a fixed width so the track never resizes under
@@ -482,6 +482,6 @@
 <footer>
   A casting model from <a href="https://mindbendingpixels.com/">Mind Bending Pixels</a>. <a href="../">Cast it yourself</a>. <a href="../controls/">Controls</a>. <a href="../casts/">Cast versions</a>. <a href="../reference/">Technical reference</a>. <a href="https://github.com/andyed/fly-casting-sim">Source on GitHub</a>.
 </footer>
-<script type="module" src="./essay.js?v=50ae5acb7a"></script>
+<script type="module" src="./essay.js?v=d233aa40ba"></script>
 </body>
 </html>

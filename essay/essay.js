@@ -37,7 +37,12 @@ class CastFigure {
     this.visible = false;
     this.played = false;
     this.acc = 0;
-    el.querySelector('[data-act="play"]').addEventListener('click', () => this.play());
+    // One button: Cast when idle, Pause while the cast runs, Resume when held.
+    // Selecting the picture does the same while a cast is under way.
+    this.paused = false;
+    this.playBtn = el.querySelector('[data-act="play"]');
+    this.playBtn.addEventListener('click', () => (this.running ? this.togglePause() : this.play()));
+    this.stage.addEventListener('click', () => this.running && this.togglePause());
     const slowBtn = el.querySelector('[data-act="slow"]');
     if (slowBtn) {
       slowBtn.addEventListener('click', () => {
@@ -88,8 +93,21 @@ class CastFigure {
     this.cast = { t0, stop: c.stops.fwd, end: c.end + 1.5 };
     this.at = (t) => (t < t0 ? this.hand0 : c.at(t));
     this.running = true;
+    this.paused = false;
+    this.showPlayState();
     if (this.out) this.out.innerHTML = '&nbsp;';
     this.tick();
+  }
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.showPlayState();
+    if (!this.paused) this.tick();
+  }
+
+  showPlayState() {
+    this.playBtn.textContent = !this.running ? '▶ Cast' : this.paused ? '▶ Resume' : '❚❚ Pause';
+    this.stage.style.cursor = this.running ? 'pointer' : '';
   }
 
   tick() {
@@ -97,7 +115,7 @@ class CastFigure {
     let last = performance.now();
     const frame = (now) => {
       this.raf = 0;
-      if (!this.running || !this.visible) return; // offscreen figures pause
+      if (!this.running || !this.visible || this.paused) return; // offscreen figures pause
       const dt = 1 / 60;
       this.acc += Math.min(0.05, (now - last) / 1000) * (this.slow ? 0.25 : 1);
       last = now;
@@ -111,6 +129,7 @@ class CastFigure {
       this.draw();
       if (this.rig.time >= this.cast.end) {
         this.running = false;
+        this.showPlayState();
         this.finish();
         if (this.cfg.loop) setTimeout(() => this.visible && this.play(), 1500);
         return;

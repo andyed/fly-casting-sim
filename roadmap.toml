@@ -542,7 +542,12 @@ swipe with a follow-through lands 13.85 to 13.99 m against the script's 13.91. T
 through is worth 1.7 m: the script lowers the rod and hand after the stop. A vertical pointer
 axis that raised the hand changed the landing by under 0.3 m; the direction of a cast is set
 by where the rod stops, which the one axis already controls.
-Landed behind ?drag=path (makePathServo, src/stroke.js). Not tried by a person yet. A swipe
+Landed behind ?drag=path (makePathServo, src/stroke.js). Not tried by a person yet.
+Andy, after trying to tell a low-power cast from a high-power one: “i'm not grokking”, then
+“maye if we offered a 10/2 cosntraint?”. ?drag=stops holds the rod between the cast's stops
+(1 and 11 o'clock in this model) and lowers it after the forward stop, so a drag's speed is the
+only thing varied. Scripted building swipes: 120 deg/s collapses, 300 to 400 lands 12.8 to
+13.2 m, 600 and up tails and lands 9.7 to 11 m. A swipe
 along a row of keys gives about ten samples a stroke and was not built.
 """
 done_when = [

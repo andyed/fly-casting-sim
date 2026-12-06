@@ -549,10 +549,19 @@ Andy, after trying to tell a low-power cast from a high-power one: “i'm not gr
 only thing varied. Scripted building swipes: 120 deg/s collapses, 300 to 400 lands 12.8 to
 13.2 m, 600 and up tails and lands 9.7 to 11 m. A swipe
 along a row of keys gives about ten samples a stroke and was not built.
+Andy, next: “Could we just offer a power/speed curve designer?” Built as design.html
+(src/design.js, ui/design.js): the forward stroke as draggable points on a curve of rotation
+speed against time, cast in the engine and carried in the address as ?stroke=. The pickup, back
+cast, pause and hand path stay the standard cast's. Headless runs with the demo's shoot: the
+fitted standard curve lands 14.81 m as the standard cast does; the same arc 1.5x slower 9.49 m,
+1.25x faster 14.91 m, 1.6x faster 13.37 m with a 0.9 m tail, 2.2x faster 12.01 m with a 2.5 m
+tail; 0.7 of the arc a 0.4 m loop, 1.3 of it a 2.2 m loop. The page reports tip speed and
+landing, not the tail. Back stroke and pause are not designable yet.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },
   { id = "by-hand", text = "A person has cast with it on a mouse, a trackpad and a phone, and said whether it reads as applying power." },
   { id = "trace", text = "After each stroke, the rod's rotation rate over time is drawn beside the standard cast's." },
   { id = "default", text = "A decision on whether it replaces the rotate-only drag." },
+  { id = "designer", text = "A page where the stroke's rotation speed is drawn as a curve and cast, with a casting instructor's word on whether it captures power application." },
 ]

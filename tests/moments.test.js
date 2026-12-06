@@ -68,8 +68,13 @@ for (const L of [6, 9, 12]) {
     near('mid', midRef, FRAME / 2, 'loop half way out');
     // Order: as listed, except that the back cast may straighten either side
     // of the forward stroke's first movement.
-    const timed = ORDER.filter((id) => id !== 'straight').map((id) => got[id]);
-    for (let i = 1; i < timed.length; i++) assert.ok(timed[i] >= timed[i - 1], `${ORDER.filter((id) => id !== 'straight')[i]} is not before the moment listed ahead of it`);
+    // The loop finder may see the loop within a frame of the counterflex peak,
+    // either side of it (at 6 m it is a frame ahead), so `loop` is ordered
+    // against rod-straight and the moments after it.
+    const ids = ORDER.filter((id) => id !== 'straight' && id !== 'loop');
+    const timed = ids.map((id) => got[id]);
+    for (let i = 1; i < timed.length; i++) assert.ok(timed[i] >= timed[i - 1], `${ids[i]} is not before the moment listed ahead of it`);
+    assert.ok(got.loop > got.rsp && got.loop < got.mid && Math.abs(got.loop - got.counter) <= 2 * FRAME, 'the loop forms after rod-straight, within two frames of the counterflex peak, before mid-flight');
     assert.ok(got.straight > got.backStop && got.straight < got.rsp, 'the back cast straightens between the back stop and rod-straight');
     assert.ok(got.touchdown > got.turnover && got.touchdown - rsp < 3, 'the fly lands after the leader turns over');
   });

@@ -249,7 +249,10 @@ function asFound(presets) {
 const continuous = (presets) => Object.fromEntries(Object.entries(presets).map(([k, { pickup, ...p }]) => [k, p]));
 
 // The level cast and the high back cast with the pickup as one continuous
-// motion (cast-5-level and cast-6-high-back in src/casts.js). Holding the
+// motion. CANDIDATES: not registered in src/casts.js, not played by
+// standardCast. Every fifteen-stroke guard in tests/standard.test.js passes at
+// every preset length, but at 9 m the demo's shoot lands short with the leader
+// not turned over, and src/moments.js finds no leader turnover. Holding the
 // lift's rate through the join leaves the back stroke fewer degrees of its
 // own, so the earlier strokes built this way throw a lower, slower back cast;
 // these were searched again with the rule in place (scripts/backcast-search.mjs

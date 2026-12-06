@@ -22,9 +22,9 @@
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
-import { makeServo, makeStroker } from './stroke.js?v=b9c8dfa768';
-import { standardCast, standardStart } from './standard.js?v=1143afd899';
-import { castById, buildCast, castStart } from './casts.js?v=734f51c7c0';
+import { makeServo, makePathServo, makeStroker } from './stroke.js?v=9c235233e1';
+import { standardCast, standardStart } from './standard.js?v=e90b4505cf';
+import { castById, buildCast, castStart } from './casts.js?v=b13781cfe2';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
@@ -42,6 +42,10 @@ const lineHandOpts = params.get('linehand') === 'lump' ? LUMP_LINE_HAND : {};
 // Demo's cast: the standard cast, or with ?cast=<id> a registered version by
 // its id or alias (an unknown id plays the standard cast).
 const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
+
+// ?drag=path: a drag turns the rod and the hand keeps to the demo cast's own
+// path (makePathServo in src/stroke.js). Without it a drag only turns the rod.
+const dragPath = params.get('drag') === 'path';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -985,11 +989,22 @@ addEventListener('keydown', (e) => {
 // full casting arc, low on the water to the back stop.
 const ARC = (108 * Math.PI) / 180;
 let drag = null;
+// The cast whose hand path a ?drag=path drag follows: the demo's, for the line
+// that is out now (to the nearest quarter metre, since shooting changes it).
+let pathCastFor = null, pathCastIs = null;
+function pathCast() {
+  const out = Math.round(lineOutOf(rig) * 4) / 4;
+  if (pathCastFor !== out) {
+    pathCastFor = out;
+    pathCastIs = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut: out }) : standardCast(0, rig.o.hand, { lineOut: out });
+  }
+  return pathCastIs;
+}
 let touchStart = null;
 function beginDrag(e, startX) {
   canvas.setPointerCapture(e.pointerId);
   stroker = null;
-  const sv = makeServo({ ...rig.hand });
+  const sv = dragPath ? makePathServo({ ...rig.hand }, pathCast()) : makeServo({ ...rig.hand });
   sv.st.t = rig.time;
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
   drag = { id: e.pointerId, x0: startX, a0: rig.hand.a, sv };

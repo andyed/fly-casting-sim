@@ -230,6 +230,18 @@ search run of two, its tip path dips 7.5 cm and the forward stroke leads turnove
 A level cast also exists at 7.5 m; at 10.5 m it does not yet. Decision, Andy, asked whether
 the level cast becomes the standard for the live sim: “yes, you can adopt level cast”. It is
 interim: a finer mesh and a rod re-fit will each need a new search.
+2026-12-05 evening: a casting instructor watching the level cast saw “a little bit of a stutter
+step in the rod tip acceleration as it comes up”. Measured: between lift and back cast the butt
+slowed from 131 to 31 deg/s, then jumped. Andy, asked whether to fix it: “Yes, fix it”. The
+pickup is built as one motion (pickupTurn in src/caster.js: the back stroke carries the lift's
+final rate until its own curve overtakes it) and the strokes were re-searched with the forward
+stroke at 9 m held. cast-5-level is the standard from 5.25 to 10.5 m (nine presets),
+cast-6-high-back above; cast-4-level is superseded. At 9 m, worst of fifteen: no rotation dip,
+tail 3.7 cm (was 8.8), tip 21.5 to 23.3 m/s at rod-straight, clearance 1.03 m. The tip path's
+wiggle through the pickup is 5.7 deg on the plain stroke (was 13.7) and up to 14.7 on others;
+whether the hump he saw is gone is for his eye. With this cast the constant-speed haul loses
+0.05 m on average and the building haul gains 0.24 m (10 of 15); letting go at the stop is
+about even. Landed on main at 008bfc2 with essay, reference page, faults and clips refreshed.
 """
 done_when = [
   { id = "clean", text = "At 9 m of line: no crossing of the legs, a tip path straight to within a few cm, a loop under about 1 m and layout of at least 0.9, holding across the stroke family." },

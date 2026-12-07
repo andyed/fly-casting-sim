@@ -4,13 +4,22 @@ A side-view simulation of a fly cast: a bending 9 ft rod, a weight-forward 5-wei
 
 It runs in the browser on a 2D canvas, with no dependencies and no build step.
 
-**Read the essay: [The Loop Acts Like a Wave](https://mindbendingpixels.com/fly-casting/essay/)** · **[Cast it in your browser](https://mindbendingpixels.com/fly-casting/)**
+## ▶ [Cast it in your browser at mindbendingpixels.com/fly-casting](https://mindbendingpixels.com/fly-casting/)
+
+[![The simulator mid forward cast: the caster, the rod bent under load and the loop unrolling to the right; below it the tension strip, peak speeds and a film strip of the cast's key moments](media/sim.jpg)](https://mindbendingpixels.com/fly-casting/)
+
+**[Design a stroke](https://mindbendingpixels.com/fly-casting/design)**: draw the hand's path, shape the arm's speed and the wrist's rotation with handles, or start from a menu of casts and casting faults, then cast it and see where the fly lands.
+
+[![The stroke designer: the cast above, and below it the hand path plotted to scale with the rod drawn along it, Bezier handles, the wrist marker and the stop angle, beside a form of the stroke's numbers](media/designer.jpg)](https://mindbendingpixels.com/fly-casting/design)
+
+**Read the essay: [The Loop Acts Like a Wave](https://mindbendingpixels.com/fly-casting/essay/)**
 
 [![The same rod and line model in a 3D river: an overhead cast, a shoal bass that takes the fly and jumps twice, then the bass landed and released](media/river-scene.gif)](media/river-scene.mp4)
 
 The same rod and line, in 3D: a scripted scene on a model of Georgia's Flint River at Flat Shoals. The rod, line, fly and fight run on this sim's model; the caster, the fish and the river bed are posed or generated. [As video, 720p](media/river-scene.mp4).
 
 - **The sim** (`index.html`): cast with a drag or the arrow keys, strip and shoot line, or watch the standard cast.
+- **The stroke designer** (`design.html`): the forward stroke as three plots, the hand's path, the arm's speed and the rod's rotation, each editable by drag, handle or number, with a menu of casts and faults to start from. The stroke is kept in the address, so a designed cast can be shared as a link.
 - **The essay** (`essay/`): *The Loop Acts Like a Wave*, five results from the model with live figures, each marked as physics or as a choice we made. Its figures run the same code as the sim.
 - **The model notes** (`docs/models.md`): the published models it draws on, the standard cast, a table of parameters marked measured, derived or guessed, a comparison with published timing, and a list of what the model gets wrong.
 - **The cast versions** (`casts/`): every cast the model ships, each with a strobe figure and a record of its measures; `src/casts.js` is the registry.

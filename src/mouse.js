@@ -27,7 +27,7 @@
 //
 // The back cast stays on the Back key (or ←).
 import { shape } from './stroke.js?v=24f1ab3274';
-import { forwardPath } from './design.js?v=cae61a0076';
+import { forwardPath } from './design.js?v=1ca5ac4367';
 
 const deg = (d) => (d * Math.PI) / 180;
 

@@ -1,8 +1,11 @@
 // Stroke designer (design.html): the forward stroke as two curves on one
 // clock, the hand's speed along its path (the arm) and the rod's rotation
 // speed (the wrist), drawn by dragging their points and cast in the engine.
+// The hand's path is drawn too: a drag on its plot is the path's shape, and
+// its length and speed set the hand's travel. The stroke's sizes can also be
+// typed into the readout.
 import "./header.js?v=b3c52c45a5";
-import { strokeCurve, parseStroke, parseTravel, formatStroke, formatTravel, DESIGN_LIMITS } from "../src/design.js?v=cae61a0076";
+import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, formatPath, fromDrag, drawnPath, DESIGN_LIMITS } from "../src/design.js?v=1ca5ac4367";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (name, attrs = {}, parent = null) => {
@@ -23,7 +26,7 @@ engineURL.search = "?tension=0&film=0&slow=0";
 let engine = null; // the engine's probe (window.__cast), once it has loaded
 let own = null; // the standard cast's own forward stroke: { rot, hand } points
 const query = new URLSearchParams(location.search);
-const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")) };
+const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")), path: parsePath(query.get("path")) };
 const plots = {};
 
 frame.addEventListener("load", () => {
@@ -44,6 +47,7 @@ frame.addEventListener("load", () => {
     key: "hand", yMax: DESIGN_LIMITS.mps, yStep: 1, unit: "m/s", round: (v) => Math.round(v * 100) / 100,
     samples: o.travel.samples, label: "Hand speed through the forward stroke", says: (v) => `${v} metres a second`,
   });
+  pathPlot = makePathPlot(get("hand-path"), o.path);
   plots.rot = makePlot(get("curve"), {
     key: "rot", yMax: DESIGN_LIMITS.dps, yStep: 200, unit: "°/s", round: Math.round, start: true,
     samples: o.samples, label: "Rod rotation speed through the forward stroke", says: (v) => `${v} degrees a second`,
@@ -64,10 +68,14 @@ frame.addEventListener("load", () => {
   get("standard").onclick = () => {
     state.rot = copy(own.rot);
     state.hand = copy(own.hand);
+    state.path = null;
+    drawnNote = "";
     plots.rot.build();
     plots.hand.build();
+    pathPlot.build();
     changed(true);
   };
+  form();
   setInterval(readResult, 150);
   document.body.dataset.ready = "true";
 });
@@ -76,7 +84,10 @@ frame.src = engineURL.href;
 const send = () => {
   engine.stroke = state.rot;
   engine.travel = state.hand;
+  engine.path = state.path;
 };
+let pathPlot = null;
+let drawnNote = "";
 
 // ---- the cast's result ----------------------------------------------------------
 let before = null;
@@ -102,11 +113,12 @@ function changed(settled) {
   readout();
   if (!settled) return;
   const url = new URL(location.href);
-  const std = same(state.rot, own.rot) && same(state.hand, own.hand);
-  for (const k of ["stroke", "travel"]) url.searchParams.delete(k);
+  const std = same(state.rot, own.rot) && same(state.hand, own.hand) && !state.path;
+  for (const k of ["stroke", "travel", "path"]) url.searchParams.delete(k);
   if (!std) {
     url.searchParams.set("stroke", formatStroke(state.rot));
     url.searchParams.set("travel", formatTravel(state.hand));
+    if (state.path) url.searchParams.set("path", formatPath(state.path));
   }
   history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ","));
 }
@@ -115,14 +127,53 @@ function readout() {
   const r = strokeCurve(state.rot), h = strokeCurve(state.hand);
   const stopDeg = Math.max(own.lowDeg, own.startDeg - r.arc);
   const starts = state.rot[0][1] === 0 ? state.rot[0][0] : 0;
-  get("arc").textContent = `${(own.startDeg - stopDeg).toFixed(0)}°`;
+  // A field being typed in keeps what is typed until it is committed.
+  const put = (id, v) => { const f = get(id); if (document.activeElement !== f) f.value = v; };
+  put("arc", (own.startDeg - stopDeg).toFixed(0));
   get("starts").textContent = `${starts} ms in`;
-  get("takes").textContent = `${Math.round(r.T * 1000) - starts} ms`;
+  put("takes", Math.round(r.T * 1000) - starts);
   get("peak").textContent = `${r.peak.toFixed(0)}°/s`;
-  get("travel").textContent = `${h.arc.toFixed(2)} m`;
-  get("hand-takes").textContent = `${Math.round(h.T * 1000)} ms`;
+  put("travel", h.arc.toFixed(2));
+  put("hand-takes", Math.round(h.T * 1000));
   get("hand-peak").textContent = `${h.peak.toFixed(1)} m/s`;
+  if (get("drawn").textContent !== drawnNote) get("drawn").textContent = drawnNote;
+  if (pathPlot) pathPlot.paint();
   dial(stopDeg);
+}
+
+// ---- the readout as a form ---------------------------------------------------------
+// How far and how long, typed: an amount scales a curve's height (its timing
+// stays), a time moves its stop (its amount stays). A value the curve cannot
+// take (past the plot) is refused and the field shows the curve again.
+function form() {
+  const commit = (id, apply) => {
+    const f = get(id);
+    const go = () => {
+      const v = Number(f.value);
+      if (Number.isFinite(v) && v > 0) apply(v);
+      f.blur();
+      readout();
+    };
+    f.addEventListener("change", go);
+    f.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  };
+  const scaleTo = (key, yMax, round, amount) => {
+    const k = amount / strokeCurve(state[key]).arc;
+    if (!(k > 0) || state[key].some(([, v]) => v * k > yMax)) return;
+    state[key] = state[key].map(([t, v]) => [t, round(v * k)]);
+    plots[key].build();
+    changed(true);
+  };
+  const retime = (key, ms) => {
+    const p = state[key], n = p.length - 1;
+    const s = key === "rot" && p[0][1] === 0 ? p[0][0] : 0;
+    plots[key].moveEnd(n, s + ms);
+    changed(true);
+  };
+  commit("travel", (m) => scaleTo("hand", DESIGN_LIMITS.mps, (v) => Math.round(v * 100) / 100, m));
+  commit("arc", (deg) => scaleTo("rot", DESIGN_LIMITS.dps, Math.round, deg));
+  commit("hand-takes", (ms) => retime("hand", ms));
+  commit("takes", (ms) => retime("rot", ms));
 }
 
 // ---- a curve ----------------------------------------------------------------------
@@ -256,7 +307,100 @@ function makePlot(box, { key, yMax, yStep, unit, round, samples, label, says, st
     if (g && Math.round(box.clientWidth) !== g.W) build();
   }).observe(box);
   build();
-  return { build };
+  return { build, moveEnd };
+}
+
+// ---- the hand's path ----------------------------------------------------------------
+// The hand's path through the forward stroke, drawn to scale (metres, the
+// caster facing right) from where the back cast leaves the hand. A drag
+// anywhere on the plot draws a new path from the hand's start: its shape is
+// the path and its pace, sampled as it is drawn, is the hand's speed.
+function makePathPlot(box, ownPath) {
+  let g = null;
+  const X0 = -0.2, X1 = 1.2; // metres shown either side of the start, forward
+  function build() {
+    const W = Math.max(280, Math.round(box.clientWidth));
+    const m = { l: 56, r: 18, t: 18, b: 30 };
+    const k = (W - m.l - m.r) / (X1 - X0); // px a metre, the same both ways
+    // Tall enough for 0.3 m above and below the start where the width allows.
+    const H = Math.round(Math.min(380, Math.max(230, m.t + m.b + 0.6 * k)));
+    const yHalf = (H - m.t - m.b) / 2 / k;
+    const sx = (x) => m.l + (x - X0) * k;
+    const sy = (y) => m.t + (yHalf - y) * k;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "The hand's path through the forward stroke, to scale" });
+    const step = W < 520 ? 0.4 : 0.2;
+    for (let x = Math.ceil(X0 / step) * step; x <= X1 + 1e-9; x += step) {
+      el("line", { class: "grid", x1: sx(x), x2: sx(x), y1: sy(yHalf), y2: sy(-yHalf) }, svg);
+      el("text", { x: sx(x), y: H - m.b + 20, "text-anchor": "middle" }, svg).textContent = x.toFixed(1);
+    }
+    for (let y = -Math.floor(yHalf / step) * step; y <= yHalf + 1e-9; y += step) {
+      el("line", { class: "grid", x1: sx(X0), x2: sx(X1), y1: sy(y), y2: sy(y) }, svg);
+      el("text", { x: m.l - 8, y: sy(y) + 5, "text-anchor": "end" }, svg).textContent = y.toFixed(1);
+    }
+    el("text", { x: sx(X1), y: m.t + 14, "text-anchor": "end" }, svg).textContent = "m";
+    el("path", { class: "ghost", d: "M" + ownPath.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join("L") }, svg);
+    const line = el("path", { class: "line" }, svg);
+    const stop = el("circle", { class: "end", r: 6 }, svg);
+    el("circle", { class: "start", cx: sx(0), cy: sy(0), r: 7 }, svg);
+    svg.addEventListener("pointerdown", draw);
+    box.replaceChildren(svg);
+    g = { W, k, sx, sy, svg, line, stop };
+    paint();
+  }
+  // The route the hand takes: the drawn path, cut short or carried on in its
+  // last direction to the distance the hand-speed curve covers.
+  function paint(live = null) {
+    if (!g) return;
+    let p = live;
+    if (!p) {
+      const { along, total } = drawnPath({ x: 0, y: 0 }, state.path ?? ownPath);
+      const d = state.hand ? strokeCurve(state.hand).arc : total;
+      p = Array.from({ length: 97 }, (_, i) => { const q = along((d * i) / 96); return [q.x, q.y]; });
+    }
+    g.line.setAttribute("d", "M" + p.map(([x, y]) => `${g.sx(x).toFixed(1)},${g.sy(y).toFixed(1)}`).join("L"));
+    g.line.classList.toggle("own", !live && !state.path);
+    const [ex, ey] = p[p.length - 1];
+    g.stop.setAttribute("cx", g.sx(ex).toFixed(1));
+    g.stop.setAttribute("cy", g.sy(ey).toFixed(1));
+  }
+  // A drag, sampled at every pointer event the browser delivers (coalesced
+  // ones included), as [[s, forward m, up m], ...] from where it began.
+  function draw(e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    g.svg.setPointerCapture(e.pointerId);
+    const r = g.svg.getBoundingClientRect(), px = g.W / r.width; // CSS px to viewBox px
+    const o = { x: e.clientX, y: e.clientY };
+    const samples = [[e.timeStamp / 1000, 0, 0]];
+    const add = (ev) => samples.push([ev.timeStamp / 1000, ((ev.clientX - o.x) * px) / g.k, (-(ev.clientY - o.y) * px) / g.k]);
+    const onMove = (ev) => {
+      for (const c of ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]) add(c);
+      paint(samples.map(([, x, y]) => [x, y]));
+    };
+    const done = (ev) => {
+      g.svg.removeEventListener("pointermove", onMove);
+      g.svg.removeEventListener("pointerup", done);
+      g.svg.removeEventListener("pointercancel", done);
+      if (ev.type === "pointerup") add(ev);
+      const d = fromDrag(samples, Math.round(strokeCurve(own.hand).T * 1000));
+      if (d) {
+        state.path = d.path;
+        state.hand = d.travel;
+        drawnNote = `Drawn: ${d.length.toFixed(2)} m in ${d.squeezed ? "over 600 ms, timed as the standard stroke" : `${d.ms} ms`}`;
+        plots.hand.build();
+        changed(true);
+      }
+      paint();
+    };
+    g.svg.addEventListener("pointermove", onMove);
+    g.svg.addEventListener("pointerup", done);
+    g.svg.addEventListener("pointercancel", done);
+  }
+  new ResizeObserver(() => {
+    if (g && Math.round(box.clientWidth) !== g.W) build();
+  }).observe(box);
+  build();
+  return { build, paint };
 }
 
 // The rod at the start of the stroke and at its stop, the caster facing right.

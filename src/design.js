@@ -15,7 +15,8 @@
 const RAD = Math.PI / 180;
 
 // `mps` is the hand's speed limit on the second curve, the hand's travel.
-export const DESIGN_LIMITS = { ms: 600, dps: 800, mps: 5, gap: 15, points: 8 };
+// `reach` (m) and `pathPoints` bound a drawn hand path (?path=).
+export const DESIGN_LIMITS = { ms: 600, dps: 800, mps: 5, gap: 15, points: 8, reach: 1.5, pathPoints: 16 };
 
 // "110:30,185:160,..." to [[ms, dps], ...], or null if it is not a stroke.
 export const parseStroke = (str) => parsePoints(str, DESIGN_LIMITS.dps);
@@ -160,8 +161,13 @@ export function fitTravel(cast) {
 // own timing. A hand sent past the end of the path keeps its last direction.
 // The stroke ends when the later of the two curves does. Without `travel` the
 // hand is read off the cast's path by rod angle.
-export function designedCast(cast, pts, travel = null) {
-  if (travel) return twoCurveCast(cast, pts, travel);
+//
+// With `path` (offsets in metres from where the hand starts the stroke, as
+// parsePath reads them) the hand moves along that drawn path instead of the
+// cast's own; a path with no `travel` is timed by the cast's own hand speed.
+export function designedCast(cast, pts, travel = null, path = null) {
+  if (path && !travel) travel = fitTravel(cast);
+  if (travel) return twoCurveCast(cast, pts, travel, path);
   const c = strokeCurve(pts);
   const { fwdStart, fwd } = cast.stops;
   // The hand by rod angle, from the cast's forward stroke and follow-through.
@@ -224,10 +230,10 @@ export function forwardPath(cast) {
   return { along, total };
 }
 
-function twoCurveCast(cast, pts, travel) {
+function twoCurveCast(cast, pts, travel, path = null) {
   const c = strokeCurve(pts), h = strokeCurve(travel);
   const { fwdStart, fwd } = cast.stops;
-  const { along, total } = forwardPath(cast);
+  const { along, total } = path ? drawnPath(cast.at(fwdStart), path) : forwardPath(cast);
   const a0 = cast.at(fwdStart).a, castStop = cast.at(fwd);
   const low = cast.at(cast.end).a;
   const aStop = Math.max(low, a0 - c.arc * RAD);
@@ -249,4 +255,103 @@ function twoCurveCast(cast, pts, travel) {
     design: { arcDeg: (a0 - aStop) / RAD, startDeg: a0 / RAD, stopDeg: aStop / RAD, lowDeg: low / RAD, seconds: T, peak: c.peak, peakAt: c.peakAt,
       handTravel: h.arc, handPeak: h.peak, handPeakAt: h.peakAt, pathLength: total },
   };
+}
+
+
+// ---- a drawn hand path ---------------------------------------------------------
+// ?path=0:0,8:9,... : the hand's path through the forward stroke as offsets in
+// centimetres (forward, up) from where it starts, the first always 0:0.
+export function parsePath(str) {
+  if (typeof str !== 'string' || !str) return null;
+  const pts = str.split(',').map((p) => p.split(':').map(Number));
+  if (pts.length < 2 || pts.length > DESIGN_LIMITS.pathPoints) return null;
+  const lim = DESIGN_LIMITS.reach * 100;
+  for (const p of pts) if (p.length !== 2 || !p.every((v) => Number.isFinite(v) && Math.abs(v) <= lim)) return null;
+  if (pts[0][0] !== 0 || pts[0][1] !== 0) return null;
+  const out = pts.map(([x, y]) => [x / 100, y / 100]);
+  return polyLength(out) > 0.01 ? out : null;
+}
+export const formatPath = (pts) => pts.map(([x, y]) => `${Math.round(x * 100)}:${Math.round(y * 100)}`).join(',');
+const polyLength = (P) => P.reduce((d, p, i) => (i ? d + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0);
+
+// A cast's own forward hand path as offsets [[m, m], ...] from its start.
+export function pathSamples(cast, n = 48) {
+  const { fwdStart, fwd } = cast.stops;
+  const o = cast.at(fwdStart);
+  const out = [];
+  for (let k = 0; k <= n; k++) { const p = cast.at(fwdStart + ((fwd - fwdStart) * k) / n); out.push([p.x - o.x, p.y - o.y]); }
+  return out;
+}
+
+// Offsets from `start` as { along(d), total }, the same shape as forwardPath.
+// Past its end the path goes on in its last segment's direction.
+export function drawnPath(start, rel) {
+  const P = rel.map(([x, y]) => ({ x: start.x + x, y: start.y + y }));
+  const S = [0];
+  for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
+  const N = P.length - 1, total = S[N];
+  let j = N - 1;
+  while (j > 0 && S[N] - S[j] < 1e-6) j--;
+  const span = Math.hypot(P[N].x - P[j].x, P[N].y - P[j].y) || 1;
+  const dir = { x: (P[N].x - P[j].x) / span, y: (P[N].y - P[j].y) / span };
+  const along = (d) => {
+    if (d >= total) return { x: P[N].x + dir.x * (d - total), y: P[N].y + dir.y * (d - total) };
+    if (!(d > 0)) return { ...P[0] };
+    let lo = 0, hi = N;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (S[mid] <= d) lo = mid; else hi = mid; }
+    const u = (d - S[lo]) / (S[hi] - S[lo] || 1);
+    return { x: P[lo].x + (P[hi].x - P[lo].x) * u, y: P[lo].y + (P[hi].y - P[lo].y) * u };
+  };
+  return { along, total };
+}
+
+// A drag recorded as [[s, x m, y m], ...] made into a hand path and a travel
+// curve: the path is the drag's shape (resampled to at most pathPoints points
+// by distance), the travel curve its speed over time, scaled so the hand
+// covers the path's length. A drag slower than the plot's time (`ms`) keeps
+// its speed's shape and takes `fallbackMs`, the standard stroke's time.
+export function fromDrag(samples, fallbackMs = 382) {
+  if (!Array.isArray(samples) || samples.length < 3) return null;
+  const t0 = samples[0][0];
+  const S = [0];
+  for (let k = 1; k < samples.length; k++) S.push(S[k - 1] + Math.hypot(samples[k][1] - samples[k - 1][1], samples[k][2] - samples[k - 1][2]));
+  const total = S[S.length - 1];
+  if (!(total > 0.02)) return null;
+  // Time from first movement to last movement: a pause before or after does not count.
+  let first = 0, last = samples.length - 1;
+  while (first < last && S[first + 1] < 0.002) first++;
+  while (last > first && total - S[last - 1] < 0.002) last--;
+  const ta = samples[first][0], tb = samples[last][0];
+  let T = (tb - ta) * 1000;
+  if (!(T >= 60)) return null;
+  const k = T > DESIGN_LIMITS.ms ? fallbackMs / T : 1;
+  T *= k;
+  // Distance covered against time, then speed at the fitting points.
+  const dAt = (t) => {
+    const ts = ta + t / k / 1000;
+    let i = first;
+    while (i < last && samples[i + 1][0] < ts) i++;
+    if (i >= last) return total;
+    const u = (ts - samples[i][0]) / (samples[i + 1][0] - samples[i][0] || 1);
+    return S[i] + (S[i + 1] - S[i]) * Math.min(1, Math.max(0, u));
+  };
+  const win = Math.max(20, T * 0.08);
+  const speed = (ms) => Math.max(0, (dAt(Math.min(T, ms + win / 2)) - dAt(Math.max(0, ms - win / 2))) / (win / 1000));
+  const fr = [0.15, 0.32, 0.5, 0.66, 0.8, 0.92];
+  let pts = [...fr.map((u) => [Math.round(u * T), speed(u * T)]), [Math.round(T), 0]];
+  const amt = strokeCurve(pts).arc;
+  if (!(amt > 0)) return null;
+  const scale = total / amt;
+  pts = pts.map(([t, v]) => [t, Math.min(DESIGN_LIMITS.mps, Number((v * scale).toFixed(2)))]);
+  // The path: the drag's points, offsets from its first, every so often by distance.
+  const n = DESIGN_LIMITS.pathPoints - 1;
+  const path = [];
+  for (let q = 0, i = 0; q <= n; q++) {
+    const d = (total * q) / n;
+    while (i < S.length - 2 && S[i + 1] < d) i++;
+    const u = (d - S[i]) / (S[i + 1] - S[i] || 1);
+    path.push([samples[i][1] + (samples[i + 1][1] - samples[i][1]) * u - samples[0][1], samples[i][2] + (samples[i + 1][2] - samples[i][2]) * u - samples[0][2]]);
+  }
+  path[0] = [0, 0];
+  return { path: path.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]), travel: pts, length: total, ms: Math.round(T), squeezed: k < 1 };
 }

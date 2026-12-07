@@ -25,10 +25,10 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
 import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
 import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=7d6a4bc03e';
+import { makeMouseCaster, FLICK } from './mouse.js?v=542f0b6fac';
 import { makeWumpDetector, makeVoiceControl } from './voice.js?v=f9d62ef7fc';
 import { startMic } from './mic.js?v=b3e9577a9b';
-import { parseStroke, parseTravel, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=cae61a0076';
+import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=1ca5ac4367';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 
@@ -57,6 +57,9 @@ let design = parseStroke(params.get('stroke'));
 // ?travel=60:1.05,150:2.67,...: with ?stroke, the hand's speed through that
 // stroke on the same clock, so the arm and the wrist are timed apart.
 let designTravel = parseTravel(params.get('travel'));
+// ?path=0:0,8:9,...: with ?stroke, the hand's path through it, drawn on the
+// designer page: offsets in cm (forward, up) from where the hand starts.
+let designPath = parsePath(params.get('path'));
 // The cast in play, for the designer page: the rod tip's top speed since the
 // forward stroke began and where the fly came down, from the caster's feet.
 const castResult = { tip: 0, lands: null, from: Infinity };
@@ -230,7 +233,7 @@ function startDemo() {
   const base = demoEntry
     ? buildCast(demoEntry.id, rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) })
     : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
-  const s = design ? designedCast(base, design, designTravel) : base;
+  const s = design ? designedCast(base, design, designTravel, designPath) : base;
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
   // again 0.2 s later: a short shoot (about 0.9 m at 9 m of line) that still
@@ -1297,6 +1300,8 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   set stroke(pts) { design = pts; },
   get travel() { return designTravel; },
   set travel(pts) { designTravel = pts; },
+  get path() { return designPath; },
+  set path(pts) { designPath = pts; },
   get result() { return castResult; },
   get speed() { return playback; },
   get mouse() { return mcast; },
@@ -1305,7 +1310,7 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
     const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });
     const fit = fitStroke(c);
     const hand = fitTravel(c);
-    return { points: fit, samples: strokeSamples(c), travel: { points: hand, samples: travelSamples(c) }, ...designedCast(c, fit, hand).design };
+    return { points: fit, samples: strokeSamples(c), travel: { points: hand, samples: travelSamples(c) }, path: pathSamples(c), ...designedCast(c, fit, hand).design };
   },
   cast() { setPaused(false); startDemo(); } };
 window.__cast = probe;

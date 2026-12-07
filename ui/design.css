@@ -175,3 +175,41 @@
 .design .record-values dd {
   font-size: 21px;
 }
+
+/* The hand's path: drawn by dragging on the plot. */
+.curve.path svg {
+  cursor: crosshair;
+}
+.curve .line.own {
+  stroke: var(--muted);
+}
+.curve .start {
+  fill: var(--ink);
+}
+.curve .end {
+  fill: #9b4529;
+  stroke: #fbf7ed;
+  stroke-width: 2;
+}
+.design .drawn {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.design .record-values input {
+  width: 6.5ch;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink);
+  background: #fbf7ed;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 2px 6px;
+  min-height: 40px;
+}
+.design .record-values input:focus-visible {
+  outline: 3px solid #b26927;
+  outline-offset: 1px;
+}

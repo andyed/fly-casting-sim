@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { runBuilt } from '../src/caster-run.js';
-import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, DESIGN_LIMITS } from '../src/design.js';
+import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, DESIGN_LIMITS } from '../src/design.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -89,4 +89,36 @@ test('design: with a hand-travel curve, the arm and the wrist are timed apart', 
   assert.ok(Math.hypot(end.x - from.x, end.y - from.y) < 1e-9);
   // The later curve ends the stroke.
   assert.ok(Math.abs(designedCast(cast, rot, hand.map(([t, v]) => [t * 1.2, v])).stops.fwd - (fwdStart + 0.382 * 1.2)) < 2e-3 && fwd > fwdStart);
+});
+
+test('design: a drawn hand path in the address reads back, and a bad one is refused', () => {
+  const p = parsePath('0:0,20:10,40:12,57:0');
+  assert.deepEqual(formatPath(p), '0:0,20:10,40:12,57:0');
+  for (const bad of ['', '0:0', '5:0,20:10', '0:0,0:0', '0:0,200:0', '0:0,a:1', '0:0,1:2:3']) assert.equal(parsePath(bad), null, bad);
+});
+
+test('design: dragging the standard hand path at its pace casts the standard stroke', () => {
+  const { fwdStart, fwd } = cast.stops;
+  const o = cast.at(fwdStart), drag = [];
+  for (let t = 0; t <= fwd - fwdStart + 1e-9; t += 1 / 120) { const p = cast.at(fwdStart + t); drag.push([10 + t, p.x - o.x, p.y - o.y]); }
+  const d = fromDrag(drag);
+  assert.ok(d && !d.squeezed);
+  assert.ok(d.path.length <= DESIGN_LIMITS.pathPoints);
+  const own = pathSamples(cast).at(-1), end = d.path.at(-1);
+  assert.ok(Math.hypot(own[0] - end[0], own[1] - end[1]) < 0.015, 'ends where the path of the cast ends');
+  assert.ok(Math.abs(strokeCurve(d.travel).arc - d.length) < 0.03, 'the hand covers the drawn length');
+  const c = designedCast(cast, fitStroke(cast), d.travel, parsePath(formatPath(d.path)));
+  let worst = 0;
+  for (let t = fwdStart; t <= c.stops.fwd; t += 1 / 480) {
+    const p = c.at(t);
+    let near = Infinity;
+    for (const [x, y] of pathSamples(cast, 200)) near = Math.min(near, Math.hypot(p.x - o.x - x, p.y - o.y - y));
+    worst = Math.max(worst, near);
+  }
+  assert.ok(worst < 0.02, `hand ${worst.toFixed(3)} m off the drawn path`);
+  // Drawn three times slower it keeps its shape of speed at the standard time.
+  const slow = fromDrag(drag.map(([t, x, y]) => [t * 3, x, y]), 382);
+  assert.ok(slow.squeezed && slow.ms === 382);
+  // A tap is not a path.
+  assert.equal(fromDrag([[0, 0, 0], [0.05, 0.001, 0], [0.1, 0.001, 0]]), null);
 });

@@ -256,3 +256,40 @@
   stroke-width: 5px;
   stroke-linejoin: round;
 }
+/* The preset menu sits with the buttons; Reset at the right of each plot's head. */
+.design-actions select {
+  font: 600 16px var(--sans);
+  color: var(--ink);
+  background: #fbf7ed;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  max-width: 100%;
+}
+.design .plate-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  flex: 1;
+}
+.design .plate-head .reset {
+  margin-left: auto;
+  font: 600 16px var(--sans);
+  min-height: 40px;
+}
+@media (max-width: 720px) {
+  /* The title and its Reset share a row; the menu and buttons wrap below. */
+  .design .plate-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .design .plate-head .design-actions {
+    flex-basis: 100%;
+  }
+  .design-actions select {
+    flex-basis: 100%;
+  }
+}

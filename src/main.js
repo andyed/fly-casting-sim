@@ -25,10 +25,10 @@ import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } fro
 import { makeServo, makePathServo, makeArmDrag, makeStroker } from './stroke.js?v=fd913d8f26';
 import { standardCast, standardStart } from './standard.js?v=3c6b338cfa';
 import { castById, buildCast, castStart } from './casts.js?v=7501d72831';
-import { makeMouseCaster, FLICK } from './mouse.js?v=78f979583b';
+import { makeMouseCaster, FLICK } from './mouse.js?v=b1303289f4';
 import { makeWumpDetector, makeVoiceControl, syntheticWhump } from './voice.js?v=0d38f432ce';
 import { startMic } from './mic.js?v=a651cc3e8c';
-import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=0bed4bdf3d';
+import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=5b9d023205';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
 

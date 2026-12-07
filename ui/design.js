@@ -5,7 +5,7 @@
 // its length and speed set the hand's travel. The stroke's sizes can also be
 // typed into the readout.
 import "./header.js?v=b3c52c45a5";
-import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, DESIGN_LIMITS } from "../src/design.js?v=0bed4bdf3d";
+import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from "../src/design.js?v=5b9d023205";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (name, attrs = {}, parent = null) => {
@@ -48,7 +48,7 @@ frame.addEventListener("load", () => {
   w.dispatchEvent(new w.Event("resize"));
   const o = engine.ownStroke();
   // The rotation's first point, at zero, is when the wrist starts.
-  own = { ...o, rot: o.points, hand: o.travel.points };
+  own = { ...o, rot: o.points, hand: o.travel.points, path: o.path };
   if (!state.rot) state.rot = copy(own.rot);
   if (!state.hand) state.hand = copy(own.hand);
   plots.hand = makePlot(get("hand-curve"), {
@@ -73,16 +73,11 @@ frame.addEventListener("load", () => {
   };
   showSpeed();
   get("cast").onclick = cast;
-  get("standard").onclick = () => {
-    state.rot = copy(own.rot);
-    state.hand = copy(own.hand);
-    state.cubic = null;
-    drawnNote = "";
-    plots.rot.build();
-    plots.hand.build();
-    pathPlot.build();
-    changed(true);
-  };
+  presets();
+  const reset = (id, fn) => (get(id).onclick = () => { fn(); rebuild(); changed(true); });
+  reset("reset-path", () => { state.cubic = null; drawnNote = ""; });
+  reset("reset-hand", () => { state.hand = copy(own.hand); });
+  reset("reset-rot", () => { state.rot = copy(own.rot); });
   form();
   setInterval(readResult, 150);
   document.body.dataset.ready = "true";
@@ -95,6 +90,36 @@ const send = () => {
   engine.path = handPath();
 };
 let pathPlot = null;
+const rebuild = () => { plots.rot.build(); plots.hand.build(); pathPlot.build(); };
+
+// ---- strokes to start from -------------------------------------------------------
+// A menu of strokes made from the standard cast's own: casts that work, and
+// faults. Choosing one loads all three of its parts; any edit after that
+// shows as Your stroke.
+let presetShown = false;
+function presets() {
+  const sel = get("preset");
+  const opt = (value, text, parent, extra = {}) => Object.assign(parent.appendChild(document.createElement("option")), { value, textContent: text, ...extra });
+  opt("", "Your stroke", sel, { hidden: true });
+  for (const [group, label] of [["cast", "Casts"], ["fault", "Faults"]]) {
+    const g = sel.appendChild(document.createElement("optgroup"));
+    g.label = label;
+    for (const p of STROKE_PRESETS.filter((q) => q.group === group)) opt(p.id, p.name, g);
+  }
+  sel.value = !query.get("stroke") ? "standard" : "";
+  sel.onchange = () => {
+    const p = STROKE_PRESETS.find((q) => q.id === sel.value);
+    if (!p) return;
+    const s = p.make({ rot: copy(own.rot), hand: copy(own.hand), cubic: fitCubic(own.path) });
+    Object.assign(state, { rot: s.rot, hand: s.hand, cubic: s.cubic });
+    drawnNote = "";
+    rebuild();
+    presetShown = true;
+    changed(true);
+    presetShown = false;
+    sel.value = p.id;
+  };
+}
 let drawnNote = "";
 
 // ---- the cast's result ----------------------------------------------------------
@@ -118,6 +143,10 @@ function readResult() {
 // The engine casts what is drawn; the address carries it once a change is finished.
 function changed(settled) {
   if (engine) send();
+  if (!presetShown && get("preset").options.length) {
+    const std = own && same(state.rot, own.rot) && same(state.hand, own.hand) && !state.cubic;
+    get("preset").value = std ? "standard" : "";
+  }
   readout();
   if (!settled) return;
   const url = new URL(location.href);

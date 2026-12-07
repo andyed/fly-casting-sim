@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { runBuilt } from '../src/caster-run.js';
-import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, parseCubic, formatCubic, cubicPoints, fitCubic, DESIGN_LIMITS } from '../src/design.js';
+import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from '../src/design.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -133,4 +133,18 @@ test('design: a path as one Bezier reads back, and fits the standard path within
   // In the address it is a path the engine casts along.
   const p = parsePath(formatCubic(c));
   assert.ok(p.length > 16 && Math.hypot(p.at(-1)[0] - c[2][0], p.at(-1)[1] - c[2][1]) < 1e-9);
+});
+
+test('design: every preset stroke is a stroke the address can carry and the plots can show', () => {
+  const o = { rot: fitStroke(cast), hand: fitTravel(cast), cubic: fitCubic(pathSamples(cast)) };
+  const ids = new Set();
+  for (const p of STROKE_PRESETS) {
+    assert.ok(!ids.has(p.id) && (p.group === 'cast' || p.group === 'fault'), p.id);
+    ids.add(p.id);
+    const s = p.make(o);
+    assert.deepEqual(parseStroke(formatStroke(s.rot)), s.rot, `${p.id} rotation`);
+    if (p.id !== 'wrist-only') assert.deepEqual(parseTravel(formatTravel(s.hand)), s.hand, `${p.id} travel`);
+    if (s.cubic) assert.deepEqual(parseCubic(formatCubic(s.cubic)), s.cubic, `${p.id} path`);
+  }
+  assert.deepEqual(STROKE_PRESETS[0].make(o), { rot: o.rot, hand: o.hand, cubic: null });
 });

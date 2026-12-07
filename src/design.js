@@ -401,3 +401,36 @@ export function fitCubic(pts) {
   const r = (v) => Math.round(v * 100) / 100;
   return [p1.map(r), p2.map(r), end.map(r)];
 }
+
+// ---- strokes to start from ------------------------------------------------------
+// Each made from the standard cast's own stroke, { rot, hand, cubic } with
+// cubic the Bezier fitted to its own path, so it stays true to the cast
+// whatever the line out. It returns { rot, hand, cubic }, cubic null to keep
+// the cast's own path. A curve run k times as long keeps its amount: times x k,
+// speeds / k.
+// Rotation speeds are whole degrees a second, hand speeds hundredths of a m/s.
+const stretch = (pts, k, dp = 2) => pts.map(([t, v]) => [Math.round(t * k), Number((v / k).toFixed(dp))]);
+const amount = (pts, k, dp = 2) => pts.map(([t, v]) => [t, Number((v * k).toFixed(dp))]);
+// The rotation squeezed into its last `ms` before the stop.
+const lateWrist = (rot, ms) => {
+  const T = rot[rot.length - 1][0], s0 = rot[0][1] === 0 ? rot[0][0] : 0, k = ms / (T - s0);
+  return rot.map(([t, w]) => [Math.round(T - (T - t) * k), Math.round(w / k)]);
+};
+const r2 = (v) => Math.round(v * 100) / 100;
+export const STROKE_PRESETS = [
+  { id: 'standard', group: 'cast', name: 'Standard stroke', make: (o) => ({ rot: o.rot, hand: o.hand, cubic: null }) },
+  { id: 'wrist-only', group: 'cast', name: 'Wrist only, no arm', make: (o) => ({ rot: o.rot, hand: [[100, 0], [o.hand[o.hand.length - 1][0], 0]], cubic: null }) },
+  { id: 'late-wrist', group: 'fault', name: 'Wrist late: tailing loop', make: (o) => ({ rot: lateWrist(o.rot, 150), hand: o.hand, cubic: null }) },
+  { id: 'early-wrist', group: 'fault', name: 'Wrist done early: tails, lands short', make: (o) => ({ rot: stretch(o.rot, 0.7, 0), hand: o.hand, cubic: null }) },
+  { id: 'narrow-arc', group: 'fault', name: 'Narrow arc: tailing loop', make: (o) => ({ rot: amount(o.rot, 0.7, 0), hand: o.hand, cubic: null }) },
+  { id: 'wide-arc', group: 'fault', name: 'Wide arc: open loop', make: (o) => ({ rot: amount(o.rot, 1.3, 0), hand: o.hand, cubic: null }) },
+  { id: 'slow', group: 'fault', name: 'Slow stroke: lands short', make: (o) => ({ rot: stretch(o.rot, 1.5, 0), hand: stretch(o.hand, 1.5), cubic: null }) },
+  { id: 'fast', group: 'fault', name: 'Too much power: tailing loop', make: (o) => ({ rot: stretch(o.rot, 1 / 1.6, 0), hand: stretch(o.hand, 1 / 1.6), cubic: null }) },
+  // The path half as long again, the hand covering it in the same time.
+  { id: 'long', group: 'cast', name: 'Long hand stroke', make: (o) => ({ rot: o.rot, hand: amount(o.hand, 1.5), cubic: o.cubic.map(([x, y]) => [r2(x * 1.5), r2(y * 1.5)]) }) },
+  // The hand straight to where its own path ends, with no arch.
+  { id: 'straight', group: 'cast', name: 'Straight-line hand', make: (o) => {
+    const [ex, ey] = o.cubic[2];
+    return { rot: o.rot, hand: amount(o.hand, Math.hypot(ex, ey) / strokeCurve(o.hand).arc), cubic: [[r2(ex / 3), r2(ey / 3)], [r2((2 * ex) / 3), r2((2 * ey) / 3)], [ex, ey]] };
+  } },
+];

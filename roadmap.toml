@@ -607,6 +607,15 @@ lowered to 12 deg, tip 22.7 m/s, lands 14.4 m; at quarter speed (said 4x slower)
 standard 0.92 s pause after the back stop, 9.6 m. Not tried with a real voice or on Safari/iOS.
 Merged after the wheel changes: in voice mode the snap's time follows the hand's mean speed
 as the wheel's does (loudness sets it), and the halfway auto-snap is off, so the P is the stop.
+A casting instructor, after a couple of decent casts with the drop: “With pencil, I meant to get
+stroke length (stop points) & speed from my hand”; Andy: “so he wants to be able to draw / sculpt
+the movement path”, “a cast designer”, “it could even be a form”. Built on design.html: a Hand path
+plot to scale in metres where a drag (mouse, finger or pen) is the path (?path=, cm offsets from
+the hand's start), its length the hand's travel and its pace the hand-speed curve; a drag over
+600 ms keeps its speed's shape at the standard 382 ms. The readout's hand travel, rod arc and
+both times are typed fields. Node casts with the standard rotation and shoot: the standard path
+dragged at its pace 14.78 m (two-curve standard 14.73); 1.5x slower 12.92; 1.5x long 15.18; 0.6x
+short 14.45; a straight level 0.57 m 14.67. Headless page: a 0.6 m arched drag in 380 ms, 15.1 m.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

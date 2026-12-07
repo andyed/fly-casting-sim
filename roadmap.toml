@@ -622,6 +622,12 @@ its handles shape it, the hand's travel following the path's length. The rod is 
 eighth of the stroke on the same plot; a handle on the last rod's tip sets the stop angle (the arc)
 and a marker on the path sets where the wrist starts (the rotation curve's start bar). A wrist start
 that would push the rotation past 800 deg/s is refused.
+Andy: “probably need reset buttons on each, can you imagine configs you could preload in a
+dropdown?” Built: a Reset per plot and a preset menu (STROKE_PRESETS, made from the cast's own
+stroke). Node, 9 m, shoot: standard 14.73; wrist only 13.14; long hand stroke (path x1.5) 15.23;
+straight-line hand 14.76; wide arc (x1.3) 14.87, loop 2.07 m; narrow arc (x0.7) 12.37, tail
+0.23 m; wrist late (last 150 ms) 13.02, tail 1.79 m; wrist done early (x0.7 time) 11.63; slow
+(x1.5) 10.11; too much power (/1.6) 13.34, tail 1.09 m.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

@@ -616,6 +616,12 @@ the hand's start), its length the hand's travel and its pace the hand-speed curv
 both times are typed fields. Node casts with the standard rotation and shoot: the standard path
 dragged at its pace 14.78 m (two-curve standard 14.73); 1.5x slower 12.92; 1.5x long 15.18; 0.6x
 short 14.45; a straight level 0.57 m 14.67. Headless page: a 0.6 m arched drag in 380 ms, 15.1 m.
+Andy, next: “needs wrist rotation too, and maybe bezier handles?” The path is one cubic Bezier
+(?path=c..., fits the standard path within 2 cm; drawn paths are fitted); its end is the stop and
+its handles shape it, the hand's travel following the path's length. The rod is drawn short every
+eighth of the stroke on the same plot; a handle on the last rod's tip sets the stop angle (the arc)
+and a marker on the path sets where the wrist starts (the rotation curve's start bar). A wrist start
+that would push the rotation past 800 deg/s is refused.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

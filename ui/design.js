@@ -5,7 +5,7 @@
 // its length and speed set the hand's travel. The stroke's sizes can also be
 // typed into the readout.
 import "./header.js?v=b3c52c45a5";
-import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, formatPath, fromDrag, drawnPath, DESIGN_LIMITS } from "../src/design.js?v=1ca5ac4367";
+import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, DESIGN_LIMITS } from "../src/design.js?v=0bed4bdf3d";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (name, attrs = {}, parent = null) => {
@@ -26,7 +26,15 @@ engineURL.search = "?tension=0&film=0&slow=0";
 let engine = null; // the engine's probe (window.__cast), once it has loaded
 let own = null; // the standard cast's own forward stroke: { rot, hand } points
 const query = new URLSearchParams(location.search);
-const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")), path: parsePath(query.get("path")) };
+// The hand's path is one cubic Bezier (state.cubic, null for the standard
+// cast's own path); a path of points in the address is fitted with one.
+const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")), cubic: null };
+{
+  const q = query.get("path");
+  const poly = !parseCubic(q) && parsePath(q);
+  state.cubic = parseCubic(q) || (poly ? fitCubic(poly) : null);
+}
+const handPath = () => (state.cubic ? cubicPoints(state.cubic) : null);
 const plots = {};
 
 frame.addEventListener("load", () => {
@@ -68,7 +76,7 @@ frame.addEventListener("load", () => {
   get("standard").onclick = () => {
     state.rot = copy(own.rot);
     state.hand = copy(own.hand);
-    state.path = null;
+    state.cubic = null;
     drawnNote = "";
     plots.rot.build();
     plots.hand.build();
@@ -84,7 +92,7 @@ frame.src = engineURL.href;
 const send = () => {
   engine.stroke = state.rot;
   engine.travel = state.hand;
-  engine.path = state.path;
+  engine.path = handPath();
 };
 let pathPlot = null;
 let drawnNote = "";
@@ -113,12 +121,12 @@ function changed(settled) {
   readout();
   if (!settled) return;
   const url = new URL(location.href);
-  const std = same(state.rot, own.rot) && same(state.hand, own.hand) && !state.path;
+  const std = same(state.rot, own.rot) && same(state.hand, own.hand) && !state.cubic;
   for (const k of ["stroke", "travel", "path"]) url.searchParams.delete(k);
   if (!std) {
     url.searchParams.set("stroke", formatStroke(state.rot));
     url.searchParams.set("travel", formatTravel(state.hand));
-    if (state.path) url.searchParams.set("path", formatPath(state.path));
+    if (state.cubic) url.searchParams.set("path", formatCubic(state.cubic));
   }
   history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ","));
 }
@@ -141,6 +149,19 @@ function readout() {
   dial(stopDeg);
 }
 
+// A curve's amount (the hand's distance, the rod's arc) set by scaling its
+// height, its timing kept; refused, returning false, past the plot's top.
+const LIMIT = { hand: [DESIGN_LIMITS.mps, (v) => Math.round(v * 100) / 100], rot: [DESIGN_LIMITS.dps, Math.round] };
+function scaleTo(key, amount, settled = true) {
+  const [yMax, round] = LIMIT[key];
+  const k = amount / strokeCurve(state[key]).arc;
+  if (!(k > 0) || state[key].some(([, v]) => v * k > yMax)) return false;
+  state[key] = state[key].map(([t, v]) => [t, round(v * k)]);
+  plots[key].paint();
+  changed(settled);
+  return true;
+}
+
 // ---- the readout as a form ---------------------------------------------------------
 // How far and how long, typed: an amount scales a curve's height (its timing
 // stays), a time moves its stop (its amount stays). A value the curve cannot
@@ -157,21 +178,14 @@ function form() {
     f.addEventListener("change", go);
     f.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   };
-  const scaleTo = (key, yMax, round, amount) => {
-    const k = amount / strokeCurve(state[key]).arc;
-    if (!(k > 0) || state[key].some(([, v]) => v * k > yMax)) return;
-    state[key] = state[key].map(([t, v]) => [t, round(v * k)]);
-    plots[key].build();
-    changed(true);
-  };
   const retime = (key, ms) => {
     const p = state[key], n = p.length - 1;
     const s = key === "rot" && p[0][1] === 0 ? p[0][0] : 0;
     plots[key].moveEnd(n, s + ms);
     changed(true);
   };
-  commit("travel", (m) => scaleTo("hand", DESIGN_LIMITS.mps, (v) => Math.round(v * 100) / 100, m));
-  commit("arc", (deg) => scaleTo("rot", DESIGN_LIMITS.dps, Math.round, deg));
+  commit("travel", (m) => scaleTo("hand", m));
+  commit("arc", (deg) => scaleTo("rot", deg));
   commit("hand-takes", (ms) => retime("hand", ms));
   commit("takes", (ms) => retime("rot", ms));
 }
@@ -307,72 +321,218 @@ function makePlot(box, { key, yMax, yStep, unit, round, samples, label, says, st
     if (g && Math.round(box.clientWidth) !== g.W) build();
   }).observe(box);
   build();
-  return { build, moveEnd };
+  return { build, moveEnd, paint: () => g && paint() };
 }
 
-// ---- the hand's path ----------------------------------------------------------------
-// The hand's path through the forward stroke, drawn to scale (metres, the
-// caster facing right) from where the back cast leaves the hand. A drag
-// anywhere on the plot draws a new path from the hand's start: its shape is
-// the path and its pace, sampled as it is drawn, is the hand's speed.
+// ---- the hand's path and the wrist ----------------------------------------------
+// The forward stroke in space, to scale in metres, the caster facing right,
+// from where the back cast leaves the hand (the black dot). The hand's path is
+// one cubic Bezier: its end is the stop and its two handles shape it. A drag
+// anywhere else draws a new path, fitted with one, and the drag's pace is the
+// hand's speed. The rod is drawn short at its angle every eighth of the
+// stroke, so the wrist's turn shows where it happens along the path: the
+// handle on the last rod's tip sets the angle it stops at (the arc), and the
+// marker on the path is where the wrist starts to turn.
+const ROD = 0.2; // metres: the rod drawn short
+const RAD = Math.PI / 180;
+const r2 = (v) => Math.round(v * 100) / 100;
+const pathLength = (c) => drawnPath({ x: 0, y: 0 }, cubicPoints(c)).total;
 function makePathPlot(box, ownPath) {
   let g = null;
-  const X0 = -0.2, X1 = 1.2; // metres shown either side of the start, forward
+  const ownCubic = fitCubic(ownPath);
+  const cubic = () => state.cubic ?? ownCubic;
+
+  // Where the hand and the rod are through the stroke, from the two curves.
+  function motion() {
+    const c = strokeCurve(state.rot), h = strokeCurve(state.hand);
+    const { along } = drawnPath({ x: 0, y: 0 }, cubicPoints(cubic()));
+    const T = Math.max(c.T, h.T);
+    const pos = (t) => along(h.swept(t));
+    const ang = (t) => Math.max(own.lowDeg, own.startDeg - c.swept(t));
+    const wristAt = state.rot[0][1] === 0 ? state.rot[0][0] / 1000 : 0;
+    return { h, along, T, pos, ang, wristAt };
+  }
+
   function build() {
     const W = Math.max(280, Math.round(box.clientWidth));
     const m = { l: 56, r: 18, t: 18, b: 30 };
-    const k = (W - m.l - m.r) / (X1 - X0); // px a metre, the same both ways
-    // Tall enough for 0.3 m above and below the start where the width allows.
-    const H = Math.round(Math.min(380, Math.max(230, m.t + m.b + 0.6 * k)));
-    const yHalf = (H - m.t - m.b) / 2 / k;
+    const Y0 = -0.2, Y1 = 0.45, X0 = -0.3;
+    const k = Math.min((W - m.l - m.r) / 1.3, (420 - m.t - m.b) / (Y1 - Y0)); // px a metre, both ways
+    const H = Math.round(m.t + m.b + (Y1 - Y0) * k);
+    const X1 = X0 + (W - m.l - m.r) / k;
     const sx = (x) => m.l + (x - X0) * k;
-    const sy = (y) => m.t + (yHalf - y) * k;
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "The hand's path through the forward stroke, to scale" });
-    const step = W < 520 ? 0.4 : 0.2;
-    for (let x = Math.ceil(X0 / step) * step; x <= X1 + 1e-9; x += step) {
-      el("line", { class: "grid", x1: sx(x), x2: sx(x), y1: sy(yHalf), y2: sy(-yHalf) }, svg);
-      el("text", { x: sx(x), y: H - m.b + 20, "text-anchor": "middle" }, svg).textContent = x.toFixed(1);
+    const sy = (y) => m.t + (Y1 - y) * k;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "The hand's path and the rod's angle through the forward stroke, to scale" });
+    for (let x = Math.ceil(X0 / 0.2) * 0.2; x <= X1 + 1e-9; x += 0.2) {
+      el("line", { class: "grid", x1: sx(x), x2: sx(x), y1: sy(Y1), y2: sy(Y0) }, svg);
+      if (x < X1 - 0.05) el("text", { x: sx(x), y: H - m.b + 20, "text-anchor": "middle" }, svg).textContent = (Math.abs(x) < 1e-9 ? 0 : x).toFixed(1);
     }
-    for (let y = -Math.floor(yHalf / step) * step; y <= yHalf + 1e-9; y += step) {
+    for (let y = Math.ceil(Y0 / 0.2) * 0.2; y <= Y1 + 1e-9; y += 0.2) {
       el("line", { class: "grid", x1: sx(X0), x2: sx(X1), y1: sy(y), y2: sy(y) }, svg);
-      el("text", { x: m.l - 8, y: sy(y) + 5, "text-anchor": "end" }, svg).textContent = y.toFixed(1);
+      el("text", { x: m.l - 8, y: sy(y) + 5, "text-anchor": "end" }, svg).textContent = (Math.abs(y) < 1e-9 ? 0 : y).toFixed(1);
     }
-    el("text", { x: sx(X1), y: m.t + 14, "text-anchor": "end" }, svg).textContent = "m";
+    el("text", { x: sx(X1) - 4, y: m.t + 14, "text-anchor": "end" }, svg).textContent = "m";
     el("path", { class: "ghost", d: "M" + ownPath.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join("L") }, svg);
+    const rods = el("g", { class: "rods" }, svg);
     const line = el("path", { class: "line" }, svg);
-    const stop = el("circle", { class: "end", r: 6 }, svg);
+    const arms = el("path", { class: "arm" }, svg);
     el("circle", { class: "start", cx: sx(0), cy: sy(0), r: 7 }, svg);
+    const angle = el("text", { class: "angle" }, svg);
+    const wristText = el("text", { class: "angle" }, svg);
+    wristText.textContent = "wrist";
     svg.addEventListener("pointerdown", draw);
     box.replaceChildren(svg);
-    g = { W, k, sx, sy, svg, line, stop };
+    // Pointer position in metres.
+    const toM = (ev) => {
+      const r = svg.getBoundingClientRect(), px = W / r.width;
+      return [X0 + ((ev.clientX - r.left) * px - m.l) / k, Y1 - ((ev.clientY - r.top) * px - m.t) / k];
+    };
+    g = { W, k, sx, sy, svg, line, arms, rods, angle, wristText, toM };
+    g.p1 = handle("ctrl", "Path handle 1", (x, y) => setCtrl(0, x, y), (dx, dy) => setCtrl(0, cubic()[0][0] + dx, cubic()[0][1] + dy));
+    g.p2 = handle("ctrl", "Path handle 2", (x, y) => setCtrl(1, x, y), (dx, dy) => setCtrl(1, cubic()[1][0] + dx, cubic()[1][1] + dy));
+    g.p3 = handle("stop", "The hand's stop", (x, y) => setCtrl(2, x, y), (dx, dy) => setCtrl(2, cubic()[2][0] + dx, cubic()[2][1] + dy));
+    g.tip = handle("tip", "The rod's stop angle", (x, y) => setStopAngle(x, y), (dx, dy) => setStopDeg(stopDeg() + (dx || dy) * 100));
+    g.wrist = handle("wrist", "Where the wrist starts to turn", (x, y) => setWrist(x, y), (dx, dy) => setWristMs(motion().wristAt * 1000 + (dx || dy) * 500));
     paint();
   }
-  // The route the hand takes: the drawn path, cut short or carried on in its
-  // last direction to the distance the hand-speed curve covers.
+
+  // A handle: dragged by pointer (metres) or nudged by arrow keys (1 cm a press).
+  function handle(cls, label, drag, nudge) {
+    const h = el("g", { class: `handle ${cls}`, tabindex: 0, role: "button", "aria-label": label }, g.svg);
+    el("circle", { class: "hit", r: 22 }, h);
+    el("circle", { class: "ring", r: 14 }, h);
+    el("circle", { class: "dot", r: cls === "ctrl" ? 7 : 8 }, h);
+    h.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      h.focus();
+      h.setPointerCapture(e.pointerId);
+      h.classList.add("dragging");
+      const onMove = (ev) => drag(...g.toM(ev));
+      const done = () => {
+        h.classList.remove("dragging");
+        h.removeEventListener("pointermove", onMove);
+        h.removeEventListener("pointerup", done);
+        h.removeEventListener("pointercancel", done);
+        settle();
+      };
+      h.addEventListener("pointermove", onMove);
+      h.addEventListener("pointerup", done);
+      h.addEventListener("pointercancel", done);
+    });
+    h.addEventListener("keydown", (e) => {
+      const st = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, 0.01], ArrowDown: [0, -0.01] }[e.key];
+      if (!st) return;
+      e.preventDefault();
+      nudge(...st);
+    });
+    h.addEventListener("keyup", settle);
+    return h;
+  }
+  function settle() {
+    plots.hand.build();
+    plots.rot.build();
+    changed(true);
+    paint();
+  }
+
+  // A path point moved: the hand still covers the whole path, so its travel
+  // scales to the path's new length (the timing is kept).
+  function setCtrl(i, x, y) {
+    const lim = DESIGN_LIMITS.reach;
+    const c = cubic().map((p) => [...p]);
+    c[i] = [r2(Math.min(lim, Math.max(-lim, x))), r2(Math.min(lim, Math.max(-lim, y)))];
+    if (Math.hypot(c[2][0], c[2][1]) < 0.05) return;
+    state.cubic = c;
+    if (!scaleTo("hand", pathLength(c), false)) changed(false);
+    paint();
+  }
+  const stopDeg = () => Math.max(own.lowDeg, own.startDeg - strokeCurve(state.rot).arc);
+  function setStopDeg(deg) {
+    const d = Math.min(own.startDeg - 5, Math.max(own.lowDeg, deg));
+    scaleTo("rot", own.startDeg - d, false);
+    paint();
+  }
+  function setStopAngle(x, y) {
+    const mo = motion(), p = mo.pos(mo.T);
+    setStopDeg(Math.atan2(y - p.y, x - p.x) / RAD);
+  }
+  // The wrist's start, by where along the path the hand is when it starts.
+  function setWristMs(ms) {
+    const p = state.rot, end = p[p.length - 1][0];
+    if (p[0][1] !== 0 || !(ms < end - 2 * DESIGN_LIMITS.gap)) return;
+    plots.rot.moveEnd(0, ms);
+    paint();
+  }
+  function setWrist(x, y) {
+    const mo = motion();
+    let best = 0, near = Infinity;
+    for (let i = 0; i <= 120; i++) {
+      const t = (mo.T * i) / 120, q = mo.pos(t), dd = Math.hypot(q.x - x, q.y - y);
+      if (dd < near) { near = dd; best = t; }
+    }
+    setWristMs(best * 1000);
+  }
+
   function paint(live = null) {
     if (!g) return;
-    let p = live;
-    if (!p) {
-      const { along, total } = drawnPath({ x: 0, y: 0 }, state.path ?? ownPath);
-      const d = state.hand ? strokeCurve(state.hand).arc : total;
-      p = Array.from({ length: 97 }, (_, i) => { const q = along((d * i) / 96); return [q.x, q.y]; });
+    const { sx, sy } = g;
+    const P = (x, y) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`;
+    const place = (h, x, y) => h.setAttribute("transform", `translate(${sx(x).toFixed(1)},${sy(y).toFixed(1)})`);
+    const c = cubic();
+    if (live) {
+      g.line.setAttribute("d", "M" + live.map(([x, y]) => P(x, y)).join("L"));
+      for (const n of [g.rods, g.arms, g.p1, g.p2, g.p3, g.tip, g.wrist, g.angle, g.wristText]) n.style.visibility = "hidden";
+      return;
     }
-    g.line.setAttribute("d", "M" + p.map(([x, y]) => `${g.sx(x).toFixed(1)},${g.sy(y).toFixed(1)}`).join("L"));
-    g.line.classList.toggle("own", !live && !state.path);
-    const [ex, ey] = p[p.length - 1];
-    g.stop.setAttribute("cx", g.sx(ex).toFixed(1));
-    g.stop.setAttribute("cy", g.sy(ey).toFixed(1));
+    for (const n of [g.rods, g.arms, g.p1, g.p2, g.p3, g.tip, g.wrist, g.angle, g.wristText]) n.style.visibility = "";
+    const mo = motion();
+    // The route the hand takes: the path, cut short or carried on in its last
+    // direction to the distance the hand-speed curve covers.
+    const d = mo.h.arc;
+    g.line.setAttribute("d", "M" + Array.from({ length: 65 }, (_, i) => { const q = mo.along((d * i) / 64); return P(q.x, q.y); }).join("L"));
+    g.line.classList.toggle("own", !state.cubic);
+    g.arms.setAttribute("d", `M${P(0, 0)}L${P(...c[0])}M${P(...c[2])}L${P(...c[1])}`);
+    place(g.p1, ...c[0]);
+    place(g.p2, ...c[1]);
+    place(g.p3, ...c[2]);
+    // The rod every eighth of the stroke.
+    const kids = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = (mo.T * i) / 8, p = mo.pos(t), a = mo.ang(t) * RAD;
+      const n = document.createElementNS(NS, "line");
+      n.setAttribute("class", i === 0 || i === 8 ? "rod key" : "rod");
+      n.setAttribute("x1", sx(p.x).toFixed(1)); n.setAttribute("y1", sy(p.y).toFixed(1));
+      n.setAttribute("x2", sx(p.x + ROD * Math.cos(a)).toFixed(1)); n.setAttribute("y2", sy(p.y + ROD * Math.sin(a)).toFixed(1));
+      kids.push(n);
+    }
+    g.rods.replaceChildren(...kids);
+    const pe = mo.pos(mo.T), ae = mo.ang(mo.T) * RAD;
+    const tx = pe.x + ROD * Math.cos(ae), ty = pe.y + ROD * Math.sin(ae);
+    place(g.tip, tx, ty);
+    g.angle.setAttribute("x", (sx(tx) + 16).toFixed(1));
+    g.angle.setAttribute("y", (sy(ty) + 5).toFixed(1));
+    g.angle.textContent = `${Math.round(mo.ang(mo.T))}°`;
+    const pw = mo.pos(mo.wristAt);
+    place(g.wrist, pw.x, pw.y);
+    // Below and right of the marker, clear of the start dot and the rods.
+    g.wristText.setAttribute("x", (sx(pw.x) + 12).toFixed(1));
+    g.wristText.setAttribute("y", (sy(pw.y) + 30).toFixed(1));
+    g.tip.setAttribute("aria-valuetext", `${Math.round(mo.ang(mo.T))} degrees`);
+    g.wrist.setAttribute("aria-valuetext", `${Math.round(mo.wristAt * 1000)} milliseconds into the stroke`);
   }
-  // A drag, sampled at every pointer event the browser delivers (coalesced
-  // ones included), as [[s, forward m, up m], ...] from where it began.
+
+  // A drag on the plot, sampled at every pointer event the browser delivers
+  // (coalesced ones included), as [[s, forward m, up m], ...] from where it
+  // began: the new path is the Bezier nearest its shape, from the hand's start.
   function draw(e) {
     if (e.button !== 0) return;
     e.preventDefault();
     g.svg.setPointerCapture(e.pointerId);
-    const r = g.svg.getBoundingClientRect(), px = g.W / r.width; // CSS px to viewBox px
-    const o = { x: e.clientX, y: e.clientY };
+    const o = g.toM(e);
     const samples = [[e.timeStamp / 1000, 0, 0]];
-    const add = (ev) => samples.push([ev.timeStamp / 1000, ((ev.clientX - o.x) * px) / g.k, (-(ev.clientY - o.y) * px) / g.k]);
+    const add = (ev) => { const [x, y] = g.toM(ev); samples.push([ev.timeStamp / 1000, x - o[0], y - o[1]]); };
     const onMove = (ev) => {
       for (const c of ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]) add(c);
       paint(samples.map(([, x, y]) => [x, y]));
@@ -384,11 +544,11 @@ function makePathPlot(box, ownPath) {
       if (ev.type === "pointerup") add(ev);
       const d = fromDrag(samples, Math.round(strokeCurve(own.hand).T * 1000));
       if (d) {
-        state.path = d.path;
+        state.cubic = fitCubic(d.path);
         state.hand = d.travel;
+        scaleTo("hand", pathLength(state.cubic), false);
         drawnNote = `Drawn: ${d.length.toFixed(2)} m in ${d.squeezed ? "over 600 ms, timed as the standard stroke" : `${d.ms} ms`}`;
-        plots.hand.build();
-        changed(true);
+        settle();
       }
       paint();
     };

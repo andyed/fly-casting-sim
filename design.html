@@ -5,7 +5,7 @@
   <title>Stroke designer · Fly casting sim</title>
   <meta name="description" content="Draw the forward stroke of a fly cast as a curve of rod rotation speed against time, and cast it." />
   <link rel="stylesheet" href="ui/views.css?v=72aa0e087f" />
-  <link rel="stylesheet" href="ui/design.css?v=4efae17875" />
+  <link rel="stylesheet" href="ui/design.css?v=d089929203" />
   <body class="study design">
     <header data-header></header>
     <main>
@@ -19,7 +19,7 @@
       <div class="study-layout">
         <section class="plate">
           <div class="plate-head">
-            <h2>Hand path</h2>
+            <h2>Hand path <small>and the rod</small></h2>
             <div class="design-actions">
               <button id="standard" type="button">Standard stroke</button
               ><button id="slow" type="button" aria-pressed="false">1× speed</button
@@ -72,10 +72,13 @@
         The pickup, the back cast and the pause are the standard cast's, with 9 m of line. The hand moves along the
         standard cast's path until one is drawn: the drag's shape is the path, its length how far the hand goes, and
         its speed the hand's speed (a drag slower than 600 ms keeps its shape of speed at the standard stroke's time).
+        The path's two open handles shape it and its end is the hand's stop. The rod is drawn short at its angle every
+        eighth of the stroke: the handle on the last rod sets the angle it stops at, and the wrist marker on the path is
+        where it starts to turn.
         The bars at the ends of a curve move the whole of it in time and keep its amount; the
         round points change its shape. The line is let go for a fifth of a second after the stop.
       </p>
     </main>
-    <script type="module" src="./ui/design.js?v=0a599aea58"></script>
+    <script type="module" src="./ui/design.js?v=fae6a4da8d"></script>
   </body>
 </html>

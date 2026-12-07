@@ -261,8 +261,12 @@ function twoCurveCast(cast, pts, travel, path = null) {
 // ---- a drawn hand path ---------------------------------------------------------
 // ?path=0:0,8:9,... : the hand's path through the forward stroke as offsets in
 // centimetres (forward, up) from where it starts, the first always 0:0.
+//
+// Or, starting with c, one cubic Bezier from the hand's start: its two control
+// points and its end, ?path=c18:16,45:20,57:0, sampled into such a path.
 export function parsePath(str) {
   if (typeof str !== 'string' || !str) return null;
+  if (str[0] === 'c') { const c = parseCubic(str); return c && cubicPoints(c); }
   const pts = str.split(',').map((p) => p.split(':').map(Number));
   if (pts.length < 2 || pts.length > DESIGN_LIMITS.pathPoints) return null;
   const lim = DESIGN_LIMITS.reach * 100;
@@ -354,4 +358,46 @@ export function fromDrag(samples, fallbackMs = 382) {
   }
   path[0] = [0, 0];
   return { path: path.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]), travel: pts, length: total, ms: Math.round(T), squeezed: k < 1 };
+}
+
+// ---- the hand's path as one cubic Bezier ------------------------------------------
+// [P1, P2, P3] in metres, P0 being the hand's start (0, 0).
+export function parseCubic(str) {
+  if (typeof str !== 'string' || str[0] !== 'c') return null;
+  const pts = str.slice(1).split(',').map((p) => p.split(':').map(Number));
+  const lim = DESIGN_LIMITS.reach * 100;
+  if (pts.length !== 3 || !pts.every((p) => p.length === 2 && p.every((v) => Number.isFinite(v) && Math.abs(v) <= lim))) return null;
+  const c = pts.map(([x, y]) => [x / 100, y / 100]);
+  return Math.hypot(c[2][0], c[2][1]) > 0.01 ? c : null;
+}
+export const formatCubic = (c) => 'c' + c.map(([x, y]) => `${Math.round(x * 100)}:${Math.round(y * 100)}`).join(',');
+export function cubicAt([p1, p2, p3], u) {
+  const v = 1 - u, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u;
+  return [b1 * p1[0] + b2 * p2[0] + b3 * p3[0], b1 * p1[1] + b2 * p2[1] + b3 * p3[1]];
+}
+export function cubicPoints(c, n = 32) {
+  return Array.from({ length: n + 1 }, (_, i) => cubicAt(c, i / n));
+}
+// The cubic from (0, 0) to the last point of `pts` ([[x, y], ...]) nearest to
+// them all, the points placed on it by their share of the distance along them.
+export function fitCubic(pts) {
+  const n = pts.length - 1, end = pts[n];
+  const S = [0];
+  for (let i = 1; i <= n; i++) S.push(S[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = S[n] || 1;
+  // Least squares for P1 and P2 with the ends held: [a b; b c] [P1; P2] = [r1; r2].
+  let a = 0, b = 0, cc = 0;
+  const r1 = [0, 0], r2 = [0, 0];
+  for (let i = 0; i <= n; i++) {
+    const u = S[i] / L, v = 1 - u;
+    const b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u;
+    a += b1 * b1; b += b1 * b2; cc += b2 * b2;
+    for (let k = 0; k < 2; k++) { const q = pts[i][k] - b3 * end[k]; r1[k] += b1 * q; r2[k] += b2 * q; }
+  }
+  const det = a * cc - b * b;
+  if (!(Math.abs(det) > 1e-12)) return [[end[0] / 3, end[1] / 3], [(2 * end[0]) / 3, (2 * end[1]) / 3], [...end]];
+  const p1 = [0, 1].map((k) => (cc * r1[k] - b * r2[k]) / det);
+  const p2 = [0, 1].map((k) => (a * r2[k] - b * r1[k]) / det);
+  const r = (v) => Math.round(v * 100) / 100;
+  return [p1.map(r), p2.map(r), end.map(r)];
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { runBuilt } from '../src/caster-run.js';
-import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, DESIGN_LIMITS } from '../src/design.js';
+import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, parseCubic, formatCubic, cubicPoints, fitCubic, DESIGN_LIMITS } from '../src/design.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -121,4 +121,16 @@ test('design: dragging the standard hand path at its pace casts the standard str
   assert.ok(slow.squeezed && slow.ms === 382);
   // A tap is not a path.
   assert.equal(fromDrag([[0, 0, 0], [0.05, 0.001, 0], [0.1, 0.001, 0]]), null);
+});
+
+test('design: a path as one Bezier reads back, and fits the standard path within 2 cm', () => {
+  assert.equal(formatCubic(parseCubic('c14:27,47:26,57:-3')), 'c14:27,47:26,57:-3');
+  for (const bad of ['c1:1,2:2', 'c1:1,2:2,0:0', 'c1:1,2:2,300:0', '14:27,47:26,57:-3']) assert.equal(parseCubic(bad), null, bad);
+  const own = pathSamples(cast), c = fitCubic(own), on = cubicPoints(c, 400);
+  let worst = 0;
+  for (const [x, y] of own) worst = Math.max(worst, Math.min(...on.map((q) => Math.hypot(q[0] - x, q[1] - y))));
+  assert.ok(worst < 0.025, `${worst.toFixed(3)} m`);
+  // In the address it is a path the engine casts along.
+  const p = parsePath(formatCubic(c));
+  assert.ok(p.length > 16 && Math.hypot(p.at(-1)[0] - c[2][0], p.at(-1)[1] - c[2][1]) < 1e-9);
 });

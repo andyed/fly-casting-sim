@@ -213,3 +213,46 @@
   outline: 3px solid #b26927;
   outline-offset: 1px;
 }
+.curve .arm {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.curve .rod {
+  stroke: #285450;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.curve .rod.key {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.curve .handle.ctrl .dot {
+  fill: #fbf7ed;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.curve .handle.tip .dot {
+  fill: #285450;
+}
+.curve .handle.wrist .dot {
+  fill: #b26927;
+}
+.curve .handle.wrist:hover .dot,
+.curve .handle.wrist.dragging .dot {
+  fill: #8a4f1a;
+}
+.curve .handle.tip:hover .dot,
+.curve .handle.tip.dragging .dot {
+  fill: #1a3a37;
+}
+.curve .angle {
+  font-weight: 650;
+}
+/* Labels on the path plot sit over rods and grid: a halo of the plot's own
+   ground keeps them at --ink on #f0efe3 (12.2:1). */
+.curve .angle {
+  paint-order: stroke;
+  stroke: #f0efe3;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}

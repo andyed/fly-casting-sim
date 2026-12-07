@@ -47,6 +47,7 @@ const STEPS = [
   ['engine.html', 'src/main.js', './src/main.js'],
   ['ui/casting.js', 'ui/header.js', './header.js'],
   ['ui/casting.js', 'ui/motion-glyphs.js', './motion-glyphs.js'],
+  ['ui/casting.js', 'ui/voice-diag.js', './voice-diag.js'],
   ['ui/study.js', 'ui/header.js', './header.js'],
   ['index.html', 'ui/casting.js', './ui/casting.js'],
   ['index.html', 'ui/views.css', 'ui/views.css'],

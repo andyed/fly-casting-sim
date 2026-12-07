@@ -4,7 +4,7 @@
 // comparison runs over fifteen strokes.
 
 import { makeRig, step, layOut, findLoop, lineOutOf, lineProps, DEFAULTS } from '../src/rodline.js?v=81abe73c75';
-import { standardCast, standardStart } from '../src/standard.js?v=a66ca13d58';
+import { standardCast, standardStart } from '../src/standard.js?v=3c6b338cfa';
 import { drawScene, fitView, rampColor, T_LO, T_HI } from '../src/scene.js?v=afd0df5e1e';
 
 // x0: the standard cast's back cast reaches 12.9 m behind the caster.

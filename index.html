@@ -15,7 +15,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'%3E %3Crect width='64' height='64' rx='12' fill='%230a0a0f'/%3E %3Cdefs%3E%3ClinearGradient id='t' gradientUnits='userSpaceOnUse' x1='48' y1='0' x2='12' y2='0'%3E%3Cstop offset='0' stop-color='%237fd3e3'/%3E%3Cstop offset='1' stop-color='%234f7f8e'/%3E%3C/linearGradient%3E%3C/defs%3E %3Cg fill='none' stroke='%237fd3e3' stroke-width='7' stroke-linecap='butt' stroke-linejoin='round'%3E %3Cpath d='M8,52 C27,52 31,38 48,38' stroke-linecap='round'/%3E %3Cpath d='M48,38 A12.5,12.5 0 0 0 48,13'/%3E %3C/g%3E %3Cpath d='M48,9.5 C36,9.5 26,10.8 15,10.8 A2.2,2.2 0 0 0 15,15.2 C26,15.2 36,16.5 48,16.5 Z' fill='%237fd3e3'/%3E %3Ccircle cx='11' cy='13' r='5' fill='%23e6e4d2'/%3E %3C/svg%3E">
   <link rel="stylesheet" href="ui/views.css?v=72aa0e087f">
-  <link rel="stylesheet" href="ui/casting.css?v=9b6881b947">
+  <link rel="stylesheet" href="ui/casting.css?v=73abde9c65">
 </head>
 <body class="instrument casting-page">
   <header data-header></header>
@@ -29,7 +29,7 @@
             <h2>Cast with</h2>
             <nav class="modes" id="modes" aria-label="Control mode"></nav>
           </aside>
-        </details></div>
+        </details><button id="voice-scope-toggle" type="button" class="scope-btn" aria-controls="voice-diag" aria-pressed="false" hidden>Audio scope</button></div>
       <div class="transport">
         <div class="playback" id="playback" role="group" aria-label="Playback"></div>
         <details class="display-picker stats-picker">
@@ -47,6 +47,7 @@
     </div>
     <div class="cast-water">
       <div class="stage"><iframe title="Interactive fly cast" id="engine" allow="microphone"></iframe></div>
+      <section id="voice-diag" class="voice-diag" aria-label="Voice audio diagnostic" hidden></section>
       <section id="meters" aria-label="Cast velocity"></section>
     </div>
   </section>
@@ -55,6 +56,6 @@
       <a class="study-link" href="study.html">Study this cast →</a></div><div id="film-slot"></div>
   </section>
   </main>
-  <script type="module" src="./ui/casting.js?v=7a253ec68d"></script>
+  <script type="module" src="./ui/casting.js?v=39b82c3653"></script>
 </body>
 </html>

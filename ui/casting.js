@@ -1,5 +1,6 @@
 import "./header.js?v=b3c52c45a5";
 import { motionGlyph } from "./motion-glyphs.js?v=1dabe53d02";
+import { mountVoiceDiag } from "./voice-diag.js?v=67076768a0";
 
 const pickers = [...document.querySelectorAll(".display-picker")];
 const picker = document.querySelector(".stats-picker");
@@ -36,19 +37,29 @@ document.addEventListener(
 // Control modes: each is an address option the engine reads when it loads,
 // so choosing one reloads the page with it, keeping the other options.
 const MODES = [
-  ["keys", "Keys and drag", null],
+  ["keys", "Keys & arm-wrist drag", null],
+  ["stops", "Drag with 10/2 stops", ["drag", "stops"]],
   ["click", "Scroll wheel, click to snap", ["mouse", "click"]],
   ["move", "Scroll wheel, move right to snap", ["mouse", "move"]],
-  ["voice", "Voice", ["voice", "1"]],
+  ["voice", "Voice (whump / oomph)", ["voice", "1"]],
 ];
 {
   const here = new URLSearchParams(location.search);
-  const current = here.get("voice") === "1" ? "voice" : ["click", "move"].includes(here.get("mouse")) ? here.get("mouse") : "keys";
+  const current =
+    here.get("voice") === "1"
+      ? "voice"
+      : ["click", "move"].includes(here.get("mouse"))
+      ? here.get("mouse")
+      : here.get("drag") === "stops"
+      ? "stops"
+      : "keys";
   const nav = document.getElementById("modes");
   for (const [id, label, param] of MODES) {
     const q = new URLSearchParams(location.search);
     q.delete("mouse");
     q.delete("voice");
+    q.delete("drag");
+    q.delete("scope");
     if (param) q.set(...param);
     const a = document.createElement("a");
     a.href = location.pathname + (q.toString() ? "?" + q : "");
@@ -56,9 +67,14 @@ const MODES = [
     if (id === current) a.setAttribute("aria-current", "true");
     nav.append(a);
   }
+  const designer = document.createElement("a");
+  designer.className = "how";
+  designer.href = "design.html";
+  designer.textContent = "Stroke designer →";
+  nav.append(designer);
   const how = document.createElement("a");
   how.className = "how";
-  how.href = "controls/" + (current === "keys" ? "" : current === "voice" ? "#options" : "#mouse");
+  how.href = "controls/" + (current === "keys" ? "#drag" : current === "voice" ? "#voice" : current === "stops" ? "#options" : "#mouse");
   how.textContent = "How to cast →";
   nav.append(how);
 }
@@ -155,6 +171,21 @@ function attach() {
     showSpeeds(meters.hidden);
     try { localStorage.setItem(speedsKey, meters.hidden ? "off" : "on"); } catch {}
   });
+  // Optional voice audio diagnostic (docked below the water, never overlaying it).
+  const scopeBtn = document.getElementById("voice-scope-toggle");
+  const diagSlot = document.getElementById("voice-diag");
+  if (w.__cast.voice && scopeBtn && diagSlot) {
+    const diag = mountVoiceDiag(diagSlot, () => w.__cast.voice);
+    const setScope = (on) => {
+      diag.show(on);
+      scopeBtn.setAttribute("aria-pressed", String(on));
+    };
+    diag.onHide(() => setScope(false));
+    scopeBtn.hidden = false;
+    scopeBtn.addEventListener("click", () => setScope(diagSlot.hidden));
+    const qScope = new URLSearchParams(location.search).get("scope");
+    if (qScope === "1") setScope(true);
+  }
   doc.addEventListener("pointerdown", () => {
     for (const p of pickers) p.open = false;
   });

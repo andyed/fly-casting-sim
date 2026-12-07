@@ -26,7 +26,7 @@
 //   onset is begin(), its loudness the scroll, its cut-off the snap.
 //
 // The back cast stays on the Back key (or ←).
-import { shape } from './stroke.js?v=24f1ab3274';
+import { shape } from './stroke.js?v=fd913d8f26';
 import { forwardPath } from './design.js?v=0bed4bdf3d';
 
 const deg = (d) => (d * Math.PI) / 180;
@@ -111,7 +111,10 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 
       st.target = Math.min(path.total, st.d + Math.max(0, st.v) * 0.03);
       st.phase = 'snap';
       const mean = st.tFirst === null || t <= st.tFirst ? 0 : st.d / (t - st.tFirst);
-      st.snapDur = snap ?? Math.min(MOUSE.snapMax, Math.max(MOUSE.snapMin, (MOUSE.snap * MOUSE.refHand) / Math.max(1e-3, mean)));
+      // Reward progressive acceleration: blend ending hand speed with mean speed
+      // so a textbook slow-start / fast-finish stroke gets a crisp wrist snap.
+      const pace = st.tFirst === null ? 0 : Math.max(mean, 0.7 * Math.max(0, st.v) + 0.3 * mean);
+      st.snapDur = snap ?? Math.min(MOUSE.snapMax, Math.max(MOUSE.snapMin, (MOUSE.snap * MOUSE.refHand) / Math.max(1e-3, pace)));
       st.snapDur *= Number.isFinite(scale) && scale > 0 ? scale : 1;
       st.snapT = t;
       st.snapA = st.a;
@@ -167,5 +170,5 @@ export function makeMouseCaster(hand, cast, { mode = 'click', snap = null, wn = 
 
 // How fast the pointer must move right, in px per second of real time, for
 // ?mouse=move to read it as the snap, and over how many px.
-export const FLICK = { speed: 900, px: 48 }; // a hand resting on a mouse while the wheel turns drifts less than this
+export const FLICK = { speed: 550, px: 36 }; // responsive to a deliberate flick while ignoring resting drift
 

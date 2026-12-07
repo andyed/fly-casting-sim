@@ -45,6 +45,11 @@ code { font: 600 0.9em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background
 <section id="6-december-2026">
 <h2>6 December 2026</h2>
 <ul>
+<li><b>Arm &amp; wrist drag is now the default drag</b> (<code>?drag=arm</code>; <code>?drag=rotate</code> keeps the original rotate-only drag). Drag left and release for the back cast, pause while the loop unrolls, drag right to translate the arm (drag length sets stroke length up to 1.25× standard, speed and acceleration set power with the wrist held mostly cocked), and release to snap the wrist crisply to the forward stop and lower the rod.</li>
+<li><b>Voice casting fixes and optional Audio scope</b> (<code>?voice=1</code>, <code>?voice=1&amp;scope=1</code>): fixed the microphone staying silent when the <code>AudioContext</code> suspended across the permission prompt or when WebKit/Chromium did not pull an unconnected <code>AnalyserNode</code>; made the mic status badge clickable (<code>Enable mic</code> / <code>Tap to resume</code>); and added an optional docked Audio diagnostic panel below the water showing the live dB envelope, adaptive noise floor, <code>WH</code>/<code>P</code> markers, live Onset/Drop/Gain tuning sliders, and a <b>Test whump</b> button.</li>
+<li><b>Scroll-wheel and Controls menu polish</b>: wheel snaps now blend ending hand speed with mean speed so accelerating into the stop produces a crisper snap; <code>?mouse=move</code> waits until 85% travel before auto-snapping and lowers the right-flick threshold to 550 px/s over 36 px; and the Controls menu lists all drag, wheel, and voice modes plus the Stroke designer.</li>
+</ul>
+<ul>
 <li><a href="../">Casting Sim</a> now uses the full screen width. The phone puts the five casting actions in one row. Stats shows line length and peak speeds, with switches for tension history and the film strip. <a href="../study.html">Cast Study</a> lets you scrub through the standard 9 m stroke.</li>
 </ul>
 <ul>

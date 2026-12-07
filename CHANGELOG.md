@@ -4,6 +4,10 @@ Newest first. The web page at `changelog/` is generated from this file by `node 
 
 ## 6 December 2026
 
+- **Arm & wrist drag is now the default drag** (`?drag=arm`; `?drag=rotate` keeps the original rotate-only drag). Drag left and release for the back cast, pause while the loop unrolls, drag right to translate the arm (drag length sets stroke length up to 1.25× standard, speed and acceleration set power with the wrist held mostly cocked), and release to snap the wrist crisply to the forward stop and lower the rod.
+- **Voice casting fixes and optional Audio scope** (`?voice=1`, `?voice=1&scope=1`): fixed the microphone staying silent when the `AudioContext` suspended across the permission prompt or when WebKit/Chromium did not pull an unconnected `AnalyserNode`; made the mic status badge clickable (`Enable mic` / `Tap to resume`); and added an optional docked Audio diagnostic panel below the water showing the live dB envelope, adaptive noise floor, `WH`/`P` markers, live Onset/Drop/Gain tuning sliders, and a **Test whump** button.
+- **Scroll-wheel and Controls menu polish**: wheel snaps now blend ending hand speed with mean speed so accelerating into the stop produces a crisper snap; `?mouse=move` waits until 85% travel before auto-snapping and lowers the right-flick threshold to 550 px/s over 36 px; and the Controls menu lists all drag, wheel, and voice modes plus the Stroke designer.
+
 - [Casting Sim](./) now uses the full screen width. The phone puts the five casting actions in one row. Stats shows line length and peak speeds, with switches for tension history and the film strip. [Cast Study](study.html) lets you scrub through the standard 9 m stroke.
 
 - Figure 1 of [the essay](essay/) casts the dry fly and the bass bug with the line let go after the stop. The bug lands 1.68 m short of the dry fly on the plain stroke, and shorter on all fifteen test strokes, 2.09 m on average. With the line held, a well-timed stroke lays either fly out to the end of the line and the two land 2 cm apart.

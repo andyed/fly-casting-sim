@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { makeMouseCaster, MOUSE } from '../src/mouse.js';
-import { makeWumpDetector, makeVoiceControl, VOICE } from '../src/voice.js';
+import { makeWumpDetector, makeVoiceControl, syntheticWhump, VOICE } from '../src/voice.js';
 
 const DT = 0.01; // the mic's ~100 Hz frames
 
@@ -247,4 +247,21 @@ test('end to end on an envelope: back WUMP, a pause, forward WUMP with a P', () 
   }
   assert.deepEqual(kinds, ['back', 'forward']);
   assert.notEqual(sim.mc.st.phase, 'stroke', 'the forward stroke was stopped');
+});
+
+test('diagnostic helpers: configure adjusts thresholds/gain, history records frames, syntheticWhump triggers onset and P-stop', () => {
+  const det = makeWumpDetector();
+  det.configure({ onsetDb: 8, dropDb: 10, gainDb: 6 });
+  assert.equal(det.o.onsetDb, 8);
+  assert.equal(det.o.dropDb, 10);
+  assert.equal(det.o.gainDb, 6);
+  let t = 0;
+  for (let i = 0; i < 10; i++) { det.push(-64, t, DT); t += DT; }
+  const frames = syntheticWhump({ floor: -64, peak: -24, swell: 0.25, dt: DT });
+  const evs = [];
+  for (const f of frames) { evs.push(...det.push(f.db, t, f.dt, 0.2)); t += f.dt; }
+  assert.equal(of(evs, 'onset').length, 1);
+  assert.equal(of(evs, 'stop')[0]?.kind, 'p');
+  assert.ok(det.history.length >= frames.length, 'history captured diagnostic frames');
+  assert.ok(det.history.some((h) => h.ev === 'onset') && det.history.some((h) => h.ev === 'p'));
 });

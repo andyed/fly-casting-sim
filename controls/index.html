@@ -84,11 +84,17 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     </ol>
   </section>
 
-  <section>
-    <h2>Cast it yourself: drag</h2>
-    <p>Press anywhere on the picture and drag. Left swings the rod back and right swings it forward, measured from where the drag began. A third of the screen's width covers the whole arc, from low on the water to the back stop.</p>
-    <p class="note">The rod follows at the speed a wrist can manage, so a quick flick becomes a stroke. Let go and the rod stays where it is.</p>
-    <p>The arc around the caster's hand is the rod's swing: the bead is where the rod points, and the two marks are the stops at 11 and 1 o'clock. It brightens while you drive the rod.</p>
+  <section id="drag">
+    <h2>Cast it yourself: arm &amp; wrist drag (default)</h2>
+    <p>Press anywhere on the picture with a mouse, trackpad, finger or stylus and drag. The default drag separates the arm from the wrist, the way a cast is made: your drag length sets stroke length, your speed and acceleration set power, and letting go is the wrist snap and hard stop.</p>
+    <ol style="margin-top:16px">
+      <li><span>Press <kbd>↓</kbd> to put the rod tip at the water, or cast from the rod at rest.</span></li>
+      <li><span><b>Drag left and release:</b> lifts and pulls the hand back along the back-cast path, stopping cleanly at 1 o'clock.</span></li>
+      <li><span><b>Pause:</b> watch the back loop unroll behind you.</span></li>
+      <li><span><b>Drag right, building speed:</b> translates the hand forward along the cast path (up to 1.25× standard travel) while keeping the wrist mostly cocked so the rod loads like a lever.</span></li>
+      <li><span><b>Release at your stop point:</b> snaps the wrist crisply to 11 o'clock at a pace set by your ending hand speed, stops the hand dead, and lowers the rod in follow-through.</span></li>
+    </ol>
+    <p class="note">To false cast, drag left again before the rod finishes lowering. Hold <kbd>Space</kbd> just after the stop to shoot line. The arc around the caster's hand shows the rod's swing and the two stops at 11 and 1 o'clock.</p>
   </section>
 
   <section id="mouse">
@@ -115,7 +121,18 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
     </ol>
     <h3>On a phone or tablet</h3>
     <p>Both modes take a swipe of one or two fingers, up or down, as a turn of the wheel: one swipe for the back cast, a second for the forward stroke, as fast as you want the cast, and a third to put the rod tip back on the water. Lifting your fingers ends the stroke.</p>
-    <p class="note">Hold <kbd>Space</kbd> just after the stop to shoot line. <kbd>S</kbd> slows the cast to half, a quarter or an eighth. In slow motion turn the wheel as slowly as the picture moves: the wheel’s speed is read in the cast’s own time, so a turn at the pace of the slow picture makes the same cast as one at full speed. <code>&amp;snap=0.3</code> in the address fixes the wrist’s time instead of following the wheel.</p>
+    <p class="note">Hold <kbd>Space</kbd> just after the stop to shoot line. <kbd>S</kbd> slows the cast to half, a quarter or an eighth. In slow motion turn the wheel as slowly as the picture moves: the wheel’s speed is read in the cast’s own time, so a turn at the pace of the slow picture makes the same cast as one at full speed. Accelerating into the stop produces a crisper wrist snap. <code>&amp;snap=0.3</code> in the address fixes the wrist’s time instead of following the wheel.</p>
+  </section>
+
+  <section id="voice">
+    <h2>Cast it yourself: voice (whump / oomph)</h2>
+    <p>Choose <b>Voice (whump / oomph)</b> from the <b>Controls</b> menu (or open <a href="../?voice=1"><code>?voice=1</code></a>) to cast with one spoken “whump” or “oomph” per stroke. Click <b>Enable mic</b> in the corner (or tap the water) to start the microphone.</p>
+    <ol style="margin-top:16px">
+      <li><span><b>First whump (rod low):</b> triggers the back cast.</span></li>
+      <li><span><b>Silence:</b> the pause while the back loop unrolls.</span></li>
+      <li><span><b>Second whump (rod up):</b> the start of the sound starts the arm moving forward; loudness sets hand speed; a sharp <b>P</b> cut-off snaps the wrist to the forward stop and lowers the rod. A sound that fades with no sharp stop gives a softer snap.</span></li>
+    </ol>
+    <p class="note"><b>Audio diagnostic:</b> click <b>Audio scope</b> beside the Controls menu (or open <a href="../?voice=1&amp;scope=1"><code>?voice=1&amp;scope=1</code></a>) to dock a live waveform and dB envelope panel below the water. It shows your mic’s AudioContext state, live signal vs. adaptive noise floor, onset and P-stop markers, live sliders for <b>Onset</b>, <b>Stop drop</b> and <b>Mic gain</b>, and a <b>Test whump</b> button to verify the cast without speaking.</p>
   </section>
 
   <section>
@@ -200,6 +217,7 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
       <dt><code>?slow=1</code></dt><dd>Starts at quarter speed. <code>?slow=0.5</code>, <code>0.25</code> and <code>0.125</code> start at that speed.</dd>
       <dt><code>?cast=old</code></dt><dd>Demo plays the earlier scripted cast, which tails.</dd>
       <dt><code>?rod=tube</code></dt><dd>The first, computed rod in place of the one fitted to a measured 9 ft 5-weight.</dd>
+      <dt><code>?drag=arm</code> (default)</dt><dd>Arm-then-wrist casting with a mouse, trackpad, finger or stylus: drag left and release for the back cast, drag right to translate the arm and set stroke length and power, release to snap the wrist crisply to the forward stop. Use <code>?drag=rotate</code> for the original rotate-only drag.</dd>
       <dt><code>?drag=path</code></dt><dd>A drag turns the rod and the hand keeps to the demo cast’s own path, back stroke and forward stroke. How fast the rod turns, how that speed builds and where it stops are the drag’s. Without it a drag only turns the rod.</dd>
       <dt><code>?drag=stops</code></dt><dd>As <code>?drag=path</code>, with the rod held between the two stops. A drag of any length ends at the stop, so its speed is the power of the stroke. At the forward stop the rod is lowered for you; a drag back takes it up again for a false cast.</dd>
       <dt><code>?stroke=110:30,185:160,290:330,382:0</code></dt><dd>Demo’s forward stroke is this curve: each pair is milliseconds into the stroke and the rod’s rotation speed in degrees a second, and the last pair is the stop. The <a href="../design.html">stroke designer</a> draws the curve and writes this for you.</dd>
@@ -209,7 +227,7 @@ ol li::before { content: counter(s); color: var(--accent); font: 600 0.95rem/1.6
       <dt><code>?mouse=move</code></dt><dd>As <code>?mouse=click</code>; a quick move of the pointer to the right also snaps the wrist.</dd>
       <dt><code>?snap=0.3</code></dt><dd>With <code>?mouse</code> or <code>?voice</code>, how long the wrist snap takes, in seconds (0.08 to 0.6). Left out, the snap follows the hand’s speed.</dd>
       <dt><code>?voice=1</code></dt><dd>Casting by voice, as a casting instructor says it: one “whump” a stroke. The first click or key in the scene starts the microphone. The start of the sound starts the stroke, with the hand moving and the rod’s angle held; the louder the sound, the faster the hand, and the longer and louder, the farther it goes. The P, the sound cut off sharp, is the stop: the wrist snaps the rod to the forward stop as in <code>?mouse=click</code>, and the rod is lowered for you. A whump that fades out with no P ends the stroke with a slower, softer snap. With the rod low a whump is the back cast (press <kbd>↓</kbd> first to start from the water); with the rod up the next is the forward cast. The silence between them is the pause. In slow motion, say it at the pace of the slow picture. Shoot stays on <kbd>Space</kbd>.</dd>
-      <dt><code>?onsetdb=12</code>, <code>?dropdb=15</code></dt><dd>With <code>?voice=1</code>, how far in dB above the room’s noise a sound must rise to start a stroke (4 to 40), and how far it must fall within 40 ms to count as the P (6 to 40).</dd>
+      <dt><code>?onsetdb=12</code>, <code>?dropdb=15</code>, <code>?gaindb=0</code>, <code>?scope=1</code></dt><dd>With <code>?voice=1</code>, how far in dB above the room’s noise a sound must rise to start a stroke (4 to 40), how far it must fall within 40 ms to count as the P (6 to 40), an optional mic gain trim (−12 to +24 dB), and <code>?scope=1</code> to open the live audio waveform diagnostic panel (also available from the <b>Audio scope</b> button in the cast bar).</dd>
       <dt><code>?tension=0</code></dt><dd>Starts with the tension strip hidden. <code>?tension=1</code> shows it.</dd>
       <dt><code>?film=0</code></dt><dd>Starts with the film strip hidden. <code>?film=1</code> shows it.</dd>
       <dt><code>?panel=150</code></dt><dd>Panel height in percent, 75 to 200.</dd>

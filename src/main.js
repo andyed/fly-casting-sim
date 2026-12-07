@@ -22,12 +22,12 @@
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
 import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
-import { makeServo, makePathServo, makeStroker } from './stroke.js?v=24f1ab3274';
-import { standardCast, standardStart } from './standard.js?v=a66ca13d58';
-import { castById, buildCast, castStart } from './casts.js?v=7ea8f49902';
-import { makeMouseCaster, FLICK } from './mouse.js?v=70f6b8dabb';
-import { makeWumpDetector, makeVoiceControl } from './voice.js?v=f9d62ef7fc';
-import { startMic } from './mic.js?v=b3e9577a9b';
+import { makeServo, makePathServo, makeArmDrag, makeStroker } from './stroke.js?v=fd913d8f26';
+import { standardCast, standardStart } from './standard.js?v=3c6b338cfa';
+import { castById, buildCast, castStart } from './casts.js?v=7501d72831';
+import { makeMouseCaster, FLICK } from './mouse.js?v=78f979583b';
+import { makeWumpDetector, makeVoiceControl, syntheticWhump } from './voice.js?v=0d38f432ce';
+import { startMic } from './mic.js?v=a651cc3e8c';
 import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=0bed4bdf3d';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=606958b345';
@@ -63,8 +63,10 @@ let designPath = parsePath(params.get('path'));
 // The cast in play, for the designer page: the rod tip's top speed since the
 // forward stroke began and where the fly came down, from the caster's feet.
 const castResult = { tip: 0, lands: null, from: Infinity };
-const dragStops = params.get('drag') === 'stops';
-const dragPath = dragStops || params.get('drag') === 'path';
+const dragParam = params.get('drag');
+const dragStops = dragParam === 'stops';
+const dragPath = dragStops || dragParam === 'path';
+const dragArm = !dragPath && dragParam !== 'rotate';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
@@ -182,6 +184,7 @@ function freshRig(pose = null) {
 function reset(pose = null) {
   stroker = null;
   mcast = null;
+  armDrag = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
@@ -952,6 +955,7 @@ function stroke(kind) {
   demoUntil = null;
   setPaused(false);
   mcast = null;
+  armDrag = null;
   if (!stroker) {
     stroker = makeStroker({ ...rig.hand });
     const sk = stroker;
@@ -1066,18 +1070,29 @@ function pathCast() {
   return pathCastIs;
 }
 let touchStart = null;
+let armDrag = null;
 function beginDrag(e, startX) {
   canvas.setPointerCapture(e.pointerId);
   stroker = null;
+  scriptLine = null;
+  demoEnd = null;
+  demoUntil = null;
+  setPaused(false);
+  if (dragArm) {
+    if (!armDrag) {
+      armDrag = makeArmDrag({ ...rig.hand }, pathCast());
+      armDrag.st.t = rig.time;
+    }
+    ctrl = { at: (t) => armDrag.at(t) };
+    drag = { id: e.pointerId, x0: startX, arm: armDrag, dir: null };
+    canvas.classList.add('dragging');
+    return;
+  }
   const sv = dragPath ? makePathServo({ ...rig.hand }, pathCast(), { stops: dragStops }) : makeServo({ ...rig.hand });
   sv.st.t = rig.time;
   ctrl = { at: (t) => sv.at(t) }; // keeps holding the last aim after release
   drag = { id: e.pointerId, x0: startX, a0: rig.hand.a, sv };
   canvas.classList.add('dragging');
-  scriptLine = null;
-  demoEnd = null;
-  demoUntil = null;
-  setPaused(false);
 }
 // ?mouse=click and ?mouse=move (src/mouse.js): the scroll wheel is the arm,
 // the button or a move to the right the wrist. The back cast stays on Back.
@@ -1088,11 +1103,15 @@ const rodUp = () => rig.hand.a > (80 * Math.PI) / 180;
 const mouseActive = () => mcast && ['ready', 'stroke', 'snap'].includes(mcast.st.phase);
 function startMouseStroke(mode = mouseMode) {
   stroker = null;
+  armDrag = null;
   scriptLine = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
-  const mc = makeMouseCaster({ ...rig.hand }, pathCast(), { mode, snap: snapS });
+  const opts = { mode, snap: snapS };
+  // In move mode give room to flick right before the end-of-path safety rail snaps.
+  if (mode === 'move') opts.snapAlong = 0.85;
+  const mc = makeMouseCaster({ ...rig.hand }, pathCast(), opts);
   mc.at(rig.time);
   mcast = mc;
   castResult.tip = 0;
@@ -1193,9 +1212,10 @@ const voiceMode = params.get('voice') === '1';
 const voiceOpts = {};
 if (params.has('onsetdb')) voiceOpts.onsetDb = clampNum(Number(params.get('onsetdb')), 4, 40, 12);
 if (params.has('dropdb')) voiceOpts.dropDb = clampNum(Number(params.get('dropdb')), 6, 40, 15);
-const voice = { mic: null, state: 'off', detector: null, control: null, log: [] };
+if (params.has('gaindb')) voiceOpts.gainDb = clampNum(Number(params.get('gaindb')), -12, 24, 0);
+const voice = { mic: null, state: 'off', detector: null, control: null, log: [], enable: null, restart: null, testWhump: null };
 const micPlate = document.getElementById('mic');
-const MIC_LABEL = { off: 'Mic off', asking: 'Mic…', on: 'Listening', wump: 'Whump', denied: 'Mic blocked', none: 'No mic' };
+const MIC_LABEL = { off: 'Enable mic', asking: 'Mic…', on: 'Listening', suspended: 'Tap to resume', wump: 'Whump', denied: 'Mic blocked', none: 'No mic' };
 function showMic(s) {
   voice.state = s;
   const shown = s === 'on' && voice.control?.stroke ? 'wump' : s;
@@ -1215,8 +1235,10 @@ if (voiceMode) {
     opts: voiceOpts,
   });
   showMic('off');
-  const onFrame = (db, t, dt) => {
-    for (const ev of voice.detector.push(db, t, dt)) {
+  let simClock = 0;
+  const onFrame = (db, t, dt, info) => {
+    simClock = Math.max(simClock, t);
+    for (const ev of voice.detector.push(db, t, dt, info?.peak || 0)) {
       const kind = voice.control.event(ev);
       if (ev.type !== 'level') {
         voice.log.push({ ...ev, sim: rig.time, stroke: kind ?? null, a: (rig.hand.a * 180) / Math.PI });
@@ -1225,12 +1247,49 @@ if (voiceMode) {
       }
     }
   };
+  voice.enable = () => {
+    if (voice.mic && !['denied', 'none', 'off'].includes(voice.state)) {
+      voice.mic.resume();
+      return;
+    }
+    voice.mic = startMic({ onFrame, onState: showMic });
+  };
+  voice.restart = () => {
+    voice.mic?.stop();
+    voice.mic = startMic({ onFrame, onState: showMic });
+  };
+  let testTimer = null;
+  voice.testWhump = () => {
+    clearInterval(testTimer);
+    setPaused(false);
+    const floor = voice.detector.st.floor ?? -58;
+    const frames = syntheticWhump({ floor, peak: Math.min(-10, floor + 34), swell: 0.3, dt: 0.01 });
+    // Prime floor if history is empty so onset triggers cleanly.
+    if (voice.detector.st.floor === null) onFrame(floor, (simClock += 0.01), 0.01, { peak: 0.001 });
+    let idx = 0;
+    testTimer = setInterval(() => {
+      if (idx >= frames.length) {
+        clearInterval(testTimer);
+        testTimer = null;
+        return;
+      }
+      const f = frames[idx++];
+      simClock += f.dt;
+      const peak = Math.pow(10, f.db / 20);
+      onFrame(f.db, simClock, f.dt, { peak });
+    }, 10);
+  };
+  micPlate.addEventListener('click', (e) => {
+    e.stopPropagation();
+    voice.enable();
+  });
   // Capture phase, so the click that starts the mic reaches nothing else.
   const gesture = (e) => {
+    if (e.type === 'pointerdown' && e.target === micPlate) return;
     if (voice.mic && !['denied', 'none', 'off'].includes(voice.state)) return voice.mic.resume();
     if (e.type === 'pointerdown' && e.target !== canvas) return;
     if (e.type === 'pointerdown') e.stopPropagation();
-    voice.mic = startMic({ onFrame, onState: showMic });
+    voice.enable();
   };
   addEventListener('pointerdown', gesture, true);
   addEventListener('keydown', gesture, true);
@@ -1270,6 +1329,27 @@ canvas.addEventListener('pointermove', (e) => {
     touchStart = null;
   }
   if (!drag || e.pointerId !== drag.id) return;
+  if (drag.arm) {
+    const dx = e.clientX - drag.x0;
+    if (!drag.dir) {
+      if (Math.abs(dx) < 8) return;
+      drag.dir = dx < 0 ? 'back' : 'fwd';
+      if (drag.dir === 'fwd') {
+        drag.arm.beginForward(rig.time);
+        castResult.tip = 0;
+        castResult.lands = null;
+        castResult.from = rig.time;
+      }
+    }
+    if (drag.dir === 'back') {
+      const spanPx = Math.max(160, view.w * 0.22);
+      drag.arm.dragBack(Math.max(0, -dx) / spanPx, rig.time);
+    } else {
+      const spanPx = Math.max(180, view.w * 0.24);
+      drag.arm.dragForward((Math.max(0, dx) / spanPx) * drag.arm.fwdTotal, rig.time);
+    }
+    return;
+  }
   const gain = ARC / Math.max(240, view.w / 3);
   const want = drag.a0 - (e.clientX - drag.x0) * gain;
   const got = drag.sv.setTarget(want);
@@ -1284,6 +1364,10 @@ const endDrag = (e) => {
   if (mouseMode && e.pointerType !== 'touch' && mcast && e.type === 'pointerup') mcast.release(rig.time);
   if (touchStart?.id === e.pointerId) touchStart = null;
   if (drag && e.pointerId === drag.id) {
+    if (drag.arm) {
+      if (drag.dir === 'fwd') drag.arm.releaseForward(rig.time);
+      else if (drag.dir === 'back') drag.arm.releaseBack(rig.time);
+    }
     drag = null;
     canvas.classList.remove('dragging');
   }
@@ -1305,6 +1389,7 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   get result() { return castResult; },
   get speed() { return playback; },
   get mouse() { return mcast; },
+  get armDrag() { return armDrag; },
   get voice() { return voiceMode ? voice : null; },
   ownStroke() {
     const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });

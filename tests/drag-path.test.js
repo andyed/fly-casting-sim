@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast, standardStart } from '../src/standard.js';
-import { makePathServo } from '../src/stroke.js';
+import { makePathServo, makeArmDrag } from '../src/stroke.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -69,4 +69,41 @@ test('drag=stops: a drag of any length ends at the stop, and a forward stroke is
   // A drag back takes the rod up again.
   sv.setTarget(3);
   assert.ok(Math.abs(run(2.4, 3.4, 3).a - sv.stops.back) < 1e-3);
+});
+
+test('drag=arm: back drag stops at back stop, forward drag translates arm first then snaps wrist on release', () => {
+  const arm = makeArmDrag({ ...start }, cast);
+  const backStopA = cast.at(cast.stops.back).a;
+  const fwdStopA = cast.at(cast.stops.fwd).a;
+  let t = 0;
+  // Drag left for back cast
+  for (; t < 0.35; t += 1 / 480) {
+    arm.dragBack(t / 0.35, t);
+    arm.at(t);
+  }
+  arm.releaseBack(t);
+  let h;
+  for (const end = t + 0.35; t < end; t += 1 / 480) h = arm.at(t);
+  assert.ok(Math.abs(h.a - backStopA) < 1e-3, `at back stop: ${h.a} vs ${backStopA}`);
+
+  // Drag right: arm translates forward while wrist stays mostly cocked
+  const tStart = t;
+  arm.beginForward(t);
+  for (; t < tStart + 0.25; t += 1 / 480) {
+    const u = (t - tStart) / 0.25;
+    arm.dragForward(arm.fwdTotal * u * u, t); // progressive acceleration
+    h = arm.at(t);
+  }
+  assert.ok(h.x > cast.at(cast.stops.back).x + 0.3, 'hand translated forward');
+  assert.ok(h.a > fwdStopA + 0.6, `wrist stayed mostly cocked during arm travel (${h.a} vs ${fwdStopA})`);
+
+  // Release fires crisp wrist snap to forward stop, then lowers
+  arm.releaseForward(t);
+  assert.equal(arm.st.phase, 'fwd-snap');
+  const dur = arm.st.snapDur;
+  for (const end = t + dur + 0.01; t < end; t += 1 / 480) h = arm.at(t);
+  assert.ok(Math.abs(h.a - fwdStopA) < 1e-3, `at forward stop: ${h.a} vs ${fwdStopA}`);
+  for (const end = t + 1.1; t < end; t += 1 / 240) h = arm.at(t);
+  assert.equal(arm.st.phase, 'done');
+  assert.ok(h.a < (15 * Math.PI) / 180, 'lowered after follow-through');
 });

@@ -16,7 +16,7 @@
 // its measures to casts/; tests/casts.test.js fails when this file, those
 // files and the code drift apart.
 import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=13707d7d8e';
-import { presetOptions, oldCast } from './standard.js?v=a66ca13d58';
+import { presetOptions, oldCast } from './standard.js?v=3c6b338cfa';
 
 export const CASTS = [
   {

@@ -96,3 +96,20 @@ test('mouse: with no click the wrist snaps halfway along the hand\'s path, but n
   held.release(t);
   assert.equal(held.st.phase, 'snap');
 });
+
+test('mouse: progressive acceleration into the stop produces a quicker snap than a flat slow stroke of the same distance', () => {
+  const flat = makeMouseCaster({ ...start }, cast, { mode: 'move', snapAlong: 0 });
+  const accel = makeMouseCaster({ ...start }, cast, { mode: 'move', snapAlong: 0 });
+  const dur = 0.28;
+  let t = 0;
+  for (; t < dur; t += 1 / 480) {
+    const u = t / dur;
+    flat.scroll(2.5, t);
+    accel.scroll(2.5 * (2 * u), t); // same total travel, accelerating late
+    flat.at(t);
+    accel.at(t);
+  }
+  flat.flick(t);
+  accel.flick(t);
+  assert.ok(accel.st.snapDur < flat.st.snapDur, `accel ${accel.st.snapDur} should be quicker than flat ${flat.st.snapDur}`);
+});

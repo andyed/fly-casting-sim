@@ -235,3 +235,219 @@ export function makeStroker(hand, rest = { x: 0, y: 1.3 }) {
     },
   };
 }
+
+// Arm-then-wrist pointer/pencil caster (?drag=arm):
+// Designed from the casting instructor's description of power application:
+//   - Drag left: lifts and translates the hand back along the cast's back path,
+//     rotating the rod to the back stop (1 o'clock) on release.
+//   - Pause: let the back loop unroll while the rod holds at the back stop.
+//   - Drag right: translates the hand forward along the cast's forward path
+//     (drag distance sets stroke length up to 1.25x standard; drag speed and
+//     acceleration set hand speed) with the wrist held mostly cocked.
+//   - Release (mouse-up / pen-lift): snaps the wrist crisply to the forward
+//     stop (11 o'clock) at a pace set by your ending hand speed, stops the
+//     hand dead, and lowers the rod in follow-through. Dragging left again
+//     before it lowers cancels follow-through for false casting.
+export function makeArmDrag(hand, cast, { t0 = 0, wn = 55, handMax = 6, refHand = 1.76, snap = 0.25, snapMin = 0.14, snapMax = 0.48 } = {}) {
+  const { fwdStart, fwd, back } = cast.stops;
+  const backStopPose = cast.at(back);
+  const fwdStartPose = cast.at(fwdStart);
+  const fwdStopPose = cast.at(fwd);
+  const endPose = cast.at(cast.end);
+
+  // Sample the forward hand path by arc length so hand translation is smooth.
+  const N = 240;
+  const fp = [fwdStartPose], fs = [0];
+  for (let k = 1; k <= N; k++) {
+    const p = cast.at(fwdStart + ((fwd - fwdStart) * k) / N);
+    fs.push(fs[k - 1] + Math.hypot(p.x - fp[k - 1].x, p.y - fp[k - 1].y));
+    fp.push(p);
+  }
+  const fwdTotal = fs[N] || 0.76;
+  let j = N;
+  while (j > 0 && fs[j] > 0.9 * fwdTotal) j--;
+  const span = Math.hypot(fp[N].x - fp[j].x, fp[N].y - fp[j].y) || 1;
+  const fwdDir = { x: (fp[N].x - fp[j].x) / span, y: (fp[N].y - fp[j].y) / span };
+  const fwdAt = (d, origin) => {
+    if (d <= 0) return { x: origin.x, y: origin.y };
+    if (d >= fwdTotal) {
+      return {
+        x: origin.x + (fp[N].x - fp[0].x) + fwdDir.x * (d - fwdTotal),
+        y: origin.y + (fp[N].y - fp[0].y) + fwdDir.y * (d - fwdTotal),
+      };
+    }
+    let lo = 0, hi = N;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (fs[mid] <= d) lo = mid;
+      else hi = mid;
+    }
+    const u = (d - fs[lo]) / (fs[hi] - fs[lo] || 1);
+    return {
+      x: origin.x + (fp[lo].x + (fp[hi].x - fp[lo].x) * u - fp[0].x),
+      y: origin.y + (fp[lo].y + (fp[hi].y - fp[lo].y) * u - fp[0].y),
+    };
+  };
+
+  // Sample the back-cast path by normalized progress 0..1.
+  const bp = [];
+  for (let k = 0; k <= 120; k++) bp.push(cast.at(t0 + ((back - t0) * k) / 120));
+  const backAt = (u) => {
+    const c = Math.max(0, Math.min(1, u)) * 120;
+    const i = Math.min(119, Math.floor(c));
+    const f = c - i;
+    return {
+      a: bp[i].a + (bp[i + 1].a - bp[i].a) * f,
+      x: bp[i].x + (bp[i + 1].x - bp[i].x) * f,
+      y: bp[i].y + (bp[i + 1].y - bp[i].y) * f,
+    };
+  };
+
+  const st = {
+    phase: 'idle', // 'idle' | 'back' | 'back-snap' | 'fwd-arm' | 'fwd-snap' | 'stopped' | 'lower' | 'done'
+    t: null,
+    a: hand.a,
+    x: hand.x,
+    y: hand.y,
+    d: 0,
+    v: 0,
+    target: 0,
+    tFirst: null,
+    origin: { x: hand.x, y: hand.y, a: hand.a },
+    snapT: null,
+    snapDur: snap,
+    snapFrom: null,
+    stopT: null,
+    stopAt: null,
+    lowT: null,
+    backU: 0,
+    backStart: null,
+  };
+
+  const arm = {
+    st,
+    fwdTotal,
+    // Start a forward arm stroke from wherever the hand is (typically back stop).
+    beginForward(t) {
+      arm.at(t);
+      st.phase = 'fwd-arm';
+      st.d = 0;
+      st.v = 0;
+      st.target = 0;
+      st.tFirst = null;
+      st.origin = { x: st.x, y: st.y, a: st.a };
+    },
+    // Set forward hand travel target in metres (0 .. 1.25 * fwdTotal).
+    dragForward(meters, t) {
+      if (st.phase !== 'fwd-arm') arm.beginForward(t);
+      const clamped = Math.max(0, Math.min(fwdTotal * 1.25, meters));
+      if (st.tFirst === null && clamped > 0.01) st.tFirst = t;
+      st.target = clamped;
+    },
+    // Release after a forward drag: fire the wrist snap to the forward stop.
+    releaseForward(t) {
+      if (st.phase !== 'fwd-arm') return;
+      arm.at(t);
+      if (st.d < 0.03 && st.target < 0.03) {
+        st.phase = 'idle';
+        return;
+      }
+      st.target = Math.min(fwdTotal * 1.25, st.d + Math.max(0, st.v) * 0.025);
+      const mean = st.tFirst === null || t <= st.tFirst ? 0 : st.d / (t - st.tFirst);
+      const pace = Math.max(mean, 0.72 * Math.max(0, st.v) + 0.28 * mean);
+      st.snapDur = Math.min(snapMax, Math.max(snapMin, (snap * refHand) / Math.max(1e-3, pace)));
+      st.snapT = t;
+      st.snapFrom = { a: st.a, x: st.x, y: st.y };
+      st.phase = 'fwd-snap';
+    },
+    // Start or update a back-cast drag (progress 0..1).
+    dragBack(u, t) {
+      arm.at(t);
+      if (st.phase !== 'back') {
+        st.phase = 'back';
+        st.backStart = { a: st.a, x: st.x, y: st.y };
+        st.tFirst = t;
+      }
+      st.backU = Math.max(st.backU || 0, Math.max(0, Math.min(1, u)));
+    },
+    // Release after a back drag: finish cleanly to the back stop and hold.
+    releaseBack(t) {
+      if (st.phase !== 'back') return;
+      arm.at(t);
+      st.snapFrom = { a: st.a, x: st.x, y: st.y };
+      st.snapT = t;
+      const rem = Math.max(0, 1 - st.backU);
+      st.snapDur = Math.max(0.08, Math.min(0.28, rem * 0.32));
+      st.phase = 'back-snap';
+      st.backU = 0;
+    },
+    at(t) {
+      if (st.t === null) st.t = t;
+      const dt = Math.min(0.01, Math.max(0, t - st.t));
+      st.t = t;
+
+      if (st.phase === 'back') {
+        const goal = backAt(st.backU);
+        const k = Math.min(1, dt * 32);
+        st.a += (goal.a - st.a) * k;
+        st.x += (goal.x - st.x) * k;
+        st.y += (goal.y - st.y) * k;
+        return { a: st.a, x: st.x, y: st.y };
+      }
+
+      if (st.phase === 'back-snap') {
+        const u = Math.min(1, (t - st.snapT) / st.snapDur);
+        const s = shape(u);
+        st.a = st.snapFrom.a + (backStopPose.a - st.snapFrom.a) * s;
+        st.x = st.snapFrom.x + (backStopPose.x - st.snapFrom.x) * s;
+        st.y = st.snapFrom.y + (backStopPose.y - st.snapFrom.y) * s;
+        if (u >= 1) st.phase = 'idle';
+        return { a: st.a, x: st.x, y: st.y };
+      }
+
+      if (st.phase === 'fwd-arm' || st.phase === 'fwd-snap') {
+        const acc = wn * wn * (st.target - st.d) - 2 * wn * st.v;
+        st.v = Math.max(-handMax, Math.min(handMax, st.v + acc * dt));
+        st.d = Math.max(0, st.d + st.v * dt);
+        const p = fwdAt(st.d, st.origin);
+        st.x = p.x;
+        st.y = p.y;
+        if (st.phase === 'fwd-arm') {
+          // Hold the wrist mostly cocked during the arm translation (~18% gentle lead-in)
+          // so the rod loads like a lever and saves the snap for release.
+          const lead = 0.18 * Math.min(1, st.d / fwdTotal);
+          st.a = st.origin.a + (fwdStopPose.a - st.origin.a) * lead;
+          return { a: st.a, x: st.x, y: st.y };
+        }
+        const u = Math.min(1, (t - st.snapT) / st.snapDur);
+        st.a = st.snapFrom.a + (fwdStopPose.a - st.snapFrom.a) * shape(u);
+        if (u >= 1) {
+          st.phase = 'stopped';
+          st.stopT = t;
+          st.v = 0;
+          st.target = st.d;
+        }
+        return { a: st.a, x: st.x, y: st.y };
+      }
+
+      if (st.phase === 'stopped' && t - st.stopT >= 0.05) {
+        st.phase = 'lower';
+        st.lowT = t;
+        st.stopAt = { a: st.a, x: st.x, y: st.y };
+      }
+
+      if (st.phase === 'lower' || st.phase === 'done') {
+        const u = Math.min(1, (t - st.lowT) / 0.8);
+        const s = (1 - Math.cos(Math.PI * u)) / 2;
+        st.a = st.stopAt.a + (endPose.a - fwdStopPose.a) * s;
+        st.x = st.stopAt.x + (endPose.x - fwdStopPose.x) * s;
+        st.y = st.stopAt.y + (endPose.y - fwdStopPose.y) * s;
+        if (u >= 1) st.phase = 'done';
+        return { a: st.a, x: st.x, y: st.y };
+      }
+
+      return { a: st.a, x: st.x, y: st.y };
+    },
+  };
+  return arm;
+}

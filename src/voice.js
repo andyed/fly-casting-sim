@@ -72,27 +72,71 @@ export const VOICE = {
   // it began) is the forward stroke come early, not another back cast. The
   // pickup from the water takes 1.08 s to the back stop.
   backBusy: 1.2,
+  // Optional input gain trim in dB (0 = unity), for quiet mics or headsets.
+  gainDb: 0,
+  // Diagnostic ring buffer length in frames (~4 s at 100 Hz).
+  historyLen: 400,
 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// The detector. push(db, t, dt) takes one envelope frame (level in dB re full
-// scale, its time and length in seconds) and returns the events it made, each
-// { type, t, ... }:
+// Generate a synthetic WH-U-P envelope (frames of { db, dt }) for the audio
+// diagnostic's "Test whump" button so the pipeline can be verified without
+// speaking into a mic.
+export function syntheticWhump({ floor = -58, peak = -18, swell = 0.3, dt = 0.01 } = {}) {
+  const segs = [
+    [0.05, floor + 14, peak - 12], // WH onset
+    [swell, peak - 12, peak], // U swell
+    [0.02, peak, floor], // P sharp cut-off
+    [0.12, floor, floor], // settle
+  ];
+  const out = [];
+  for (const [len, a, b] of segs) {
+    const n = Math.max(1, Math.round(len / dt));
+    for (let i = 0; i < n; i++) out.push({ db: a + ((b - a) * i) / n, dt });
+  }
+  return out;
+}
+
+// The detector. push(db, t, dt, peakSample) takes one envelope frame (level in
+// dB re full scale, its time and length in seconds) and returns the events it
+// made, each { type, t, ... }:
 //   { type: 'onset', t }               the WH: t is when the level first crossed
 //   { type: 'level', t, dt, drive, db } every frame of a WUMP, drive 0..1
 //   { type: 'stop', t, kind }          kind 'p' (a sharp cut-off), 'fade' or 'long'
 export function makeWumpDetector(opts = {}) {
   const o = { ...VOICE, ...opts };
-  const st = { phase: 'idle', floor: null, armed: true, above: null, since: null, stopT: -Infinity, recent: [], peak: -Infinity };
+  const st = { phase: 'idle', floor: null, armed: true, above: null, since: null, stopT: -Infinity, recent: [], peak: -Infinity, lastDb: -200, lastDrive: 0 };
+  const history = [];
   const det = {
     st,
     o,
-    push(db, t, dt = 0.01) {
+    history,
+    configure(patch = {}) {
+      if (Number.isFinite(patch.onsetDb)) o.onsetDb = clamp(patch.onsetDb, 4, 40);
+      if (Number.isFinite(patch.dropDb)) o.dropDb = clamp(patch.dropDb, 6, 40);
+      if (Number.isFinite(patch.gainDb)) o.gainDb = clamp(patch.gainDb, -12, 24);
+    },
+    push(rawDb, t, dt = 0.01, peakSample = 0) {
       const out = [];
-      if (!Number.isFinite(db)) db = -200;
+      let db = Number.isFinite(rawDb) ? rawDb + (o.gainDb || 0) : -200;
+      if (db > 0) db = 0;
+      st.lastDb = db;
       if (st.floor === null) st.floor = Math.max(o.floorMin, db);
       const rel = db - st.floor;
+      const record = (evs, drive = 0) => {
+        st.lastDrive = drive;
+        if (o.historyLen > 0) {
+          let evTag = null;
+          for (const e of evs) {
+            if (e.type === 'onset') evTag = 'onset';
+            else if (e.type === 'stop') evTag = e.kind;
+          }
+          history.push({ t, db, rawDb: Number.isFinite(rawDb) ? rawDb : -200, floor: st.floor, phase: st.phase, drive, peak: peakSample, ev: evTag });
+          if (history.length > o.historyLen) history.shift();
+        }
+        return evs;
+      };
 
       if (st.phase === 'idle') {
         // The floor follows the room only between WUMPs.
@@ -111,7 +155,7 @@ export function makeWumpDetector(opts = {}) {
             out.push({ type: 'onset', t: st.since });
           }
         } else st.above = null;
-        if (st.phase === 'idle') return out;
+        if (st.phase === 'idle') return record(out, 0);
       }
 
       // In a WUMP: the floor is held where it was at the onset.
@@ -121,11 +165,12 @@ export function makeWumpDetector(opts = {}) {
       let hi = -Infinity;
       for (const s of st.recent) hi = Math.max(hi, s.db);
       st.peak = Math.max(st.peak, db);
-      if (hi - db >= o.dropDb && r <= o.goneDb) return [...out, det.end(t, 'p')];
-      if (r <= o.releaseDb) return [...out, det.end(t, 'fade')];
-      out.push({ type: 'level', t, dt, db, drive: clamp((r - o.releaseDb) / o.spanDb, 0, 1) });
+      if (hi - db >= o.dropDb && r <= o.goneDb) return record([...out, det.end(t, 'p')], 0);
+      if (r <= o.releaseDb) return record([...out, det.end(t, 'fade')], 0);
+      const drive = clamp((r - o.releaseDb) / o.spanDb, 0, 1);
+      out.push({ type: 'level', t, dt, db, drive });
       if (t - st.since >= o.maxWump) out.push(det.end(t, 'long'));
-      return out;
+      return record(out, drive);
     },
     end(t, kind) {
       st.phase = 'idle';

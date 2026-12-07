@@ -293,7 +293,7 @@ Rd('`?linehand=lump` (`LUMP_LINE_HAND`) selects a simpler line hand, one 2 g lum
   const { readdirSync } = await import('node:fs');
   const files = readdirSync(W + 'tests').filter((x) => x.endsWith('.test.js'));
   const tests = files.reduce((a, x) => a + (readFileSync(W + 'tests/' + x, 'utf8').match(/^test\(/gm) || []).length, 0);
-  Rd('Eighty-three tests in ten files', tests === 83 && files.length === 10);
+  Rd('A hundred and twenty-one tests in fifteen files', tests === 121 && files.length === 15);
 }
 
 

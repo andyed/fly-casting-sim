@@ -115,7 +115,7 @@ console.log('fly lands', (rig.x[rig.n - 1] - rig.x[rig.tip]).toFixed(2), 'm past
 npm test
 ```
 
-Eighty-three tests in ten files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; the fault definitions; the numbers on the technical reference page; that the change log page matches `CHANGELOG.md`; and the detector that finds each cast's key moments for the film strip.
+A hundred and twenty-one tests in fifteen files. They guard the rod's static sag, first mode and bench fit; the standard cast (which version plays at which length, its measures at its presets and between them, that it is deterministic, and that it is the cast `essay/figures.json` was made with); the registry of cast versions against the records in `casts/`; the caster's grip path and its limits; the scripted overhead cast; the strip, hold, shoot, haul and running-line behaviour of the line hand; the fault definitions; the numbers on the technical reference page; that the change log page matches `CHANGELOG.md`; the detector that finds each cast's key moments for the film strip; the stroke designer's curves, paths and presets; the drag, mouse and voice controls; and the pickup from the rod tip at the water.
 
 ```bash
 npm run figures                        # the standard cast -> essay/figures.json

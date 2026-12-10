@@ -1,0 +1,11 @@
+# Truth data
+
+Measured casts the sim is compared with. Measured inputs, measured outcomes, plot readings and the replay's own assumptions are kept apart in each file.
+
+## Løvoll and Borger, Cast #1
+
+`lovoll-borger-2006-cast-1.json`: the rod-butt angle, rotation rate, chord, tip speed and line speed of one unhauled forward cast filmed at 500 frames a second, with Table 1's event times and speeds. The curves are the vertices of the vector figures in the PDF, 2 ms apart (`node scripts/truth-lovoll-borger.mjs <pdf>`). They are plot readings, not the authors' raw tracking data. The article's Table 1 gives the tip 24 m/s at rod-straight; its own Figure 2 reads 21.6 m/s there and peaks at 23.7 m/s 0.010 s earlier.
+
+`measured-cast-comparison.json`: the shipped model with its rod butt turned through the film's measured rotation (`node scripts/measured-cast.mjs`). No model value is tuned to the film. The hand's path, the zero of the angle, the back cast's line, the rod and the leader are not in the article; each is assumed, named in `assumed`, and varied one at a time in `runs`. `probes` changes one model value at a time and adopts none.
+
+Casts #2 to #4 are in the article's tables only and are not used here.

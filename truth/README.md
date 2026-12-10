@@ -9,3 +9,7 @@ Measured casts the sim is compared with. Measured inputs, measured outcomes, plo
 `measured-cast-comparison.json`: the shipped model with its rod butt turned through the film's measured rotation (`node scripts/measured-cast.mjs`). No model value is tuned to the film. The hand's path, the zero of the angle, the back cast's line, the rod and the leader are not in the article; each is assumed, named in `assumed`, and varied one at a time in `runs`. `probes` changes one model value at a time and adopts none.
 
 Casts #2 to #4 are in the article's tables only and are not used here.
+
+## Ekander's rod, section frequencies
+
+`rod-dynamics.json`: the first clamped mode of the top section, the top two, the top three and the complete rod, as Ekander timed them, beside a linear beam built from the rod's written tables and the model's rod flicked at the tip (`node scripts/rod-dynamics.mjs`). The rod's stiffness was fitted to static bends and to the complete rod's frequency alone, so the three section frequencies are an independent check. Section lengths are not on his page and are assumed 0.685 m each.

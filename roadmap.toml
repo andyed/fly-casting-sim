@@ -636,3 +636,108 @@ done_when = [
   { id = "default", text = "A decision on whether it replaces the rotate-only drag." },
   { id = "designer", text = "A page where the stroke's rotation speed is drawn as a curve and cast, with a casting instructor's word on whether it captures power application." },
 ]
+
+[item.truth-data]
+title = "Truth data: measured casts and equipment benchmarks"
+kind = "epic"
+asked = "Andy, 2026-12-05: put the measured-cast benchmark under a larger truth-data epic."
+relates = ["reference-footage", "rod-fit", "rod-damping", "casting-experiments"]
+notes = """
+Build a small reference set from published measurements and our own filmed casts. Keep
+measured inputs, measured outcomes, estimates digitized from plots, and simulator assumptions
+separate. Record source, equipment, line out, coordinate conventions and timing landmarks,
+measurement precision and reuse terms. Keep some conditions out of model fitting for later
+checks. The existing footage and rod-bench work are complementary sources.
+"""
+
+[item.measured-cast-benchmark]
+title = "Replay the measured rod rotation from Løvoll and Borger's Cast #1"
+kind = "experiment"
+parent = "truth-data"
+rank = 10
+asked = "Andy, 2026-12-05: backlog the real-cast benchmark."
+relates = ["caster-grip", "reference-footage"]
+docs = ["truth/README.md", "scripts/measured-cast.mjs", "scripts/truth-lovoll-borger.mjs", "scripts/truth-track-grip.py", "scripts/rod-dynamics.mjs"]
+notes = """
+Løvoll and Borger, The Rod & The Cast:
+https://www.flycastinginstitute.com/e-libraryfiles/FCI_E-L_Rod_Cast_102507.pdf
+Cast #1 was filmed at 500 fps. Digitize its rod-butt angle (Figure 1) to drive the sim, then
+compare predicted rod-tip speed with Figure 2 and Table 1 from the same cast. Anchor comparisons
+at rod-straight position (RSP) for overlays, but first measure event timing on the input
+clock so alignment does not hide model errors. Table 1 reports rounded tip speeds:
+15 m/s at −148 ms, 18 at −93 ms, 19 at −81 ms, 24 at RSP, and 5 at +58 ms. RSP is not
+peak tip speed. Keep Casts 2–4 out of fitting; do not label plot estimates as raw samples.
+
+FFI hosts the same Cast #1 film: https://player.vimeo.com/video/1133605079
+Official collection: https://www.flyfishersinternational.org/Fly-Casting-Education/Casting-Education/Fly-Casting-Mechanics-Videos
+Before tracking grip travel, check that its reference point remains visible and that the
+camera, scale and frame mapping are usable against the published landmarks. Do not assume
+the web playback rate is the acquisition rate. Without a recoverable path, keep grip travel
+explicitly assumed and report sensitivity.
+
+Independent lead: Anderson, Perkins and Richards (2006), Figure 9, expert rod-butt gyro
+trace for a 25 ft cast:
+https://publications.ri.cmu.edu/storage/publications/pub_files/pub4/anderson_dean_2006_1/anderson_dean_2006_1.pdf#page=7
+Ekander et al. report raw data available on request:
+https://link.springer.com/article/10.1007/s12283-024-00482-4#data-availability
+
+2026-12-10: built (truth/README.md). The article's figures are vector drawings, so the fixture
+holds their curves at the film's 2 ms spacing rather than a plot reading by eye
+(scripts/truth-lovoll-borger.mjs). The hand's path was tracked in FFI's copy of the film
+(scripts/truth-track-grip.py): the four printed frames fix the clock, the tracked rod direction
+follows Figure 1 with 1.8 degrees of scatter, and the hand travels 0.57 m forward and 0.37 m
+down to RSP, fastest before MAV. Replay (scripts/measured-cast.mjs), nothing tuned: peak tip
+speed 22.8 m/s against 23.7, but the sim's rod comes straight 30 ms early, and 22 to 35 ms
+early under every assumed grip travel tried before the path was tracked. MAV to MCL is 26 ms
+against the film's 55; MCL to RSP matches (87 against 93). Guide friction has no effect on an
+unhauled cast with the line held, so this cast cannot test it. Ekander's section frequencies,
+which the rod fit never used, show the model's top section 9% slow (8.95 against 9.81 Hz), so
+the rod is softer in motion than the measured one and stiffness does not explain the early RSP
+(scripts/rod-dynamics.mjs). Open: the back cast's line at the start of the stroke, which the
+film shows and the replay still assumes straight and at rest; which rod Cast #1 used; the
+film's second forward cast, untracked, as a held-out check.
+"""
+done_when = [
+  { id = "fixture", text = "A reproducible fixture records the digitized input, measured output landmarks, provenance, uncertainty, and assumed grip translation and setup." },
+  { id = "comparison", text = "One rerunnable sim comparison reports tip-speed and event-timing errors without retuning to the answers, plus sensitivity to plausible grip travel." },
+]
+
+[item.casting-experiments]
+title = "Casting experiments: test techniques and their trade-offs"
+kind = "epic"
+asked = "Andy, 2026-12-05: add an experiments epic, for example to test power and distance techniques."
+relates = ["truth-data", "warp-haul", "power-sim"]
+notes = """
+Use the simulator to ask what changes the cast, not to declare a universally best technique.
+Compare controlled changes to the stroke and line hand, publish negative and mixed results,
+and distinguish simulation predictions from claims checked against real casts. This is the
+experiment backlog, separate from the power-user controls and the truth-data collection.
+"""
+
+[item.power-distance-techniques]
+title = "Test which power and distance techniques improve a clean delivery"
+kind = "experiment"
+parent = "casting-experiments"
+rank = 10
+relates = ["warp-haul", "running-line", "measured-cast-benchmark"]
+notes = """
+Start with matched clean baselines at short and longer line lengths. Test power timing
+(early vs late), arc vs grip travel, then haul timing and release one at a time before testing
+interactions. Hold rod, line setup and initial conditions fixed within each comparison; match
+line outside the tip at release when isolating haul timing. Report peak fly speed, loop
+clearance or tailing, turnover, first-contact distance and no-contact runs separately. A
+longer cast that tails or fails to turn over is not automatically an improvement. Compare
+with measured references where available; report unvalidated claims as simulation results.
+
+Physical cross-check, not a distance benchmark: in FFI's paired false casts, Lasse Karlsson
+fixed the butts of identical rigs together and hauled only one. It started with about 1 m
+extra line to match line out roughly at loop formation. Its rod tip moved slower but the
+loop traveled faster and was narrower. Check those three directions separately; this trial
+did not measure first contact or distance. Pin guide drag within distance comparisons and
+report sensitivity separately.
+https://fliphtml5.com/theloopjournal/ncea/13/
+"""
+done_when = [
+  { id = "matched-runs", text = "A rerunnable matched comparison reports when power timing, stroke shape or hauling helps, hurts or makes no meaningful difference." },
+  { id = "evidence", text = "Results distinguish clean delivery from raw distance, include failure counts, and name which conclusions have real-cast support." },
+]

@@ -70,6 +70,9 @@ const ASSUMED = {
   // The back cast, at the first sample: the line straight and at rest in the
   // air, running back from the rod tip at this angle above level.
   backLineDeg: 0,
+  // How fast that line is still travelling back, away from the caster, m/s. 0 is a back cast that has
+  // straightened and stopped; a forward stroke begun before the back cast is spent meets a line still moving.
+  backLineSpeed: 0,
   // The trace starts with the butt already turning at about 75 deg/s. The
   // replay starts earlier with the rod straight and still, and brings the
   // rotation up to that rate over this many seconds.
@@ -95,7 +98,11 @@ function handScript(A) {
   const travel = (t) => {
     if (D === 0) return 0;
     if (A.gripTiming === 'rotation') return (D * (angleDeg(t) - Y[0])) / (ANGLE_AT_RSP - Y[0]);
-    const u = Math.min(1, Math.max(0, (t - T_A) / (-0.05 - T_A)));
+    // 'late': the hand starts 0.3 s before RSP and is fastest 0.1 s before it, after the rotation's peak.
+    // 'through': the hand keeps travelling through RSP, fastest 0.05 s before it and stopping 0.1 s after.
+    // Both go against the article's remark that the hand's speed peaks first; they are here to see what it costs.
+    const [ta, tb] = A.gripTiming === 'late' ? [-0.3, 0.1] : A.gripTiming === 'through' ? [-0.2, 0.1] : [T_A, -0.05];
+    const u = Math.min(1, Math.max(0, (t - ta) / (tb - ta)));
     return D * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5);
   };
   const at = (t) => {
@@ -122,6 +129,7 @@ function replay(over = {}, model = {}) {
   const bl = A.backLineDeg * RAD;
   for (let i = tip + 1; i < n; i++) { x[i] = x[i - 1] - Math.cos(bl) * segLen[i - 1]; y[i] = y[i - 1] + Math.sin(bl) * segLen[i - 1]; }
   vx.fill(0); vy.fill(0);
+  for (let i = tip + 1; i < n; i++) { vx[i] = -Math.cos(bl) * A.backLineSpeed; vy[i] = Math.sin(bl) * A.backLineSpeed; }
   r.tipForce.x = 0; r.tipForce.y = 0;
   // The rig's clock runs from 0; the input clock is rig time + t0.
   const S = [];
@@ -266,6 +274,15 @@ const RUNS = [
   ['grip 0.6 m, with rotation', { gripTravel: 0.6, gripTiming: 'rotation' }],
   ['grip path 15 deg down', { gripPathDeg: -15 }],
   ['grip path 15 deg up', { gripPathDeg: 15 }],
+  ['grip 0.4 m, late', { gripTiming: 'late' }],
+  ['grip 0.6 m, late', { gripTravel: 0.6, gripTiming: 'late' }],
+  ['grip 0.4 m, through RSP', { gripTiming: 'through' }],
+  ['grip 0.6 m, through RSP', { gripTravel: 0.6, gripTiming: 'through' }],
+  // The back cast's line still moving when the replay starts.
+  ['back line moving 3 m/s', { backLineSpeed: 3 }],
+  ['back line moving 6 m/s', { backLineSpeed: 6 }],
+  ['no travel, back line 6 m/s', { gripTravel: 0, backLineSpeed: 6 }],
+  ['late 0.4 m, back line 6 m/s', { gripTiming: 'late', backLineSpeed: 6 }],
   // The other things the article does not give, one at a time.
   ['angle zero +10 deg', { angleOffsetDeg: 10 }],
   ['angle zero -10 deg', { angleOffsetDeg: -10 }],

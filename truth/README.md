@@ -8,7 +8,9 @@ Measured casts the sim is compared with. Measured inputs, measured outcomes, plo
 
 `measured-cast-comparison.json`: the shipped model with its rod butt turned through the film's measured rotation (`node scripts/measured-cast.mjs`). No model value is tuned to the film. The hand's path, the zero of the angle, the back cast's line, the rod and the leader are not in the article; each is assumed, named in `assumed`, and varied one at a time in `runs`. `probes` changes one model value at a time and adopts none.
 
-Casts #2 to #4 are in the article's tables only and are not used here.
+`lovoll-borger-2006-cast-1-grip.json`: the hand's path through the same cast, tracked by us in FFI's copy of the film (`scripts/truth-track-grip.py`). The film's clock is fixed by finding the article's four printed frames in it; the tracked rod direction is checked against Figure 1; the scale comes from the article's chord lengths. `measured-cast.mjs` replays the cast with this path in the runs named `film ...`.
+
+Casts #2 to #4 are in the article's tables only and are not used here. The film also holds a second forward cast, which is not tracked.
 
 ## Ekander's rod, section frequencies
 

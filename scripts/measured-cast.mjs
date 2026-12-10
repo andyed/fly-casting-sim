@@ -49,6 +49,20 @@ function measuredAngle(t) {
 }
 const ANGLE_AT_RSP = measuredAngle(0);
 
+// The hand's path, tracked in the film itself (truth/lovoll-borger-2006-cast-1-grip.json):
+// [t, x forward, y up, vx, vy] every 2 ms, metres from where the hand is at the trace's first sample.
+const GRIP = JSON.parse(readFileSync(new URL('../truth/lovoll-borger-2006-cast-1-grip.json', import.meta.url), 'utf8')).path;
+function filmGrip(t, scale) {
+  const n = GRIP.length;
+  if (t <= GRIP[0][0]) return null;
+  if (t >= GRIP[n - 1][0]) return [GRIP[n - 1][1] * scale, GRIP[n - 1][2] * scale];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (GRIP[mid][0] <= t) lo = mid; else hi = mid; }
+  const a = GRIP[lo], b = GRIP[hi], h = b[0] - a[0], u = (t - a[0]) / h, u2 = u * u, u3 = u2 * u;
+  const H = (p0, m0, p1, m1) => (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * h * m1;
+  return [H(a[1], a[3], b[1], b[3]) * scale, H(a[2], a[4], b[2], b[4]) * scale];
+}
+
 // ---- what the article does not give ----------------------------------------
 // The nominal replay. None of these was chosen by looking at the outcome; each
 // has a reason beside it and a row in the sensitivity table.
@@ -105,6 +119,18 @@ function handScript(A) {
     const u = Math.min(1, Math.max(0, (t - ta) / (tb - ta)));
     return D * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5);
   };
+  if (A.gripTiming === 'film') {
+    // The tracked path. Before its first sample the hand is brought up to the speed it has there, like the rotation.
+    const g0 = GRIP[0], k = A.gripScale ?? 1;
+    return {
+      t0,
+      at: (t) => {
+        let p = filmGrip(t, k);
+        if (!p) { const u = Math.max(0, (t - t0) / A.preRoll), f = A.preRoll * (0.5 - u * u * u + (u * u * u * u) / 2); p = [(g0[1] - g0[3] * f) * k, (g0[2] - g0[4] * f) * k]; }
+        return { x: p[0], y: A.handHeight + p[1], a: Math.PI - (angleDeg(t) + A.angleOffsetDeg) * RAD };
+      },
+    };
+  }
   const at = (t) => {
     const s = travel(t);
     return { x: s * Math.cos(phi), y: A.handHeight + s * Math.sin(phi), a: Math.PI - (angleDeg(t) + A.angleOffsetDeg) * RAD };
@@ -283,6 +309,15 @@ const RUNS = [
   ['back line moving 6 m/s', { backLineSpeed: 6 }],
   ['no travel, back line 6 m/s', { gripTravel: 0, backLineSpeed: 6 }],
   ['late 0.4 m, back line 6 m/s', { gripTiming: 'late', backLineSpeed: 6 }],
+  // The hand's path as tracked in the film, with the angle's zero as the tracking puts it (6 degrees).
+  ['film hand path', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0 }],
+  ['film path, angle zero as assumed', { gripTiming: 'film', handHeight: 2.0 }],
+  ['film path, scale -3%', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, gripScale: 0.97 }],
+  ['film path, scale +3%', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, gripScale: 1.03 }],
+  ['film path, back line 3 m/s', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, backLineSpeed: 3 }],
+  ['film path, back line 6 m/s', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, backLineSpeed: 6 }],
+  ['film path, back cast 10 deg up', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, backLineDeg: 10 }],
+  ['film path, 96 substeps', { gripTiming: 'film', angleOffsetDeg: 6, handHeight: 2.0, substeps: 96 }],
   // The other things the article does not give, one at a time.
   ['angle zero +10 deg', { angleOffsetDeg: 10 }],
   ['angle zero -10 deg', { angleOffsetDeg: -10 }],

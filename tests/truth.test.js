@@ -46,3 +46,22 @@ test('the plotted rotation rate is the slope of the plotted angle', () => {
   assert.ok(Math.abs(F.reading.angleSlopeVsPlottedVelocity.meanDegS) < 1);
   assert.ok(F.reading.angleSlopeVsPlottedVelocity.rmsDegS < 10);
 });
+
+// The hand path tracked in the film (scripts/truth-track-grip.py).
+const G = JSON.parse(readFileSync(new URL('../truth/lovoll-borger-2006-cast-1-grip.json', import.meta.url), 'utf8'));
+
+test('the film\'s clock: the printed stills fall the article\'s frame counts apart', () => {
+  G.clock.gapsFrames.forEach((g, i) => near(g, G.clock.articleGapsFrames[i], 2.5, 'frames between stills'));
+});
+
+test('the tracked rod direction follows Figure 1\'s butt angle', () => {
+  assert.ok(G.angleGate.scatterDeg < 2.5, `scatter ${G.angleGate.scatterDeg} deg`);
+  assert.ok(Math.abs(G.angleGate.meanDeg) < 10);
+});
+
+test('the hand path covers the trace and starts at zero', () => {
+  assert.ok(G.path[0][0] <= -0.4 && G.path.at(-1)[0] >= 0.148);
+  const p0 = G.path.find((p) => p[0] >= -0.4001);
+  near(Math.hypot(p0[1], p0[2]), 0, 0.005, 'path origin');
+  assert.ok(G.tracking.reelMatchScoreMin > 0.8);
+});

@@ -120,7 +120,7 @@ E('the model’s tension there is 0.94 of', q(LT.family.ratioMedian, 2, '0.94'))
 E('in the middle the tension falls to 0.81 of', q(LT.base.ratioLowest, 2, '0.81'));
 E(', 0.51 s after the forward stop', q(LT.base.ratioLowestAt, 2, '0.51'));
 E('Across the fifteen strokes the median ratio of the two is 0.94', q(LT.family.ratioMedian, 2, '0.94'));
-E('reads the tension in the four segments about the nose of the loop and takes v as half the difference in velocity between the two legs, 0.6 m either side of the nose', LT.cast.span === 2 && q(LT.cast.arm * DEFAULTS.seg, 1, '0.6'));
+E('read the tension in the four segments about the nose of the loop and take v as half the difference in velocity between the two legs, 0.6 m either side of the nose', LT.cast.span === 2 && q(LT.cast.arm * DEFAULTS.seg, 1, '0.6'));
 E('within one frame of the model (1/60 s)', true);
 M('the model\'s tension at the loop is 0.94 of μv² (median; middle half of frames 0.88 to 0.98)', q(LT.family.ratioMedian, 2, '0.94') && q(LT.family.ratioLo, 2, '0.88') && q(LT.family.ratioHi, 2, '0.98'));
 E('The Loop Acts Like a Wave', true); Rd('The Loop Acts Like a Wave', true);
@@ -182,7 +182,7 @@ const PUB = 'published haul', BLD = 'builds to the stop', THR = 'through, let go
 E('the pull at the tip-top is about 0.05 N', readFileSync(W + 'src/rodline.js', 'utf8').includes('the pull at the tip-top after the forward stop is about 0.05 N'));
 E('lands 0.03 m farther on average', q(lvl.diff, 2, '0.03') && lvl.diff > 0);
 E('From 5.25 to 10.5 m it is the level cast, with strokes searched for at nine lengths and interpolated between', FALLBACK_BELOW === 5.25 && STANDARD_LENGTHS.join() === '5.25,6,6.75,7.5,8.25,8.625,9,9.75,10.5' && standardVersion(5.25) === 'cast-5-level' && standardVersion(10.5) === 'cast-5-level');
-E('below 5.25 m it is the keyframed cast-0-scripted', standardVersion(5) === 'cast-0-scripted');
+E('below 5.25 m it is an older cast written out as keyframes', standardVersion(5) === 'cast-0-scripted');
 const m15 = runCaster(standardOptions(15)), m18 = runCaster(standardOptions(18));
 E('At 15 and 18 m (49 and 59 ft) the line does not lay out', m15.layout < 0.5 && m18.layout < 0.5 && q(15 / 0.3048, 0, '49') && q(18 / 0.3048, 0, '59'));
 E('waits 1.5 s before the cast', true); // 90 frames at 1/60 s in figures.mjs

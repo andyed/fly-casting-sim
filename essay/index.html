@@ -322,7 +322,7 @@
         <p>Take a line that doesn’t stretch, with the fly leg moving at <i>v</i> and the rod leg still. For the loop to move one metre, a metre of the fly leg has to come round the bend and lie down in the rod leg, which takes two metres of the fly leg’s travel. So the loop moves at <i>v</i>/2. <a href="https://doi.org/10.1119/1.14425">Spolek (1986)</a> analysed the line in flight, and <a href="https://doi.org/10.1119/1.16191">Robson (1990)</a> modelled it as a chain of masses, as this model does.</p>
         <p class="eq"><i>v</i><sub>loop</sub> = ½ <i>v</i><sub>fly leg</sub> &nbsp;&nbsp;&nbsp; <i>c</i> = √(<i>T</i> / <i>μ</i>)</p>
         <p>In the second after the forward stop the model’s line carries mostly 0.054 to 0.12 N (median and 90th percentile) in a 1.06 g/m belly, which gives about 7 to 10 m/s; the loop itself moves at 7.5 to 12.0 m/s. Stretch travels much faster, at √(<i>EA</i>/<i>μ</i>): with the model’s axial stiffness <i>EA</i> of 300 N that is about 530 m/s, across 12 m of line and leader in about 0.02 s, about one frame.</p>
-        <p>In the loop’s own frame line enters the bend at <i>v</i> and leaves at <i>v</i> the other way, so the two legs pull on it with 2<i>T</i> = 2<i>μv</i>². To compare, <code>scripts/loop-tension.mjs</code> reads the tension in the four segments about the nose of the loop and takes <i>v</i> as half the difference in velocity between the two legs, 0.6 m either side of the nose.</p>
+        <p>In the loop’s own frame line enters the bend at <i>v</i> and leaves at <i>v</i> the other way, so the two legs pull on it with 2<i>T</i> = 2<i>μv</i>². To compare, we read the tension in the four segments about the nose of the loop and take <i>v</i> as half the difference in velocity between the two legs, 0.6 m either side of the nose.</p>
         <figure><div class="chart-host" id="c-looptension"></div>
           <figcaption><b>Figure 2d.</b> Tension at the loop through its travel on the plain stroke. Solid: the model’s. Dashed: <i>μv</i>². Across the fifteen strokes the median ratio of the two is 0.94.</figcaption></figure>
         <figure><div class="chart-host" id="c-ratio"></div>
@@ -458,7 +458,7 @@
         <p>Each average is small against its range across the strokes: from 0.83 m shorter to 1.11 m farther for the steady haul, and from 0.34 m shorter to 1.28 m farther for the building one. The friction in the guides is a guess, because we found no measurement for a fly line. After the stop the pull at the tip-top is about 0.05 N. With the friction coefficient halved the two hauls land 0.14 m and 0.40 m farther. The model shows that a haul can add distance, and not that this one would.</p>
         <p>The line’s taper hardly matters on this cast: a level line with the same 140 grains over 30 ft lands 0.03 m farther on average.</p>
         <!-- Which version plays at which length: STANDARD_PLAN in src/standard.js. 15 and 18 m: runCaster(standardOptions(L)). -->
-        <p>The standard cast changes with the line. From 5.25 to 10.5 m it is the level cast, with strokes searched for at nine lengths and interpolated between, and below 5.25 m it is the keyframed cast-0-scripted. At 15 and 18 m (49 and 59 ft) the line does not lay out. Competent casters carry that much line, so this is a failure of the model.</p>
+        <p>The standard cast changes with the line. From 5.25 to 10.5 m it is the level cast, with strokes searched for at nine lengths and interpolated between, and below 5.25 m it is an older cast written out as keyframes. The <a href="../reference/#caster">technical reference</a> lists each cast and the lengths it plays at. At 15 and 18 m (49 and 59 ft) the line does not lay out. Competent casters carry that much line, so this is a failure of the model.</p>
         <p>The caster’s hand needs the most work. It follows its script whatever the rod does, stops dead at each stop, and its limits on speed and rotation are guesses. The model is flat, with no wind, curve casts or mends. What it needs next is high-speed video of real casts to set its timing against, and a casting instructor watching it cast and saying what looks wrong. The <a href="../reference/#limits">technical reference</a> lists every known limit with its evidence.</p>
       </div>
       <div class="table-wrap">
@@ -467,7 +467,7 @@
           <tbody id="t-unknown"></tbody>
         </table>
       </div>
-      <p class="small">The numbers here come from <code>scripts/figures.mjs</code>, which runs the model on fixed 1/60 s frames, lays the line out on the water and waits 1.5 s before the cast; from the standard cast’s record in <code>casts/</code>; and from <code>lever.json</code>. <code>node scripts/check-numbers.mjs</code> checks every number quoted here against those files.</p>
+      <p class="small">The model’s numbers here come from runs on fixed 1/60 s frames, in which the model lays the line out on the water and waits 1.5 s before the cast, and from the stored record of the standard cast. The filmed numbers are Løvoll and Borger’s tables. A script checks every number quoted here against those sources, and the <a href="../reference/#reproduce">technical reference</a> says how to rerun the experiments.</p>
     </div>
   </section>
 

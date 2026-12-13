@@ -52,7 +52,8 @@ const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
 // tip's height and still, so no slack and no water drag on the pickup loads
 // the rod early: the back cast is the stroke alone. The scripted cast (under
 // 5.25 m of line) has no such start and still picks up.
-const demoFrom = params.get('from') === 'forward' ? 'forward' : 'pickup';
+// The designer page switches it through the probe (probe.from).
+let demoFrom = params.get('from') === 'forward' ? 'forward' : 'pickup';
 
 // ?drag=path: a drag turns the rod and the hand keeps to the demo cast's own
 // path (makePathServo in src/stroke.js). Without it a drag only turns the rod.
@@ -1399,6 +1400,9 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   set travel(pts) { designTravel = pts; },
   get path() { return designPath; },
   set path(pts) { designPath = pts; },
+  // 'pickup' or 'forward' (?from=forward): where the next demo's back cast starts.
+  get from() { return demoFrom; },
+  set from(v) { demoFrom = v === 'forward' ? 'forward' : 'pickup'; },
   get result() { return castResult; },
   get speed() { return playback; },
   get mouse() { return mcast; },

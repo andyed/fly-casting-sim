@@ -26,6 +26,10 @@ engineURL.search = "?tension=0&film=0&slow=0";
 let engine = null; // the engine's probe (window.__cast), once it has loaded
 let own = null; // the standard cast's own forward stroke: { rot, hand } points
 const query = new URLSearchParams(location.search);
+// False cast (?from=forward): the back cast starts from a perfect forward
+// cast, the line straight out in the air, instead of from the water, so the
+// pickup's slack and early load stay out of the stroke being designed.
+if (query.get("from") === "forward") engineURL.searchParams.set("from", "forward");
 // The hand's path is one cubic Bezier (state.cubic, null for the standard
 // cast's own path); a path of points in the address is fitted with one.
 const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")), cubic: null };
@@ -72,6 +76,17 @@ frame.addEventListener("load", () => {
     showSpeed();
   };
   showSpeed();
+  const showFrom = () => get("from").setAttribute("aria-pressed", String(engine.from === "forward"));
+  get("from").onclick = () => {
+    engine.from = engine.from === "forward" ? "pickup" : "forward";
+    showFrom();
+    const url = new URL(location.href);
+    if (engine.from === "forward") url.searchParams.set("from", "forward");
+    else url.searchParams.delete("from");
+    history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ","));
+    cast();
+  };
+  showFrom();
   get("cast").onclick = cast;
   presets();
   const reset = (id, fn) => (get(id).onclick = () => { fn(); rebuild(); changed(true); });

@@ -86,6 +86,13 @@ export const CASTER_DEFAULTS = {
   // between the two; only the presets found before the rule carry this, so
   // that they stay exactly the strokes they were.
   pickup: 'continuous',
+  // Where the first back cast starts. 'pickup' (the rule): the line lies on
+  // the water and the lift picks it up. 'forward': the back cast follows a
+  // perfect forward cast, a false cast. The hand starts at the forward stop,
+  // the line straight out in front at the tip's height and still (the rig
+  // has to be laid out with layOutAir), and the back stroke runs from there
+  // with no lift: no slack and no water to load the rod early.
+  from: 'pickup',
   // --- the stops and the arc -------------------------------------------------
   // With the drift the forward stroke runs from 124° to 56°, centred on a
   // vertical rod. Stops further back (120 and 60) aim the cast about 4° higher
@@ -461,7 +468,7 @@ export function casterCast(t0, hand, opts = {}) {
 
   // Poses.
   const sy = hand.y - o.startDrop;
-  const start = {
+  const pickupStart = {
     x: hand.x + o.startReach,
     y: sy,
     a: -Math.asin(clamp((sy - o.tipClear) / o.rodLength, -1, 1)), // tip at the water
@@ -477,6 +484,9 @@ export function casterCast(t0, hand, opts = {}) {
   const fwdTravel = sc.travel + o.driftTravel;
   const fwdStop = { x: drifted.x + fwdTravel * Math.cos(fp), y: drifted.y + fwdTravel * Math.sin(fp), a: rad(sc.fwd) };
   const down = { x: hand.x + o.followReach, y: hand.y - o.followDrop, a: rad(o.follow) };
+  const falseCast = o.from === 'forward';
+  // A false cast starts where its own forward cast stops.
+  const start = falseCast ? { ...fwdStop } : pickupStart;
 
   // A stroke's time: the reference stroke takes `dur`, and a longer tip path
   // (hand travel plus rod length times arc) takes longer as its square root,
@@ -509,21 +519,24 @@ export function casterCast(t0, hand, opts = {}) {
     t += Math.max(0, dt);
   };
 
-  if (o.address > 0) {
+  if (o.address > 0 && !falseCast) {
     at0 = { x: hand.x, y: hand.y, a: hand.a ?? start.a };
     move('address', start, o.address, still, still);
   }
   const tLift = t;
   const liftSpec = o.liftStop ? still : { kind: 'ease', n: o.liftEase };
-  move('lift', lifted, o.liftTime, liftSpec, liftSpec);
+  // A false cast has no lift: the back stroke starts from rest at the forward stop.
+  if (!falseCast) move('lift', lifted, o.liftTime, liftSpec, liftSpec);
   const tLiftEnd = t;
+  const backFrom = falseCast ? start : lifted;
   move(
     'back',
     backStop,
-    o.backTime ?? strokeTime(lifted, backStop) / Math.sqrt(o.backPower),
+    o.backTime ?? strokeTime(backFrom, backStop) / Math.sqrt(o.backPower),
     { kind: 'stop', peak: o.travelPeak, delay: 0 },
-    // The back stroke's turn runs on from the lift unless the lift stopped.
-    { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay, runOn: !o.liftStop && o.pickup !== 'carry' },
+    // The back stroke's turn runs on from the lift unless the lift stopped
+    // (or there was none).
+    { kind: 'stop', peak: o.rotationPeak, delay: o.backRotationDelay, runOn: !falseCast && !o.liftStop && o.pickup !== 'carry' },
     -o.backBow, // the path's left is down on a back stroke
   );
   const tBackStop = t;
@@ -559,7 +572,7 @@ export function casterCast(t0, hand, opts = {}) {
   // the forward stroke, forward stop, rod lowered.
   const keys = [
     { t: tLift, ...start },
-    { t: tLiftEnd, ...lifted },
+    { t: tLiftEnd, ...backFrom },
     { t: tBackStop, ...backStop },
     { t: tFwdStart, ...drifted },
     { t: tFwdStop, ...fwdStop },

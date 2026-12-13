@@ -744,6 +744,25 @@ done_when = [
 
 # From the 2026-12-10 essay content audit. Unplaced: no release named.
 
+[item.false-cast-back-cast]
+title = "The back cast after a perfect forward cast, with no pickup"
+kind = "experiment"
+parent = "casting-experiments"
+asked = "Andy, 2026-12-13: in the demo mode, give us the first backcast as if it were following a perfect forward cast. That would eliminate any variables that come in from slack or early rod loading on the pickup. We're seeing some funkiness in the backcast."
+notes = """
+Built on feat/demo-ideal-forward: ?from=forward. The hand starts at the cast's own forward stop
+with the line straight out at the tip's height and still (layOutAir in src/rodline.js), and the
+back stroke runs from there with no lift (casterCast from: 'forward'). The stroke's stops,
+power and timing are the preset's; only its start changes, so the back stroke's arc runs from
+the forward stop rather than from the lift.
+
+First headless read (standard cast, fly behind the tip when the forward stroke starts):
+7.5 m, pickup 7.52 m and false cast 7.92 m; 9 m, 8.16 and 6.99; 10.5 m, 10.04 and 5.89 with
+the fly 2.06 m up. The presets were searched on the pickup, so the false cast unrolls less at
+9 m and up, which suggests their back-cast power leans on the water's load. Not yet checked
+against film.
+"""
+
 [item.essay-no-script-paths]
 title = "Take script paths, file names and commands out of the essay's reader text"
 kind = "fix"

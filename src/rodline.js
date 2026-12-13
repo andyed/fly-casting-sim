@@ -592,6 +592,28 @@ export function layOut(rig) {
   vy.fill(0);
 }
 
+// Rod held still at the hand's angle, line straight out in front of the tip
+// at the tip's height and still: the line as a perfect forward cast leaves
+// it the moment it turns over, before it starts to fall. The start of a
+// false cast's back stroke (casterCast's from: 'forward').
+export function layOutAir(rig) {
+  const { n, tip, segLen, x, y, vx, vy, hand } = rig;
+  const ca = Math.cos(hand.a);
+  const sa = Math.sin(hand.a);
+  x[0] = hand.x;
+  y[0] = hand.y;
+  for (let i = 1; i <= tip; i++) {
+    x[i] = x[i - 1] + ca * segLen[i - 1];
+    y[i] = y[i - 1] + sa * segLen[i - 1];
+  }
+  for (let i = tip + 1; i < n; i++) {
+    x[i] = x[i - 1] + segLen[i - 1];
+    y[i] = y[tip];
+  }
+  vx.fill(0);
+  vy.fill(0);
+}
+
 function setHeld(rig) {
   const { x, y, hand, segLen } = rig;
   x[0] = hand.x;

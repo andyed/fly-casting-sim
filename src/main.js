@@ -21,16 +21,16 @@
 // (src/panel.js: ?tension=0|1, ?film=0|1, ?panel=<percent>): the tension strip,
 // drawn here, and the film strip of the cast's key moments (src/filmstrip.js).
 
-import { makeRig, step, layOut, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=81abe73c75';
+import { makeRig, step, layOut, layOutAir, findLoop, speed, lineOutOf, LUMP_LINE_HAND } from './rodline.js?v=39daae486a';
 import { makeServo, makePathServo, makeArmDrag, makeStroker } from './stroke.js?v=fd913d8f26';
-import { standardCast, standardStart } from './standard.js?v=3c6b338cfa';
-import { castById, buildCast, castStart } from './casts.js?v=7501d72831';
+import { standardCast, standardStart } from './standard.js?v=6aae2e4c24';
+import { castById, buildCast, castStart } from './casts.js?v=0bd1c3165c';
 import { makeMouseCaster, FLICK } from './mouse.js?v=b1303289f4';
 import { makeWumpDetector, makeVoiceControl, syntheticWhump } from './voice.js?v=0d38f432ce';
 import { startMic } from './mic.js?v=a651cc3e8c';
 import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=5b9d023205';
 import { makePanel } from './panel.js?v=5a4954722a';
-import { makeFilmstrip } from './filmstrip.js?v=606958b345';
+import { makeFilmstrip } from './filmstrip.js?v=00bc6edffd';
 
 const params = new URLSearchParams(location.search);
 // The page puts the readout and controls outside the canvas viewport.
@@ -46,6 +46,13 @@ const lineHandOpts = params.get('linehand') === 'lump' ? LUMP_LINE_HAND : {};
 // Demo's cast: the standard cast, or with ?cast=<id> a registered version by
 // its id or alias (an unknown id plays the standard cast).
 const demoEntry = params.has('cast') ? castById(params.get('cast')) : null;
+// ?from=forward: Demo's first back cast follows a perfect forward cast (a
+// false cast) instead of picking the line up off the water. The hand starts
+// at the cast's own forward stop with the line straight out in front at the
+// tip's height and still, so no slack and no water drag on the pickup loads
+// the rod early: the back cast is the stroke alone. The scripted cast (under
+// 5.25 m of line) has no such start and still picks up.
+const demoFrom = params.get('from') === 'forward' ? 'forward' : 'pickup';
 
 // ?drag=path: a drag turns the rod and the hand keeps to the demo cast's own
 // path (makePathServo in src/stroke.js). Without it a drag only turns the rod.
@@ -166,29 +173,30 @@ function copyRig(src) {
 // of settling); the standard cast starts from its own pose, the rod tip at
 // the water, with the 90 settling frames its figures use.
 const laidOut = new Map();
-function freshRig(pose = null) {
-  const key = pose ? `${pose.x},${pose.y},${pose.a}` : 'rest';
+function freshRig(pose = null, air = false) {
+  const key = pose ? `${pose.x},${pose.y},${pose.a}${air ? ',air' : ''}` : 'rest';
   if (!laidOut.has(key)) {
     const r = makeRig({ lineOut, rod: rodName, ...lineHandOpts, ...(demoEntry ? demoEntry.physics : {}) });
     if (pose) {
       r.hand = { x: pose.x, y: pose.y, a: pose.a };
-      layOut(r);
+      (air ? layOutAir : layOut)(r);
     }
+    // A line laid out in the air is not let settle: it would fall to the water.
     const at = hold(r.hand).at;
-    for (let i = 0; i < (pose ? 90 : 60); i++) step(r, 1 / 60, at);
+    for (let i = 0; i < (air ? 0 : pose ? 90 : 60); i++) step(r, 1 / 60, at);
     laidOut.set(key, r);
   }
   return copyRig(laidOut.get(key));
 }
 
-function reset(pose = null) {
+function reset(pose = null, air = false) {
   stroker = null;
   mcast = null;
   armDrag = null;
   demoEnd = null;
   demoUntil = null;
   setPaused(false);
-  rig = freshRig(pose);
+  rig = freshRig(pose, air);
   ctrl = hold(rig.hand);
   prev.n = 0; // nothing to draw between yet
   film.reset(); // the strip and any held moment are of the old line: cleared
@@ -230,12 +238,17 @@ function startDemo() {
   // A searched cast picks the line up with the tip at the water; the scripted
   // cast (and the standard cast below its shortest preset) starts with the rod
   // at rest.
-  const start = demoEntry ? castStart(demoEntry.id, rig.o.hand, lineOut) : standardStart(rig.o.hand, lineOut);
+  const from = demoFrom;
+  const start = demoEntry ? castStart(demoEntry.id, rig.o.hand, lineOut, { from }) : standardStart(rig.o.hand, lineOut, { from });
   const atRest = start.x === rig.o.hand.x && start.y === rig.o.hand.y;
-  reset(atRest ? null : start);
+  const kind = (demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut })).kind;
+  const air = from === 'forward' && kind === 'reference';
+  reset(atRest ? null : start, air);
+  // The false cast's back stroke starts at once, before the still line drops.
+  const t0 = rig.time + (air ? 0 : 0.05);
   const base = demoEntry
-    ? buildCast(demoEntry.id, rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) })
-    : standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
+    ? buildCast(demoEntry.id, t0, rig.o.hand, { lineOut: lineOutOf(rig), from })
+    : standardCast(t0, rig.o.hand, { lineOut: lineOutOf(rig), from });
   const s = design ? designedCast(base, design, designTravel, designPath) : base;
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
@@ -246,7 +259,7 @@ function startDemo() {
   scriptLine = (t) => (t > stop + 0.1 && t < stop + 0.3 ? 'shoot' : 'hold');
   demoEnd = s.end;
   demoUntil = s.end + 3;
-  probe.demo = { kind: s.kind, id: s.id, stop, end: s.end };
+  probe.demo = { kind: s.kind, id: s.id, stop, end: s.end, from: air ? 'forward' : 'pickup' };
   castResult.tip = 0;
   castResult.lands = null;
   castResult.from = s.stops.fwdStart;

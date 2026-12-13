@@ -16,7 +16,7 @@
 //   for (let f = 0; f < 90; f++) step(rig, 1 / 60, () => rig.hand);
 //   const cast = standardCast(rig.time + 0.05, rig.o.hand, { lineOut: lineOutOf(rig) });
 //   // step(rig, 1 / 60, cast.at) ... cast.stops.fwd is the forward stop.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS } from './caster.js?v=13707d7d8e';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS } from './caster.js?v=53ea2fbde2';
 import { overheadCast } from './stroke.js?v=fd913d8f26';
 
 // The rig's rod angle at rest (rodline.js makeRig), for the scripted cast's start.
@@ -74,15 +74,17 @@ export const STANDARD_LENGTHS = Object.keys(REFERENCE_LEVEL_CONTINUOUS).map(Numb
 
 // casterCast options for the standard cast at a length of line, or null where
 // the scripted cast is used instead.
-export function standardOptions(lineOut = 9, family = {}) {
+export function standardOptions(lineOut = 9, family = {}, from = 'pickup') {
   const L = Number.isFinite(lineOut) ? lineOut : 9;
   const row = rowFor(L);
-  return row.presets ? presetOptions(row.presets, L, family) : null;
+  return row.presets ? { ...presetOptions(row.presets, L, family), from } : null;
 }
 
 // The pose the hand holds before the cast: lay the rig out from it.
-export function standardStart(hand, lineOut = 9) {
-  const o = standardOptions(lineOut);
+// `from: 'forward'` starts at the forward stop instead (a false cast: lay the
+// rig out with layOutAir, not layOut).
+export function standardStart(hand, lineOut = 9, { from = 'pickup' } = {}) {
+  const o = standardOptions(lineOut, {}, from);
   if (!o) return { x: hand.x, y: hand.y, a: hand.a ?? REST_ANGLE };
   return casterCast(0, hand, o).start;
 }
@@ -91,8 +93,8 @@ export function standardStart(hand, lineOut = 9) {
 // { x, y } (rig.o.hand). Returns { at(t), end, keys, start, stops, kind, id }:
 // `keys` is laid out like overheadCast's, `stops.fwd` is the forward stop and
 // `stops.back` the back stop, whichever stroke is behind it.
-export function standardCast(t0, hand, { lineOut = 9, power = 1, pauseAdd = 0 } = {}) {
-  const o = standardOptions(lineOut, { power, pauseAdd });
+export function standardCast(t0, hand, { lineOut = 9, power = 1, pauseAdd = 0, from = 'pickup' } = {}) {
+  const o = standardOptions(lineOut, { power, pauseAdd }, from);
   const id = standardVersion(lineOut);
   if (o) return { ...casterCast(t0, hand, o), kind: 'reference', id };
   return { ...oldCast(t0, hand, { lineOut, power, pauseAdd }), id };

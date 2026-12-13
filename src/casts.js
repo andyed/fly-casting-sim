@@ -15,8 +15,8 @@
 // scripts/casts.mjs draws every entry at every length it covers and writes
 // its measures to casts/; tests/casts.test.js fails when this file, those
 // files and the code drift apart.
-import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=13707d7d8e';
-import { presetOptions, oldCast } from './standard.js?v=3c6b338cfa';
+import { casterCast, REFERENCE_V1, REFERENCE_HIGH_BACK, REFERENCE_LEVEL, REFERENCE_LEVEL_RUNNING, REFERENCE_LEVEL_CONTINUOUS, REFERENCE_HIGH_BACK_CONTINUOUS, WHATIF_LOW_LINE_DRAG, WHATIF_LOW_DRAG_LOW_DAMPING } from './caster.js?v=53ea2fbde2';
+import { presetOptions, oldCast } from './standard.js?v=6aae2e4c24';
 
 export const CASTS = [
   {
@@ -141,12 +141,12 @@ export function castOptions(id, lineOut = 9, family = {}) {
 }
 
 // One cast of a version, in standardCast's shape: { at, end, keys, start, stops, id }.
-export function buildCast(id, t0, hand, { lineOut = 9, power = 1, pauseAdd = 0 } = {}) {
+export function buildCast(id, t0, hand, { lineOut = 9, power = 1, pauseAdd = 0, from = 'pickup' } = {}) {
   const c = castById(id);
   const o = castOptions(id, lineOut, { power, pauseAdd });
-  if (o) return { ...casterCast(t0, hand, o), kind: 'reference', id: c.id };
+  if (o) return { ...casterCast(t0, hand, { ...o, from }), kind: 'reference', id: c.id };
   return { ...oldCast(t0, hand, { lineOut, power, pauseAdd }), id: c.id };
 }
 
 // The pose the hand holds before a version's cast: lay the rig out from it.
-export const castStart = (id, hand, lineOut = 9) => buildCast(id, 0, hand, { lineOut }).start;
+export const castStart = (id, hand, lineOut = 9, { from = 'pickup' } = {}) => buildCast(id, 0, hand, { lineOut, from }).start;

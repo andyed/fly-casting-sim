@@ -25,10 +25,10 @@ import { makeRig, step, layOut, layOutAir, findLoop, speed, lineOutOf, LUMP_LINE
 import { makeServo, makePathServo, makeArmDrag, makeStroker } from './stroke.js?v=fd913d8f26';
 import { standardCast, standardStart } from './standard.js?v=6aae2e4c24';
 import { castById, buildCast, castStart } from './casts.js?v=0bd1c3165c';
-import { makeMouseCaster, FLICK } from './mouse.js?v=b1303289f4';
+import { makeMouseCaster, FLICK } from './mouse.js?v=cb3c05a001';
 import { makeWumpDetector, makeVoiceControl, syntheticWhump } from './voice.js?v=0d38f432ce';
 import { startMic } from './mic.js?v=a651cc3e8c';
-import { parseStroke, parseTravel, parsePath, pathSamples, designedCast, fitStroke, strokeSamples, fitTravel, travelSamples } from './design.js?v=5b9d023205';
+import { parseStroke, parseTravel, parsePath, designedCast, designedBack, strokeReference } from './design.js?v=ef2dae2cbf';
 import { makePanel } from './panel.js?v=5a4954722a';
 import { makeFilmstrip } from './filmstrip.js?v=00bc6edffd';
 
@@ -68,9 +68,9 @@ let designTravel = parseTravel(params.get('travel'));
 // ?path=0:0,8:9,...: with ?stroke, the hand's path through it, drawn on the
 // designer page: offsets in cm (forward, up) from where the hand starts.
 let designPath = parsePath(params.get('path'));
-// The cast in play, for the designer page: the rod tip's top speed since the
-// forward stroke began and where the fly came down, from the caster's feet.
-const castResult = { tip: 0, lands: null, from: Infinity };
+let backDesign = {};
+// Separate peaks so the pickup and forward stroke cannot mask the back cast.
+const castResult = { tip: 0, backTip: 0, lands: null, from: Infinity, backFrom: Infinity };
 const dragParam = params.get('drag');
 const dragStops = dragParam === 'stops';
 const dragPath = dragStops || dragParam === 'path';
@@ -250,7 +250,8 @@ function startDemo() {
   const base = demoEntry
     ? buildCast(demoEntry.id, t0, rig.o.hand, { lineOut: lineOutOf(rig), from })
     : standardCast(t0, rig.o.hand, { lineOut: lineOutOf(rig), from });
-  const s = design ? designedCast(base, design, designTravel, designPath) : base;
+  const back = designedBack(base, backDesign);
+  const s = design ? designedCast(back, design, designTravel, designPath) : back;
   ctrl = { at: (t) => s.at(t) };
   // The demo lets go of the line just after the forward stop and pinches it
   // again 0.2 s later: a short shoot (about 0.9 m at 9 m of line) that still
@@ -264,6 +265,8 @@ function startDemo() {
   castResult.tip = 0;
   castResult.lands = null;
   castResult.from = s.stops.fwdStart;
+  castResult.backFrom = s.stops.liftEnd;
+  castResult.backTip = 0;
 }
 
 // ---- drawing between sim states ----------------------------------------------
@@ -903,6 +906,8 @@ function frame(now) {
     step(rig, dt, film.tap(ctrl.at, rig));
     if (mouseMode) wheelQuiet();
     trackFly(rig);
+    if (rig.time > castResult.from) castResult.tip = Math.max(castResult.tip, speed(rig, rig.tip));
+    else if (rig.time > castResult.backFrom) castResult.backTip = Math.max(castResult.backTip, speed(rig, rig.tip));
     film.step(rig);
     if (probe.onStep) probe.onStep(rig);
     frame.acc -= dt;
@@ -941,7 +946,6 @@ function frame(now) {
   const simT = rig.time;
   if (!paused) {
     put('tip', speed(rig, rig.tip), simT);
-    if (rig.time > castResult.from) castResult.tip = Math.max(castResult.tip, speed(rig, rig.tip));
     put('loop', loopV, simT);
     put('leg', legV, simT);
     put('fly', speed(rig, rig.n - 1), simT);
@@ -1408,11 +1412,20 @@ const probe = { get rig() { return rig; }, get ctrl() { return ctrl; }, get pose
   get mouse() { return mcast; },
   get armDrag() { return armDrag; },
   get voice() { return voiceMode ? voice : null; },
-  ownStroke() {
-    const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, { lineOut }) : standardCast(0, rig.o.hand, { lineOut });
-    const fit = fitStroke(c);
-    const hand = fitTravel(c);
-    return { points: fit, samples: strokeSamples(c), travel: { points: hand, samples: travelSamples(c) }, path: pathSamples(c), ...designedCast(c, fit, hand).design };
+  set backDesign(value) { backDesign = value; },
+  ownStroke(back = false) {
+    const opts = { lineOut, from: demoFrom };
+    const c = demoEntry ? buildCast(demoEntry.id, 0, rig.o.hand, opts) : standardCast(0, rig.o.hand, opts);
+    const ref = strokeReference(c, back);
+    if (!back) {
+      // The forward curves stay independent, including for a very narrow back
+      // arc. Only the angles drawn on the dial follow the edited back stop.
+      const moved = designedBack(c, backDesign);
+      ref.startDeg = moved.at(moved.stops.fwdStart).a * 180 / Math.PI;
+      ref.stopDeg = moved.at(moved.stops.fwd).a * 180 / Math.PI;
+      ref.lowDeg = moved.at(moved.end).a * 180 / Math.PI;
+    }
+    return ref;
   },
   cast() { setPaused(false); startDemo(); } };
 window.__cast = probe;

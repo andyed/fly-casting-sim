@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { makeRig } from '../src/rodline.js';
 import { standardCast } from '../src/standard.js';
 import { runBuilt } from '../src/caster-run.js';
-import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, parsePath, formatPath, pathSamples, fromDrag, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from '../src/design.js';
+import { parseStroke, parseTravel, formatStroke, formatTravel, strokeCurve, fitStroke, fitTravel, designedCast, designedBack, strokeReference, parsePath, formatPath, pathSamples, fromDrag, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from '../src/design.js';
 
 const rig = makeRig({ lineOut: 9 });
 const cast = standardCast(0, rig.o.hand, { lineOut: 9 });
@@ -147,4 +147,55 @@ test('design: every preset stroke is a stroke the address can carry and the plot
     if (s.cubic) assert.deepEqual(parseCubic(formatCubic(s.cubic)), s.cubic, `${p.id} path`);
   }
   assert.deepEqual(STROKE_PRESETS[0].make(o), { rot: o.rot, hand: o.hand, cubic: null });
+});
+
+test('design: back references follow the selected start and round-trip on the same axes', () => {
+  for (const from of ['pickup', 'forward']) {
+    const c = standardCast(0.53, rig.o.hand, { from });
+    const b = strokeReference(c, true);
+    assert.equal(designedBack(c, {}), c);
+    assert.ok(Math.abs(b.startDeg - c.at(c.stops.liftEnd).a * DEG) < 1e-9);
+    assert.ok(b.stopDeg > b.startDeg && b.path.at(-1)[0] < 0);
+    assert.ok(Math.abs(strokeCurve(b.points).arc - (b.stopDeg - b.startDeg)) < 0.5);
+    assert.deepEqual(parseStroke(formatStroke(b.points)), b.points);
+    assert.deepEqual(parseTravel(formatTravel(b.travel.points)), b.travel.points);
+    assert.deepEqual(parseCubic(formatCubic(fitCubic(b.path))), fitCubic(b.path));
+  }
+});
+
+test('design: changing one back curve preserves the other motion through the pickup and stroke', () => {
+  const hand = [[100, 1], [220, 3], [350, 0]];
+  const rot = [[30, 0], [180, 390], [300, 0]];
+  const arm = designedBack(cast, { hand, path: [[0, 0], [-1, 0]] });
+  const wrist = designedBack(cast, { rot });
+  const { liftEnd, back } = cast.stops;
+  for (let t = 0; t < back; t += 0.002) {
+    const p = cast.at(t);
+    assert.equal(arm.at(t).a, p.a);
+    assert.equal(wrist.at(t).x, p.x);
+    assert.equal(wrist.at(t).y, p.y);
+    if (t <= liftEnd) assert.deepEqual(arm.at(t), p);
+  }
+  assert.ok(Math.abs(arm.at(arm.stops.back).x - cast.at(liftEnd).x + strokeCurve(hand).arc) < 1e-9);
+  assert.ok(Math.abs(wrist.at(wrist.stops.back).a - cast.at(liftEnd).a - strokeCurve(rot).arc / DEG) < 1e-9);
+});
+
+test('design: the new back stop shifts drift and forward timing without a jump or a changed forward input', () => {
+  for (const from of ['pickup', 'forward']) {
+    const c = standardCast(1.55, rig.o.hand, { from });
+    const h = [[80, 1.5], [200, 2], [340, 0]];
+    const rot = [[50, 0], [250, 350], [420, 0]];
+    const b = designedBack(c, { rot, hand: h, path: [[0, 0], [-0.55, 0.1]] });
+    const f = strokeReference(c);
+    const d = designedCast(b, f.points, f.travel.points);
+    assert.ok(Math.abs(d.stops.back - c.stops.liftEnd - 0.42) < 1e-9);
+    assert.ok(Math.abs((d.stops.fwdStart - d.stops.back) - (c.stops.fwdStart - c.stops.back)) < 1e-9);
+    assert.ok(Math.abs(d.stops.fwd - d.stops.fwdStart - strokeCurve(f.points).T) < 1e-9);
+    for (const t of [d.stops.liftEnd, d.stops.back, d.stops.fwdStart, d.stops.fwd]) {
+      const p = d.at(t - 1e-7), q = d.at(t + 1e-7);
+      assert.ok(Math.hypot(q.x - p.x, q.y - p.y, q.a - p.a) < 1e-4);
+    }
+    const a = d.at(d.stops.fwdStart).a - d.at(d.stops.fwd).a;
+    assert.ok(Math.abs(a * DEG - strokeCurve(f.points).arc) < 1e-6);
+  }
 });

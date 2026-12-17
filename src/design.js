@@ -1,4 +1,4 @@
-// A forward stroke drawn as a curve: how fast the rod turns against time.
+// A casting stroke drawn as a curve: how fast the rod turns against time.
 //
 // The curve is a handful of points, [ms from the start of the stroke, degrees
 // a second], joined by a monotone cubic from (0, 0). The last point is the
@@ -150,6 +150,69 @@ export function fitTravel(cast) {
   const pts = [...[0.15, 0.4, 0.55, 0.74, 0.9].map((u) => [u * T * 1000, v(fwdStart + u * T)]), [T * 1000, 0]];
   const k = handTravel(cast) / strokeCurve(pts).arc;
   return pts.map(([t, s]) => [Math.round(t), Number((s * k).toFixed(2))]);
+}
+
+// Reuse the forward fitting and path samplers on the interval after the lift.
+// Only the rotation changes sign. A back stroke moves left in world coordinates.
+function backInterval(cast) {
+  const { liftEnd, back } = cast.stops;
+  return {
+    stops: { fwdStart: liftEnd, fwd: back },
+    at(t) {
+      const p = cast.at(t);
+      return { ...p, a: -p.a };
+    },
+  };
+}
+
+// The reference curves and physical angles for the selected editor.
+export function strokeReference(cast, back = false) {
+  const interval = back ? backInterval(cast) : cast;
+  const { fwdStart, fwd } = interval.stops;
+  return {
+    points: fitStroke(interval), samples: strokeSamples(interval),
+    travel: { points: fitTravel(interval), samples: travelSamples(interval) },
+    path: pathSamples(interval),
+    startDeg: cast.at(fwdStart).a / RAD, stopDeg: cast.at(fwd).a / RAD,
+    lowDeg: cast.at(cast.end).a / RAD,
+  };
+}
+
+// Replace only the edited components. In particular, editing the hand alone
+// keeps the actual wrist motion running out of the pickup, not its plotted fit.
+// A changed back stop carries the same drift and pause into the forward stroke.
+export function designedBack(cast, { rot, hand, path } = {}) {
+  if (!rot && !hand && !path) return cast;
+  const { liftEnd, back, fwdStart, fwd } = cast.stops;
+  const start = cast.at(liftEnd), stop = cast.at(back);
+  const turn = rot && strokeCurve(rot);
+  const interval = backInterval(cast);
+  const travel = hand || path ? strokeCurve(hand || fitTravel(interval)) : null;
+  const route = travel && (path ? drawnPath(start, path) : forwardPath(interval));
+  const duration = Math.max(turn?.T ?? back - liftEnd, travel?.T ?? back - liftEnd);
+  const newBack = liftEnd + duration, shift = newBack - back;
+  const low = cast.at(cast.end).a;
+  const during = (t) => {
+    const u = t - liftEnd;
+    const ref = cast.at(Math.min(t, back));
+    const p = route ? route.along(travel.swept(u)) : ref;
+    const a = turn ? Math.min(Math.PI - low, start.a + turn.swept(u) * RAD) : ref.a;
+    return { x: p.x, y: p.y, a };
+  };
+  const endPose = during(newBack);
+  const dx = endPose.x - stop.x, dy = endPose.y - stop.y, da = endPose.a - stop.a;
+  const at = (t) => {
+    if (t <= liftEnd) return cast.at(t);
+    if (t <= newBack) return during(t);
+    const p = cast.at(t - shift);
+    return { x: p.x + dx, y: p.y + dy, a: Math.max(low, p.a + da) };
+  };
+  const stops = { ...cast.stops, back: newBack, fwdStart: fwdStart + shift, fwd: fwd + shift };
+  const keys = cast.keys.map(({ t }) => {
+    const time = t >= back ? t + shift : t;
+    return { t: time, ...at(time) };
+  });
+  return { ...cast, at, stops, keys, end: cast.end + shift, kind: 'designed' };
 }
 
 // `cast` ({ at, end, stops: { fwdStart, fwd } }, as standardCast returns) with

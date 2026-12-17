@@ -3,29 +3,36 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Stroke designer · Fly casting sim</title>
-  <meta name="description" content="Draw the forward stroke of a fly cast as a curve of rod rotation speed against time, and cast it." />
+  <meta name="description" content="Shape the hand path, speed and rod rotation for the back and forward strokes of a fly cast." />
   <link rel="stylesheet" href="ui/views.css?v=72aa0e087f" />
-  <link rel="stylesheet" href="ui/design.css?v=d7902a9cc7" />
+  <link rel="stylesheet" href="ui/design.css?v=2d1c9d415b" />
   <body class="study design">
     <header data-header></header>
     <main>
       <div class="heading">
         <div>
-          <span class="eyebrow">Cast studies / Forward stroke</span>
+          <span class="eyebrow">Cast studies / 9 m of line</span>
           <h1>Stroke designer</h1>
         </div>
       </div>
       <div class="design-stage"><iframe title="The cast this stroke makes" id="engine"></iframe></div>
+      <div class="design-toolbar">
+        <div class="phase-controls" role="group" aria-label="Stroke to edit">
+          <button id="edit-back" type="button" aria-pressed="false">← Back</button>
+          <button id="edit-forward" type="button" aria-pressed="true">Forward →</button>
+        </div>
+        <div class="design-actions">
+          <select id="preset" aria-label="Start from a stroke"></select>
+          <button id="from" type="button" aria-pressed="false" title="Start the back cast with the line straight in the air instead of on the water">False cast</button>
+          <button id="slow" type="button" aria-pressed="false">1× speed</button>
+          <button id="cast" type="button" class="primary">Cast</button>
+        </div>
+      </div>
       <div class="study-layout">
         <section class="plate">
           <div class="plate-head">
-            <h2>Hand path <small>and the rod</small></h2><button id="reset-path" type="button" class="reset">Reset</button>
-            <div class="design-actions">
-              <select id="preset" aria-label="Start from a stroke"></select
-              ><button id="from" type="button" aria-pressed="false" title="Start the back cast from a perfect forward cast instead of picking the line up off the water">False cast</button
-              ><button id="slow" type="button" aria-pressed="false">1× speed</button
-              ><button id="cast" type="button" class="primary">Cast</button>
-            </div>
+            <h2>Hand path <small id="direction"></small></h2>
+            <button id="reset-path" type="button" class="reset">Reset</button>
           </div>
           <div id="hand-path" class="curve path"></div>
           <p id="drawn" class="drawn"></p>
@@ -36,7 +43,7 @@
         </section>
         <aside>
           <section class="record-values">
-            <span class="eyebrow">Stroke</span>
+            <span id="stroke-name" class="eyebrow" aria-live="polite">Forward stroke</span>
             <div id="dial"></div>
             <dl>
               <dt><label for="travel">Hand travels</label></dt>
@@ -60,7 +67,9 @@
           <section class="record-values">
             <span class="eyebrow">Cast</span>
             <dl>
-              <dt>Rod tip</dt>
+              <dt>Back tip</dt>
+              <dd id="back-tip">–</dd>
+              <dt>Forward tip</dt>
               <dd id="tip">–</dd>
               <dt>Fly lands</dt>
               <dd id="lands">–</dd>
@@ -70,9 +79,10 @@
         </aside>
       </div>
       <p class="caption">
-        The pickup, the back cast and the pause are the standard cast's, with 9 m of line. The hand moves along the
-        standard cast's path until one is drawn: the drag's shape is the path, its length how far the hand goes, and
-        its speed the hand's speed (a drag slower than 600 ms keeps its shape of speed at the standard stroke's time).
+        Select Back or Forward to edit that stroke. Cast plays both with the standard pause between them.
+        Back starts after the lift from the water. Turn on False cast to start with the line straight out in the air.
+        Draw the hand’s path in the direction of the stroke. Your pace sets the hand speed.
+        A drag longer than 600 ms uses the standard stroke’s timing.
         The path's two open handles shape it and its end is the hand's stop. The rod is drawn short at its angle every
         eighth of the stroke: the handle on the last rod sets the angle it stops at, and the wrist marker on the path is
         where it starts to turn.
@@ -80,6 +90,6 @@
         round points change its shape. The line is let go for a fifth of a second after the stop.
       </p>
     </main>
-    <script type="module" src="./ui/design.js?v=884a25aa9c"></script>
+    <script type="module" src="./ui/design.js?v=a69f46ae83"></script>
   </body>
 </html>

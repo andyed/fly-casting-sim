@@ -4,7 +4,7 @@
 .design-stage {
   height: clamp(200px, 28vh, 380px);
   background: #0a0a0f;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
 }
 .design-stage iframe {
   display: block;
@@ -278,18 +278,48 @@
   font: 600 16px var(--sans);
   min-height: 40px;
 }
+/* One editor for both strokes. Keep the playback buttons next to the field. */
+.design-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.design-toolbar .phase-controls {
+  display: flex;
+}
+.design-toolbar .phase-controls button {
+  min-width: 108px;
+  border-color: var(--ink);
+}
+.design-toolbar .phase-controls button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.design .plate-head h2 {
+  flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+  .design-toolbar .design-actions {
+    flex: 1 1 100%;
+  }
+  .design-actions select { flex: 1; min-width: 0; }
+}
 @media (max-width: 720px) {
-  /* The title and its Reset share a row; the menu and buttons wrap below. */
   .design .plate-head {
     flex-direction: row;
-    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
-  .design .plate-head .design-actions {
-    flex-basis: 100%;
-  }
-  .design-actions select {
-    flex-basis: 100%;
-  }
+  .design .plate-head h2 { display: block; }
+  .design .plate-head h2 small { display: block; margin: 2px 0 0; }
+  .design-toolbar .phase-controls { width: 100%; }
+  .design-toolbar .phase-controls button { flex: 1; }
+  .design-actions select { flex-basis: 100%; }
+  .design-actions button { padding-inline: 6px; white-space: nowrap; }
 }
+
+.design-actions .primary { justify-content: center; }
+.curve .angle { pointer-events: none; }

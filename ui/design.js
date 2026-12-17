@@ -1,11 +1,11 @@
-// Stroke designer (design.html): the forward stroke as two curves on one
+// Stroke designer (design.html): each stroke as two curves on one
 // clock, the hand's speed along its path (the arm) and the rod's rotation
 // speed (the wrist), drawn by dragging their points and cast in the engine.
 // The hand's path is drawn too: a drag on its plot is the path's shape, and
 // its length and speed set the hand's travel. The stroke's sizes can also be
 // typed into the readout.
 import "./header.js?v=b3c52c45a5";
-import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from "../src/design.js?v=5b9d023205";
+import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from "../src/design.js?v=ef2dae2cbf";
 
 const NS = "http://www.w3.org/2000/svg";
 const el = (name, attrs = {}, parent = null) => {
@@ -24,22 +24,74 @@ const frame = get("engine");
 const engineURL = new URL("engine.html", location.href);
 engineURL.search = "?tension=0&film=0&slow=0";
 let engine = null; // the engine's probe (window.__cast), once it has loaded
-let own = null; // the standard cast's own forward stroke: { rot, hand } points
+let own = null; // the selected reference stroke: { rot, hand } points
 const query = new URLSearchParams(location.search);
 // False cast (?from=forward): the back cast starts from a perfect forward
 // cast, the line straight out in the air, instead of from the water, so the
 // pickup's slack and early load stay out of the stroke being designed.
 if (query.get("from") === "forward") engineURL.searchParams.set("from", "forward");
-// The hand's path is one cubic Bezier (state.cubic, null for the standard
-// cast's own path); a path of points in the address is fitted with one.
-const state = { rot: parseStroke(query.get("stroke")), hand: parseTravel(query.get("travel")), cubic: null };
-{
-  const q = query.get("path");
-  const poly = !parseCubic(q) && parsePath(q);
-  state.cubic = parseCubic(q) || (poly ? fitCubic(poly) : null);
+// Each stroke owns its three plots. An untouched back curve stays with the
+// engine so the continuous pickup and the airborne start keep their own motion.
+function readStroke(rot, hand, path) {
+  const q = query.get(path), cubic = parseCubic(q);
+  const poly = !cubic && parsePath(q);
+  return { rot: parseStroke(query.get(rot)), hand: parseTravel(query.get(hand)),
+    cubic: cubic || (poly ? fitCubic(poly) : null), note: "" };
 }
-const handPath = () => (state.cubic ? cubicPoints(state.cubic) : null);
+const forward = readStroke("stroke", "travel", "path");
+const back = readStroke("backStroke", "backTravel", "backPath");
+let editingBack = query.get("edit") === "back";
+let state, backRef, forwardRef;
 const plots = {};
+const pathOf = (stroke) => stroke.cubic ? cubicPoints(stroke.cubic) : null;
+const overrides = () => ({
+  rot: same(back.rot, backRef.rot) ? null : back.rot,
+  hand: same(back.hand, backRef.hand) ? null : back.hand,
+  path: pathOf(back),
+});
+const standard = (s, ref) => !s.cubic && same(s.rot, ref.rot) && same(s.hand, ref.hand);
+function reference(isBack) {
+  const o = engine.ownStroke(isBack);
+  return { ...o, rot: o.points, hand: o.travel.points, cubic: fitCubic(o.path) };
+}
+function loadReferences() {
+  // Keep explicit edits when the start changes, refresh only the defaults.
+  const edits = backRef ? overrides() : back;
+  if (backRef) back.preset = "";
+  backRef = reference(true);
+  back.rot = edits.rot || copy(backRef.rot);
+  back.hand = edits.hand || copy(backRef.hand);
+  engine.backDesign = overrides();
+  forwardRef = reference(false);
+  forward.rot ??= copy(forwardRef.rot);
+  forward.hand ??= copy(forwardRef.hand);
+}
+function selectStroke(isBack) {
+  editingBack = isBack;
+  state = isBack ? back : forward;
+  own = isBack ? backRef : forwardRef;
+  get("edit-back").setAttribute("aria-pressed", String(isBack));
+  get("edit-forward").setAttribute("aria-pressed", String(!isBack));
+  get("stroke-name").textContent = isBack ? "Back stroke" : "Forward stroke";
+  get("direction").textContent = isBack ? "Draw left on the plot" : "Draw right on the plot";
+  presets();
+  if (pathPlot) { rebuild(); readout(); }
+}
+function saveAddress() {
+  const url = new URL(location.href), q = url.searchParams;
+  const set = (key, value) => value ? q.set(key, value) : q.delete(key);
+  set("edit", editingBack && "back");
+  set("from", engine.from === "forward" && "forward");
+  const custom = !standard(forward, forwardRef);
+  set("stroke", custom && formatStroke(forward.rot));
+  set("travel", custom && formatTravel(forward.hand));
+  set("path", forward.cubic && formatCubic(forward.cubic));
+  const edits = overrides();
+  set("backStroke", edits.rot && formatStroke(edits.rot));
+  set("backTravel", edits.hand && formatTravel(edits.hand));
+  set("backPath", back.cubic && formatCubic(back.cubic));
+  history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ",") + url.hash);
+}
 
 frame.addEventListener("load", () => {
   const w = frame.contentWindow;
@@ -50,19 +102,20 @@ frame.addEventListener("load", () => {
     "#read,#controls,#panelbar,#film,#grip{visibility:hidden!important}#controls{bottom:0;height:0;left:0;right:0}#paused{top:8px;left:12px;transform:none}";
   w.document.head.append(style);
   w.dispatchEvent(new w.Event("resize"));
-  const o = engine.ownStroke();
-  // The rotation's first point, at zero, is when the wrist starts.
-  own = { ...o, rot: o.points, hand: o.travel.points, path: o.path };
-  if (!state.rot) state.rot = copy(own.rot);
-  if (!state.hand) state.hand = copy(own.hand);
+  loadReferences();
+  selectStroke(editingBack);
+  for (const id of ["edit-back", "edit-forward"]) get(id).onclick = () => {
+    selectStroke(id === "edit-back");
+    saveAddress();
+  };
   plots.hand = makePlot(get("hand-curve"), {
     key: "hand", yMax: DESIGN_LIMITS.mps, yStep: 1, unit: "m/s", round: (v) => Math.round(v * 100) / 100,
-    samples: o.travel.samples, label: "Hand speed through the forward stroke", says: (v) => `${v} metres a second`,
+    label: "Hand speed", says: (v) => `${v} metres a second`,
   });
-  pathPlot = makePathPlot(get("hand-path"), o.path);
+  pathPlot = makePathPlot(get("hand-path"));
   plots.rot = makePlot(get("curve"), {
     key: "rot", yMax: DESIGN_LIMITS.dps, yStep: 200, unit: "°/s", round: Math.round, start: true,
-    samples: o.samples, label: "Rod rotation speed through the forward stroke", says: (v) => `${v} degrees a second`,
+    label: "Rod rotation speed", says: (v) => `${v} degrees a second`,
   });
   send();
   readout();
@@ -80,17 +133,15 @@ frame.addEventListener("load", () => {
   get("from").onclick = () => {
     engine.from = engine.from === "forward" ? "pickup" : "forward";
     showFrom();
-    const url = new URL(location.href);
-    if (engine.from === "forward") url.searchParams.set("from", "forward");
-    else url.searchParams.delete("from");
-    history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ","));
+    loadReferences();
+    selectStroke(editingBack);
+    saveAddress();
     cast();
   };
   showFrom();
   get("cast").onclick = cast;
-  presets();
-  const reset = (id, fn) => (get(id).onclick = () => { fn(); rebuild(); changed(true); });
-  reset("reset-path", () => { state.cubic = null; drawnNote = ""; });
+  const reset = (id, fn) => (get(id).onclick = () => { fn(); state.note = ""; rebuild(); changed(true); });
+  reset("reset-path", () => { state.cubic = null; });
   reset("reset-hand", () => { state.hand = copy(own.hand); });
   reset("reset-rot", () => { state.rot = copy(own.rot); });
   form();
@@ -100,9 +151,10 @@ frame.addEventListener("load", () => {
 frame.src = engineURL.href;
 
 const send = () => {
-  engine.stroke = state.rot;
-  engine.travel = state.hand;
-  engine.path = handPath();
+  engine.stroke = forward.rot;
+  engine.travel = forward.hand;
+  engine.path = pathOf(forward);
+  engine.backDesign = overrides();
 };
 let pathPlot = null;
 const rebuild = () => { plots.rot.build(); plots.hand.build(); pathPlot.build(); };
@@ -111,35 +163,38 @@ const rebuild = () => { plots.rot.build(); plots.hand.build(); pathPlot.build();
 // A menu of strokes made from the standard cast's own: casts that work, and
 // faults. Choosing one loads all three of its parts; any edit after that
 // shows as Your stroke.
-let presetShown = false;
+function makePreset(p) {
+  return p.make({ rot: copy(own.rot), hand: copy(own.hand), cubic: copy(own.cubic) });
+}
 function presets() {
   const sel = get("preset");
+  sel.replaceChildren();
   const opt = (value, text, parent, extra = {}) => Object.assign(parent.appendChild(document.createElement("option")), { value, textContent: text, ...extra });
   opt("", "Your stroke", sel, { hidden: true });
   for (const [group, label] of [["cast", "Casts"], ["fault", "Faults"]]) {
     const g = sel.appendChild(document.createElement("optgroup"));
     g.label = label;
-    for (const p of STROKE_PRESETS.filter((q) => q.group === group)) opt(p.id, p.name, g);
+    for (const p of STROKE_PRESETS.filter((q) => q.group === group)) {
+      const { rot, hand } = makePreset(p);
+      // Some forward presets would exceed the faster back stroke's limits.
+      if (!parseStroke(formatStroke(rot)) || !parseTravel(formatTravel(hand))) continue;
+      opt(p.id, editingBack ? p.name.split(":")[0] : p.name, g);
+    }
   }
-  sel.value = !query.get("stroke") ? "standard" : "";
+  sel.value = standard(state, own) ? "standard" : state.preset || "";
   sel.onchange = () => {
     const p = STROKE_PRESETS.find((q) => q.id === sel.value);
     if (!p) return;
-    const s = p.make({ rot: copy(own.rot), hand: copy(own.hand), cubic: fitCubic(own.path) });
-    Object.assign(state, { rot: s.rot, hand: s.hand, cubic: s.cubic });
-    drawnNote = "";
+    Object.assign(state, makePreset(p));
+    state.note = "";
     rebuild();
-    presetShown = true;
-    changed(true);
-    presetShown = false;
-    sel.value = p.id;
+    changed(true, p.id);
   };
 }
-let drawnNote = "";
 
 // ---- the cast's result ----------------------------------------------------------
 let before = null;
-const fmt = (r) => ({ tip: r.tip > 0.05 ? `${r.tip.toFixed(1)} m/s` : "–", lands: r.lands == null ? "–" : `${r.lands.toFixed(1)} m` });
+const fmt = (r) => ({ back: r.backTip > 0.05 ? `${r.backTip.toFixed(1)} m/s` : "–", tip: r.tip > 0.05 ? `${r.tip.toFixed(1)} m/s` : "–", lands: r.lands == null ? "–" : `${r.lands.toFixed(1)} m` });
 function cast() {
   const r = engine.result;
   if (r.tip > 0.05) before = fmt(r);
@@ -149,46 +204,43 @@ function cast() {
 }
 function readResult() {
   const f = fmt(engine.result);
+  if (get("back-tip").textContent !== f.back) get("back-tip").textContent = f.back;
   if (get("tip").textContent !== f.tip) get("tip").textContent = f.tip;
   if (get("lands").textContent !== f.lands) get("lands").textContent = f.lands;
-  const was = before ? `Cast before: ${before.tip}, ${before.lands}` : "";
+  const was = before ? `Previous cast · back ${before.back}, forward ${before.tip}, landed ${before.lands}` : "";
   if (get("before").textContent !== was) get("before").textContent = was;
 }
 
 // The engine casts what is drawn; the address carries it once a change is finished.
-function changed(settled) {
-  if (engine) send();
-  if (!presetShown && get("preset").options.length) {
-    const std = own && same(state.rot, own.rot) && same(state.hand, own.hand) && !state.cubic;
-    get("preset").value = std ? "standard" : "";
-  }
+function changed(settled, preset = "") {
+  send();
+  state.preset = standard(state, own) ? "standard" : preset;
+  get("preset").value = state.preset;
   readout();
   if (!settled) return;
-  const url = new URL(location.href);
-  const std = same(state.rot, own.rot) && same(state.hand, own.hand) && !state.cubic;
-  for (const k of ["stroke", "travel", "path"]) url.searchParams.delete(k);
-  if (!std) {
-    url.searchParams.set("stroke", formatStroke(state.rot));
-    url.searchParams.set("travel", formatTravel(state.hand));
-    if (state.cubic) url.searchParams.set("path", formatCubic(state.cubic));
-  }
-  history.replaceState(null, "", url.pathname + url.search.replace(/%3A/g, ":").replace(/%2C/g, ","));
+  // The back stop sets the next stroke's starting angle, including drift.
+  if (editingBack) forwardRef = reference(false);
+  saveAddress();
 }
+
+const angleAt = (arc) => editingBack
+  ? Math.min(180 - own.lowDeg, own.startDeg + arc)
+  : Math.max(own.lowDeg, own.startDeg - arc);
 
 function readout() {
   const r = strokeCurve(state.rot), h = strokeCurve(state.hand);
-  const stopDeg = Math.max(own.lowDeg, own.startDeg - r.arc);
+  const stopDeg = angleAt(r.arc);
   const starts = state.rot[0][1] === 0 ? state.rot[0][0] : 0;
   // A field being typed in keeps what is typed until it is committed.
   const put = (id, v) => { const f = get(id); if (document.activeElement !== f) f.value = v; };
-  put("arc", (own.startDeg - stopDeg).toFixed(0));
+  put("arc", Math.abs(own.startDeg - stopDeg).toFixed(0));
   get("starts").textContent = `${starts} ms in`;
   put("takes", Math.round(r.T * 1000) - starts);
   get("peak").textContent = `${r.peak.toFixed(0)}°/s`;
   put("travel", h.arc.toFixed(2));
   put("hand-takes", Math.round(h.T * 1000));
   get("hand-peak").textContent = `${h.peak.toFixed(1)} m/s`;
-  if (get("drawn").textContent !== drawnNote) get("drawn").textContent = drawnNote;
+  if (get("drawn").textContent !== state.note) get("drawn").textContent = state.note;
   if (pathPlot) pathPlot.paint();
   dial(stopDeg);
 }
@@ -240,18 +292,19 @@ function form() {
 // ends: dragging one squeezes or stretches the whole curve in time and scales
 // its height to match, so the amount (the arc, or the distance) stays as it is
 // and only when it happens, and how fast, change.
-function makePlot(box, { key, yMax, yStep, unit, round, samples, label, says, start = false }) {
+function makePlot(box, { key, yMax, yStep, unit, round, label, says, start = false }) {
   let g = null; // geometry and the nodes that change with the curve
   const pts = () => state[key];
   const isEnd = (i) => i === pts().length - 1 || (start && i === 0);
 
   function build() {
+    const samples = key === "hand" ? own.travel.samples : own.samples;
     const W = Math.max(280, Math.round(box.clientWidth));
     const H = W < 520 ? 230 : 250;
     const m = { l: 56, r: 18, t: 30, b: 30 };
     const sx = (ms) => m.l + (ms / X_MAX) * (W - m.l - m.r);
     const sy = (v) => H - m.b - (v / yMax) * (H - m.t - m.b);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": label });
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": label + (editingBack ? " on the back stroke" : " on the forward stroke") });
     for (let v = yStep; v <= yMax; v += yStep) {
       el("line", { class: "grid", x1: sx(0), x2: sx(X_MAX), y1: sy(v), y2: sy(v) }, svg);
       el("text", { x: m.l - 8, y: sy(v) + 5, "text-anchor": "end" }, svg).textContent = v;
@@ -357,6 +410,8 @@ function makePlot(box, { key, yMax, yStep, unit, round, samples, label, says, st
       const end = isEnd(i);
       h.setAttribute("transform", `translate(${sx(p[i][0]).toFixed(1)},${sy(p[i][1]).toFixed(1)})`);
       h.setAttribute("aria-label", end ? (i ? "The stop" : "The start") : `Point ${i + (start ? 0 : 1)}`);
+      h.setAttribute("aria-valuemin", end ? GAP : 0);
+      h.setAttribute("aria-valuemax", end ? X_MAX : yMax);
       h.setAttribute("aria-valuenow", end ? p[i][0] : p[i][1]);
       h.setAttribute("aria-valuetext", end ? `${p[i][0]} milliseconds` : `${says(p[i][1])} at ${p[i][0]} milliseconds`);
     });
@@ -369,8 +424,8 @@ function makePlot(box, { key, yMax, yStep, unit, round, samples, label, says, st
 }
 
 // ---- the hand's path and the wrist ----------------------------------------------
-// The forward stroke in space, to scale in metres, the caster facing right,
-// from where the back cast leaves the hand (the black dot). The hand's path is
+// Each stroke in space, to scale in metres, the caster facing right.
+// The black dot marks the start of the selected stroke. The hand's path is
 // one cubic Bezier: its end is the stop and its two handles shape it. A drag
 // anywhere else draws a new path, fitted with one, and the drag's pace is the
 // hand's speed. The rod is drawn short at its angle every eighth of the
@@ -381,10 +436,9 @@ const ROD = 0.2; // metres: the rod drawn short
 const RAD = Math.PI / 180;
 const r2 = (v) => Math.round(v * 100) / 100;
 const pathLength = (c) => drawnPath({ x: 0, y: 0 }, cubicPoints(c)).total;
-function makePathPlot(box, ownPath) {
+function makePathPlot(box) {
   let g = null;
-  const ownCubic = fitCubic(ownPath);
-  const cubic = () => state.cubic ?? ownCubic;
+  const cubic = () => state.cubic ?? own.cubic;
 
   // Where the hand and the rod are through the stroke, from the two curves.
   function motion() {
@@ -392,7 +446,7 @@ function makePathPlot(box, ownPath) {
     const { along } = drawnPath({ x: 0, y: 0 }, cubicPoints(cubic()));
     const T = Math.max(c.T, h.T);
     const pos = (t) => along(h.swept(t));
-    const ang = (t) => Math.max(own.lowDeg, own.startDeg - c.swept(t));
+    const ang = (t) => angleAt(c.swept(t));
     const wristAt = state.rot[0][1] === 0 ? state.rot[0][0] / 1000 : 0;
     return { h, along, T, pos, ang, wristAt };
   }
@@ -400,14 +454,21 @@ function makePathPlot(box, ownPath) {
   function build() {
     const W = Math.max(280, Math.round(box.clientWidth));
     const m = { l: 56, r: 18, t: 18, b: 30 };
-    const Y0 = -0.2, Y1 = 0.45, X0 = -0.3;
-    const k = Math.min((W - m.l - m.r) / 1.3, (420 - m.t - m.b) / (Y1 - Y0)); // px a metre, both ways
+    const mo = motion(), end = mo.pos(mo.T);
+    const xs = [end.x, ...cubic().map(([x]) => x)];
+    const ys = [end.y, ...cubic().map(([, y]) => y)];
+    const X0 = Math.min(editingBack ? -1 : -0.3, Math.min(...xs) - 0.22);
+    const right = Math.max(editingBack ? 0.3 : 1, Math.max(...xs) + 0.22);
+    const Y0 = Math.min(-0.25, Math.min(...ys) - 0.08);
+    const Y1 = Math.max(0.45, Math.max(...ys) + 0.23);
+    const k = Math.min((W - m.l - m.r) / (right - X0), (420 - m.t - m.b) / (Y1 - Y0));
     const H = Math.round(m.t + m.b + (Y1 - Y0) * k);
     const X1 = X0 + (W - m.l - m.r) / k;
     const sx = (x) => m.l + (x - X0) * k;
     const sy = (y) => m.t + (Y1 - y) * k;
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "The hand's path and the rod's angle through the forward stroke, to scale" });
-    for (let x = Math.ceil(X0 / 0.2) * 0.2; x <= X1 + 1e-9; x += 0.2) {
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": `Hand path and rod angle on the ${editingBack ? "back" : "forward"} stroke` });
+    const tick = k < 200 ? 0.4 : 0.2;
+    for (let x = Math.ceil(X0 / tick) * tick; x <= X1 + 1e-9; x += tick) {
       el("line", { class: "grid", x1: sx(x), x2: sx(x), y1: sy(Y1), y2: sy(Y0) }, svg);
       if (x < X1 - 0.05) el("text", { x: sx(x), y: H - m.b + 20, "text-anchor": "middle" }, svg).textContent = (Math.abs(x) < 1e-9 ? 0 : x).toFixed(1);
     }
@@ -416,7 +477,7 @@ function makePathPlot(box, ownPath) {
       el("text", { x: m.l - 8, y: sy(y) + 5, "text-anchor": "end" }, svg).textContent = (Math.abs(y) < 1e-9 ? 0 : y).toFixed(1);
     }
     el("text", { x: sx(X1) - 4, y: m.t + 14, "text-anchor": "end" }, svg).textContent = "m";
-    el("path", { class: "ghost", d: "M" + ownPath.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join("L") }, svg);
+    el("path", { class: "ghost", d: "M" + own.path.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join("L") }, svg);
     const rods = el("g", { class: "rods" }, svg);
     const line = el("path", { class: "line" }, svg);
     const arms = el("path", { class: "arm" }, svg);
@@ -492,10 +553,10 @@ function makePathPlot(box, ownPath) {
     if (!scaleTo("hand", pathLength(c), false)) changed(false);
     paint();
   }
-  const stopDeg = () => Math.max(own.lowDeg, own.startDeg - strokeCurve(state.rot).arc);
+  const stopDeg = () => angleAt(strokeCurve(state.rot).arc);
   function setStopDeg(deg) {
-    const d = Math.min(own.startDeg - 5, Math.max(own.lowDeg, deg));
-    scaleTo("rot", own.startDeg - d, false);
+    const arc = Math.max(5, editingBack ? deg - own.startDeg : own.startDeg - deg);
+    scaleTo("rot", Math.abs(angleAt(arc) - own.startDeg), false);
     paint();
   }
   function setStopAngle(x, y) {
@@ -555,14 +616,18 @@ function makePathPlot(box, ownPath) {
     const pe = mo.pos(mo.T), ae = mo.ang(mo.T) * RAD;
     const tx = pe.x + ROD * Math.cos(ae), ty = pe.y + ROD * Math.sin(ae);
     place(g.tip, tx, ty);
-    g.angle.setAttribute("x", (sx(tx) + 16).toFixed(1));
+    const labelLeft = sx(tx) > g.W - 66;
+    g.angle.setAttribute("text-anchor", labelLeft ? "end" : "start");
+    g.angle.setAttribute("x", (sx(tx) + (labelLeft ? -16 : 16)).toFixed(1));
     g.angle.setAttribute("y", (sy(ty) + 5).toFixed(1));
     g.angle.textContent = `${Math.round(mo.ang(mo.T))}°`;
     const pw = mo.pos(mo.wristAt);
     place(g.wrist, pw.x, pw.y);
-    // Below and right of the marker, clear of the start dot and the rods.
-    g.wristText.setAttribute("x", (sx(pw.x) + 12).toFixed(1));
-    g.wristText.setAttribute("y", (sy(pw.y) + 30).toFixed(1));
+    // Leave the handles clear even on a narrow screen.
+    const wristLeft = sx(pw.x) > g.W - 62;
+    g.wristText.setAttribute("text-anchor", wristLeft ? "end" : "start");
+    g.wristText.setAttribute("x", (sx(pw.x) + (wristLeft ? -6 : 6)).toFixed(1));
+    g.wristText.setAttribute("y", (sy(pw.y) + (editingBack && g.W < 400 ? 38 : 30)).toFixed(1));
     g.tip.setAttribute("aria-valuetext", `${Math.round(mo.ang(mo.T))} degrees`);
     g.wrist.setAttribute("aria-valuetext", `${Math.round(mo.wristAt * 1000)} milliseconds into the stroke`);
   }
@@ -588,10 +653,17 @@ function makePathPlot(box, ownPath) {
       if (ev.type === "pointerup") add(ev);
       const d = fromDrag(samples, Math.round(strokeCurve(own.hand).T * 1000));
       if (d) {
-        state.cubic = fitCubic(d.path);
+        const cubic = fitCubic(d.path);
+        if (!parseTravel(formatTravel(d.travel)) || !parseCubic(formatCubic(cubic))) {
+          state.note = "Try a slower drag within the plot.";
+          readout();
+          return;
+        }
+        state.cubic = cubic;
         state.hand = d.travel;
         scaleTo("hand", pathLength(state.cubic), false);
-        drawnNote = `Drawn: ${d.length.toFixed(2)} m in ${d.squeezed ? "over 600 ms, timed as the standard stroke" : `${d.ms} ms`}`;
+        build();
+        state.note = `Drawn: ${d.length.toFixed(2)} m in ${d.squeezed ? "over 600 ms, timed as the standard stroke" : `${d.ms} ms`}`;
         settle();
       }
       paint();
@@ -618,7 +690,7 @@ function dial(stopDeg) {
   };
   el("line", { class: "ground", x1: 8, x2: 242, y1: P.y, y2: P.y }, svg);
   const [ax, ay] = tip(own.startDeg, 78), [bx, by] = tip(stopDeg, 78);
-  el("path", { class: "wedge", d: `M${P.x},${P.y}L${ax.toFixed(1)},${ay.toFixed(1)}A78,78 0 0 1 ${bx.toFixed(1)},${by.toFixed(1)}Z` }, svg);
+  el("path", { class: "wedge", d: `M${P.x},${P.y}L${ax.toFixed(1)},${ay.toFixed(1)}A78,78 0 0 ${editingBack ? 0 : 1} ${bx.toFixed(1)},${by.toFixed(1)}Z` }, svg);
   rod(own.stopDeg, "ghost");
   rod(own.startDeg, "rod from");
   rod(stopDeg, "rod");

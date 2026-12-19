@@ -628,6 +628,11 @@ stroke). Node, 9 m, shoot: standard 14.73; wrist only 13.14; long hand stroke (p
 straight-line hand 14.76; wide arc (x1.3) 14.87, loop 2.07 m; narrow arc (x0.7) 12.37, tail
 0.23 m; wrist late (last 150 ms) 13.02, tail 1.79 m; wrist done early (x0.7 time) 11.63; slow
 (x1.5) 10.11; too much power (/1.6) 13.34, tail 1.09 m.
+2026-12-18, Andy: “fix up permalinks, from Kent”, relaying that sharing a designed stroke by its
+URL “Appears not to” work. The designer address reloaded the same for 26 preset combinations
+on both strokes; Kent's failing link was not seen. A Share button on design.html now hands
+location.href to the share sheet (touch) or the clipboard (c1857ff). The share-sheet path has
+not been tapped on a real device.
 """
 done_when = [
   { id = "mapping", text = "A drag whose speed, build-up and stopping point set the cast, with a hand path that can make the standard cast." },

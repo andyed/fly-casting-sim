@@ -2,6 +2,10 @@
 
 Newest first. The web page at `changelog/` is generated from this file by `node scripts/changelog.mjs`.
 
+## 18 December 2026
+
+- The [stroke designer](design.html) has a Share button. It hands the stroke's link to the phone's share sheet, or copies it on a computer, with both strokes and the False cast setting in it. Use it instead of an in-app browser's own Copy link, which can give the address the page was opened at.
+
 ## 6 December 2026
 
 - **Arm & wrist drag is now the default drag** (`?drag=arm`; `?drag=rotate` keeps the original rotate-only drag). Drag left and release for the back cast, pause while the loop unrolls, drag right to translate the arm (drag length sets stroke length up to 1.25× standard, speed and acceleration set power with the wrist held mostly cocked), and release to snap the wrist crisply to the forward stop and lower the rod.

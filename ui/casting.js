@@ -1,4 +1,4 @@
-import "./header.js?v=b3c52c45a5";
+import "./header.js?v=bd7a946e94";
 import { motionGlyph } from "./motion-glyphs.js?v=1dabe53d02";
 import { mountVoiceDiag } from "./voice-diag.js?v=67076768a0";
 

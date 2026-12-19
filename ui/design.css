@@ -257,6 +257,8 @@
   stroke-linejoin: round;
 }
 /* The preset menu sits with the buttons; Reset at the right of each plot's head. */
+/* Wide enough for "Copied", so the row does not shift when it says so. */
+.design-actions #share { min-width: 5.4em; }
 .design-actions select {
   font: 600 16px var(--sans);
   color: var(--ink);

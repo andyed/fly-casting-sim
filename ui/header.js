@@ -1,6 +1,8 @@
-const current = location.pathname.endsWith("study.html")
+// mindbendingpixels.com serves the pages without their .html.
+const page = (name) => new RegExp(`/${name}(\\.html)?$`).test(location.pathname);
+const current = page("study")
   ? "Cast study"
-  : location.pathname.endsWith("design.html")
+  : page("design")
   ? "Stroke designer"
   : "Simulator";
 const destinations = [

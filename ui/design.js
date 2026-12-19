@@ -4,7 +4,7 @@
 // The hand's path is drawn too: a drag on its plot is the path's shape, and
 // its length and speed set the hand's travel. The stroke's sizes can also be
 // typed into the readout.
-import "./header.js?v=b3c52c45a5";
+import "./header.js?v=bd7a946e94";
 import { strokeCurve, parseStroke, parseTravel, parsePath, formatStroke, formatTravel, fromDrag, drawnPath, parseCubic, formatCubic, cubicPoints, fitCubic, STROKE_PRESETS, DESIGN_LIMITS } from "../src/design.js?v=ef2dae2cbf";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -140,6 +140,22 @@ frame.addEventListener("load", () => {
   };
   showFrom();
   get("cast").onclick = cast;
+  // The page hands over its own address. An in-app browser's Copy link can
+  // give the address the page was opened at, which has no stroke in it.
+  const shareBtn = get("share");
+  let shareTimer = 0;
+  shareBtn.onclick = async () => {
+    saveAddress();
+    const url = location.href;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title: document.title, url }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    if (!(await copyText(url))) { prompt("Copy this link", url); return; }
+    shareBtn.textContent = "Copied";
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => { shareBtn.textContent = "Share"; }, 1800);
+  };
   const reset = (id, fn) => (get(id).onclick = () => { fn(); state.note = ""; rebuild(); changed(true); });
   reset("reset-path", () => { state.cubic = null; });
   reset("reset-hand", () => { state.hand = copy(own.hand); });
@@ -149,6 +165,20 @@ frame.addEventListener("load", () => {
   document.body.dataset.ready = "true";
 });
 frame.src = engineURL.href;
+
+// The clipboard API needs a secure page and permission; the older command
+// covers the browsers and web views that refuse it.
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+  const t = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+  t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { /* refused */ }
+  t.remove();
+  return ok;
+}
 
 const send = () => {
   engine.stroke = forward.rot;
